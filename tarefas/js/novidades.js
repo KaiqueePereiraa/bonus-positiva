@@ -7,4 +7,6 @@ export const NOVIDADES = [
   { em: '2026-11-27', para: 'todos', texto: 'Toda segunda aparece este Resumo da semana. Para rever, use o link 📬 Resumo da semana.' },
   { em: '2026-11-30', para: 'todos', texto: 'O Ranking do Desempenho desempata pelos dias com o mínimo batido e pelos contatos que deram resultado (antes era só pela quantidade de contatos).' },
   { em: '2026-11-30', para: 'gestor', texto: 'Configurações → Usuários avisa quando o nome de uma consultora no Bônus não aparece em nenhuma venda da EVO, e sugere o nome certo.' },
+  { em: '2026-11-30', para: 'gestor', texto: 'No Painel, cada aviso do "Precisa da sua atenção" tem o botão ✓ Feito: ele some e só volta se o problema continuar (no dia, semana ou mês seguinte) ou piorar.' },
+  { em: '2026-11-30', para: 'gestor', texto: 'Quando a EVO não responde, as listas do dia tentam de novo sozinhas às 10h, 12h, 15h e 18h, e a falha some do Painel assim que dá certo.' },
 ];

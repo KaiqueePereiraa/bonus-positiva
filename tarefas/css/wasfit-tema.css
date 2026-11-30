@@ -254,3 +254,8 @@ details.todas-medalhas[open]>summary{margin-bottom:10px}
 .rever-resumo{text-align:center;margin-top:4px}
 @keyframes resumo-entra{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.resumo-fundo{animation:none}}
+
+/* ✓ Feito no "Precisa da sua atenção" (30/11/2026) */
+.lista-atencao li.feito b{color:var(--mid);text-decoration:line-through;font-weight:600}
+.lista-atencao.feitos{margin-top:6px;opacity:.85}
+.lista-atencao li [data-feito]{color:var(--verde-escuro,#1b7a43);font-weight:700}

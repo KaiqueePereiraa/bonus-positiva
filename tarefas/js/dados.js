@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261130162335';
+import { sb } from '../../shared/sessao.js?v=20261130171236';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -284,6 +284,12 @@ export async function enviarLinkAcesso(email) {
 export const perfis = async () => ok(await sb.from('profiles').select('*').order('nome'));
 // nomes das consultoras como a EVO grava nas vendas (para conferir o "Nome nas vendas do bônus")
 export const nomesVendasEvo = () => rpc('nomes_vendas_evo', {});
+// ✓ Feito no "Precisa da sua atenção" (marcações da academia toda; desde = refs a partir desta data)
+export const atencaoFeitos = async () => ok(await sb.from('atencao_feitos').select('chave, ref, valor, feito_por, feito_em')
+  .gte('feito_em', new Date(Date.now() - 40 * 864e5).toISOString()));
+export const marcarAtencaoFeito = async (chave, ref, valor) => { travar();
+  return ok(await sb.from('atencao_feitos').upsert({ chave, ref, valor: valor ?? null, feito_por: (await sb.auth.getUser()).data.user.id, feito_em: new Date().toISOString() }, { onConflict: 'conta_id,chave,ref' })); };
+export const desfazerAtencaoFeito = async (chave, ref) => { travar(); return ok(await sb.from('atencao_feitos').delete().eq('chave', chave).eq('ref', ref)); };
 export const atualizarPerfil = async (id, campos) => ok(await sb.from('profiles').update(campos).eq('id', id));
 // Só grava a config (mensagens da lista), na academia de quem salva (RPC controle_salvar_config, só admin geral)
 export const atualizarControle = async (id, { config }) => rpc('controle_salvar_config', { p_id: id, p_config: config });

@@ -1,17 +1,18 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261130162335';
-import * as dados from '../dados.js?v=20261130162335';
-import { esc, vazio, barra, dataHora, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261130162335';
-import { somarDias, semanaDe } from '../regras.js?v=20261130162335';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261130171236';
+import * as dados from '../dados.js?v=20261130171236';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261130171236';
+import { somarDias, semanaDe } from '../regras.js?v=20261130171236';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais } from '../painel-regras.js?v=20261130162335';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261130162335';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261130162335';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261130162335';
+import { sinais, atencao, reais } from '../painel-regras.js?v=20261130171236';
+import { separarFeitos } from '../atencao-feitos.js?v=20261130171236';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261130171236';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261130171236';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261130171236';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -39,8 +40,10 @@ export async function render(el, ctx) {
   const nomeP = (n) => String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   const itensProf = alertasProfessores((prof?.atual || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade).map((u) => avaliarUnidade(u, antesProf.get(u.unidade))))
     .map((a) => ({ texto: `${nomeP(a.professor)} perdeu ${String(a.taxa).replace('.', ',')}% dos alunos neste mês (${ctx.nomeUnidade(a.unidade).replace('Positiva ', '').replace('Acqua ', '')}: média ${String(a.media).replace('.', ',')}%).`,
-      acao: 'Converse com o professor e veja com quem saiu o motivo da saída.', rota: '#/analises/professores' }));
+      acao: 'Converse com o professor e veja com quem saiu o motivo da saída.', rota: '#/analises/professores',
+      chave: `professor:${a.unidade}:${a.professor}`, periodo: 'mes', valor: a.taxa }));
   const lista = [...atencao(p, unidades, hora, desligadas, ctx.ehSuper), ...itensComercial(com, kb, ctx.unidade), ...itensProf];
+  const feitos = await dados.atencaoFeitos().catch(() => []);
   const mes = linhasMes(com, ctx.unidade);
   const SIT = { atencao: ['vermelho', '⚠️ Precisa de atenção'], piorando: ['laranja', '▼ Piorando'], melhorando: ['verde', '▲ Melhorando'], estavel: ['azul', '= Estável'] };
   const SEL = { acima: ['verde', 'acima'], dentro: ['azul', 'no padrão'], abaixo: ['vermelho', 'abaixo'], poucos: ['cinza', 'poucos'] };
@@ -54,9 +57,7 @@ export async function render(el, ctx) {
     <div class="sinais">${cards.map((s) => `<a class="sinal ${s.cor}" href="${s.rota}">
       <small>${esc(s.area)}</small><b>${esc(s.titulo)}</b><p>${esc(s.texto)}</p>${s.acao ? `<span class="acao">O que fazer: ${esc(s.acao)}</span>` : ''}<span class="ir">Ver o andamento da equipe →</span></a>`).join('')}</div>
 
-    <div class="cartao"><h2>Precisa da sua atenção ${lista.length ? `<span class="selo vermelho">${lista.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
-      ${lista.length ? `<ul class="lista-atencao">${lista.map((a) => `<li><b>${esc(a.texto)}</b>${a.acao ? `<span>${esc(a.acao)}</span>` : ''}${a.rota ? ` <a href="${a.rota}">Abrir →</a>` : ''}${a.verComo ? ` <button class="btn sec peq" data-ver-como="${a.verComo}">👁 Ver a tela dela</button>` : ''}</li>`).join('')}</ul>`
-        : '<p class="dica">Nada fora do normal agora. 🎉</p>'}</div>
+    <div class="cartao" id="atencao">${cartaoAtencao(lista, feitos, hojeIso, ctx)}</div>
 
 
     ${mes.length ? `<div class="cartao"><h2>Como está o mês <span class="selo cinza">vs mês anterior até o mesmo dia</span></h2>
@@ -105,8 +106,9 @@ export async function render(el, ctx) {
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel
   const caixaVit = el.querySelector('#vitorias');
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
+  ligarAtencao(el.querySelector('#atencao'), lista, feitos, hojeIso, ctx);
   // "👁 Ver tela": entra no modo ver como consultora (mesma chave do app.js; só nesta aba)
-  el.querySelectorAll('[data-ver-como]').forEach((b) => b.addEventListener('click', () => {
+  el.querySelectorAll('[data-ver-como]').forEach((b) => !b.closest('#atencao') && b.addEventListener('click', () => {
     try { sessionStorage.setItem('central_ver_como', b.dataset.verComo); } catch { return; }
     history.replaceState(null, '', '#/meu-dia');
     location.reload();
@@ -114,6 +116,46 @@ export async function render(el, ctx) {
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// "Precisa da sua atenção" com ✓ Feito: o aviso some e só volta se o padrão continuar (próximo dia/semana/mês ou piorar)
+let verFeitos = false;
+function cartaoAtencao(lista, feitos, hoje, ctx) {
+  const { abertos, marcados } = separarFeitos(lista, feitos, hoje);
+  const item = (a, feito) => `<li class="${feito ? 'feito' : ''}"><b>${esc(a.texto)}</b>${a.acao && !feito ? `<span>${esc(a.acao)}</span>` : ''}
+    ${feito ? `<span>✓ Marcado como feito por ${esc(ctx.nomeDe(a.feito.feito_por))} em ${dataHora(a.feito.feito_em)}. Volta ${a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã'} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
+    ${a.rota && !feito ? ` <a href="${a.rota}">Abrir →</a>` : ''}${a.verComo && !feito ? ` <button class="btn sec peq" data-ver-como="${a.verComo}">👁 Ver a tela dela</button>` : ''}
+    ${a.chave ? (feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
+      : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="Já cuidei disso: some até o padrão se repetir">✓ Feito</button>`) : ''}</li>`;
+  return `<h2>Precisa da sua atenção ${abertos.length ? `<span class="selo vermelho">${abertos.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
+    ${abertos.length ? `<ul class="lista-atencao">${abertos.map((a) => item(a, false)).join('')}</ul>`
+      : `<p class="dica">${marcados.length ? 'Tudo o que apareceu já foi cuidado. 🎉' : 'Nada fora do normal agora. 🎉'}</p>`}
+    ${marcados.length ? `<p class="dica" style="margin-top:10px"><button class="btn sec peq" data-ver-feitos>${verFeitos ? 'Esconder' : 'Ver'} ${marcados.length === 1 ? 'o 1 marcado' : `os ${marcados.length} marcados`} como feito</button></p>
+      ${verFeitos ? `<ul class="lista-atencao feitos">${marcados.map((a) => item(a, true)).join('')}</ul>` : ''}` : ''}`;
+}
+function ligarAtencao(caixa, lista, feitos, hoje, ctx) {
+  if (!caixa) return;
+  const redesenhar = () => { caixa.innerHTML = cartaoAtencao(lista, feitos, hoje, ctx); };
+  caixa.addEventListener('click', async (e) => {
+    const v = e.target.closest('[data-ver-como]');
+    if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
+    const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos]');
+    if (!b) return;
+    if (b.hasAttribute('data-ver-feitos')) { verFeitos = !verFeitos; redesenhar(); return; }
+    b.disabled = true;
+    try {
+      if (b.dataset.feito) {
+        const a = lista.find((x) => x.chave === b.dataset.feito);
+        await dados.marcarAtencaoFeito(b.dataset.feito, b.dataset.ref, a?.valor);
+        feitos.splice(0, feitos.length, ...feitos.filter((f) => !(f.chave === b.dataset.feito && f.ref === b.dataset.ref)),
+          { chave: b.dataset.feito, ref: b.dataset.ref, valor: a?.valor ?? null, feito_por: ctx.perfil.id, feito_em: new Date().toISOString() });
+      } else {
+        await dados.desfazerAtencaoFeito(b.dataset.desfazer, b.dataset.ref);
+        feitos.splice(0, feitos.length, ...feitos.filter((f) => !(f.chave === b.dataset.desfazer && f.ref === b.dataset.ref)));
+      }
+      redesenhar();
+    } catch (err) { b.disabled = false; erro(err); }
+  });
+}
 
 function somar(unidades, per) {
   const t = { pagou: 0, valor: 0, voltou: 0, matriculou: 0, renovou: 0, sozinhos: 0 };
