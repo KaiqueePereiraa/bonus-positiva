@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261130171236';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261130171520';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -42,7 +42,10 @@ export function itensComercial(comercial, kanban, unidade) {
     const quem = (kanban.pessoas || []).filter((p) => p.critico).sort((a, b) => b.critico - a.critico).slice(0, 3).map((p) => `${p.dona} (${p.critico})`).join(', ');
     itens.push({ texto: `${cr} contato${cr > 1 ? 's' : ''} crítico${cr > 1 ? 's' : ''} no kanban da WasFit${quem ? `: ${quem}` : ''}.`, acao: 'Cobre um retorno hoje.', rota: '#/analises/kanban', chave: `kanban-critico:${unidade || 'todas'}`, valor: cr });
   }
-  const es = kanban?.espera;
+  // com uma unidade escolhida no topo, só a fila dela (30/11: o Club mostrava a fila da Laranjeiras)
+  const esTotal = kanban?.espera;
+  const esUn = unidade ? (esTotal?.por_unidade || []).find((x) => x.unidade === unidade) : null;
+  const es = unidade ? (esUn ? { ...esTotal, aguardando: esUn.aguardando, mais_antigo_min: esUn.mais_antigo_min, por_unidade: [] } : null) : esTotal;
   if (es?.aguardando && (es.mais_antigo_min || 0) >= 30) {
     const un = (es.por_unidade || []).filter((x) => x.aguardando).map((x) => `${x.nome} ${x.aguardando}`).join(' · ');
     itens.push({ texto: `${es.aguardando} contato${es.aguardando > 1 ? 's' : ''} esperando na fila "${es.tag || 'Em espera'}" — o mais antigo há ${tempo(es.mais_antigo_min)}${un ? ` (${un})` : ''}.`, acao: 'Alguém precisa assumir agora.', rota: '#/analises/kanban', chave: `fila-espera:${unidade || 'todas'}`, valor: es.aguardando });
