@@ -12,4 +12,5 @@ export const NOVIDADES = [
   { em: '2026-11-30', para: 'gestor', texto: 'Bônus → Visão geral voltou a contar as rematrículas de novembro (aparecia 0 com valor em R$).' },
   { em: '2026-11-30', para: 'gestor', texto: 'A meta da Acqua passa a usar as saídas dos 3 meses antes do mês passado (dezembro usa agosto, setembro e outubro): o mês que acabou de fechar ainda não teve os 15 dias para o aluno renovar.' },
   { em: '2026-11-30', para: 'todos', texto: 'No Ranking do Bônus os nomes aparecem com nome e sobrenome (as duas Marias se distinguem) e as vendas sem dona da IA ficam num aviso à parte.' },
+  { em: '2026-11-30', para: 'todos', texto: 'Lista de outra unidade dividida com você agora avisa de qual WhatsApp enviar: selo "📱 WhatsApp da República" no Meu dia, aviso no topo da lista, no botão de cada contato e na mensagem das 8h30.' },
 ];

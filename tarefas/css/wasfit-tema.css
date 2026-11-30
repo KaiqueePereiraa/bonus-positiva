@@ -259,3 +259,7 @@ details.todas-medalhas[open]>summary{margin-bottom:10px}
 .lista-atencao li.feito b{color:var(--mid);text-decoration:line-through;font-weight:600}
 .lista-atencao.feitos{margin-top:6px;opacity:.85}
 .lista-atencao li [data-feito]{color:var(--verde-escuro,#1b7a43);font-weight:700}
+
+/* contato de outra unidade (30/11/2026): aviso de qual WhatsApp usar */
+.aviso-unidade{background:color-mix(in oklch,var(--warning) 16%,transparent);color:var(--texto-aviso);border-left:4px solid var(--warning);border-radius:8px;padding:10px 12px;margin:6px 0 14px;font-weight:600;line-height:1.4}
+.btn.wa.outra-unidade{white-space:normal}

@@ -1,9 +1,10 @@
 // Formulário de motivos: "Por que não fechou?" (etapas "fez experimental" e "não fez experimental"), "Renovação: venceu
 // e não renovou" e "Cancelou". Usado pela tela do "Por que não fechou?" e pelas telas de grupo (_grupo.js).
-import * as dados from '../dados.js?v=20261130185521';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261130185521';
-import { esc, dataLonga, toast, erro, vazio, confirmar, ehCelular } from '../ui.js?v=20261130185521';
-import { atualizarCabecalho, organizarLista, pendentesPrimeiro } from './_comum.js?v=20261130185521';
+import * as dados from '../dados.js?v=20261130190021';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261130190021';
+import { esc, dataLonga, toast, erro, vazio, confirmar, ehCelular } from '../ui.js?v=20261130190021';
+import { atualizarCabecalho, organizarLista, pendentesPrimeiro, unidadeDoResponsavel } from './_comum.js?v=20261130190021';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261130190021';
 
 // Excluir interessado (só coordenador): para cadastro duplicado. Pede confirmação; o banco registra quem excluiu.
 async function confirmarExclusao(nome) {
@@ -33,7 +34,7 @@ function botoesMotivo(opcoes, atual) {
   return `<div class="chips-motivo" role="group" aria-label="Motivos mais comuns">${top.map((m) => `<button type="button" class="chip-motivo${m.id === atual ? ' ativo' : ''}" data-motivo="${m.id}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join('')}</div>`;
 }
 
-function linhaMotivo(i, ctx, editavel) {
+function linhaMotivo(i, ctx, editavel, rotuloWa = 'WhatsApp') {
   const d = i.dados || {};
   const info = d.info || [d.contrato, d.vencimento && `venceu/vence ${dataLonga(d.vencimento)}`, d.data_cadastro && `cadastro ${dataLonga(d.data_cadastro)}`, d.interesse, d.como_conheceu && `via ${d.como_conheceu}`, d.idade != null && `${d.idade} anos`].filter(Boolean).join(' · ');
   const motivo = ctx.motivos.find((m) => m.id === i.motivo_id);
@@ -53,22 +54,24 @@ function linhaMotivo(i, ctx, editavel) {
         <input class="ctrl" data-campo="texto" placeholder="Qual foi o motivo?" value="${esc(i.motivo_texto || '')}" style="width:100%;margin-top:6px" ${motivo?.exige_texto ? '' : 'hidden'}>`
       : `${motivo ? esc(motivo.nome) : '<span class="dica">—</span>'}${i.motivo_texto ? `<span class="sub">${esc(i.motivo_texto)}</span>` : ''}`}</td>
     <td style="min-width:180px">${editavel ? `<textarea class="ctrl" data-campo="obs" rows="1" placeholder="Observação (opcional)">${esc(i.observacao || '')}</textarea>` : esc(i.observacao || '')}</td>
-    <td class="acoes">${editavel && i.celular ? '<button class="btn wa peq" data-acao="wa">WhatsApp</button> ' : ''}${editavel ? `<button class="btn peq ${i.feito_em ? 'sec' : ''}" data-acao="salvar">${i.feito_em ? 'Atualizar' : 'Salvar'}</button>` : ''}
+    <td class="acoes">${editavel && i.celular ? `<button class="btn wa peq" data-acao="wa">${rotuloWa}</button> ` : ''}${editavel ? `<button class="btn peq ${i.feito_em ? 'sec' : ''}" data-acao="salvar">${i.feito_em ? 'Atualizar' : 'Salvar'}</button>` : ''}
       ${i.feito_em ? '<span class="selo verde">Preenchido</span>' : ''}
       ${ctx.ehAdmin ? '<button class="btn perigo peq" data-acao="excluir" title="Excluir da lista (ex.: cadastro duplicado)">Excluir</button>' : ''}</td></tr>`;
 }
 
 // Salvar atualiza só a linha e o cabeçalho (a página não pula para o topo).
 export async function formMotivos(el, ctx, tarefa, itens, { editavel, aoContar }) {
+  // contato de outra unidade (lista dividida no grupo): o botão diz de qual WhatsApp enviar
+  const rotuloWa = deOutraUnidade(tarefa.unidade, unidadeDoResponsavel(tarefa, ctx)) ? esc(seloWhats(ctx.nomeUnidade(tarefa.unidade))) : 'WhatsApp';
   if (!itens.length) { el.innerHTML = vazio('Nenhum interessado aqui.'); return; }
   itens.sort(pendentesPrimeiro);
   usoMotivos = new Map();
   for (const i of itens) if (i.motivo_id) usoMotivos.set(i.motivo_id, (usoMotivos.get(i.motivo_id) || 0) + 1);
   const comEtapa = itens.some((i) => i.dados?.etapa);
-  const corpo = !comEtapa ? itens.map((i) => linhaMotivo(i, ctx, editavel)).join('')
+  const corpo = !comEtapa ? itens.map((i) => linhaMotivo(i, ctx, editavel, rotuloWa)).join('')
     : Object.entries(ETAPAS).map(([k, e]) => {
       const doGrupo = itens.filter((i) => (i.dados?.etapa || 'sem_experimental') === k);
-      return doGrupo.length ? `<tr class="grupo"><td colspan="4"><b>${esc(e.titulo)}</b> <span class="selo ${e.cor}">${doGrupo.length}</span> <span class="dica">${esc(e.pergunta)}</span></td></tr>${doGrupo.map((i) => linhaMotivo(i, ctx, editavel)).join('')}` : '';
+      return doGrupo.length ? `<tr class="grupo"><td colspan="4"><b>${esc(e.titulo)}</b> <span class="selo ${e.cor}">${doGrupo.length}</span> <span class="dica">${esc(e.pergunta)}</span></td></tr>${doGrupo.map((i) => linhaMotivo(i, ctx, editavel, rotuloWa)).join('')}` : '';
     }).join('');
   el.innerHTML = `<div class="tabela-wrap"><table class="tabela responsiva"><thead><tr><th>Interessado</th><th>Motivo</th><th>Observação</th><th></th></tr></thead>
     <tbody>${corpo}</tbody></table></div>`;
@@ -129,7 +132,7 @@ export async function formMotivos(el, ctx, tarefa, itens, { editavel, aoContar }
       toast('Motivo salvo.');
       const novo = await dados.item(id);
       itens[itens.findIndex((i) => i.id === id)] = novo;
-      tr.outerHTML = linhaMotivo(novo, ctx, editavel);
+      tr.outerHTML = linhaMotivo(novo, ctx, editavel, rotuloWa);
       atualizarCabecalho(tarefa, itens);
       aoContar?.(itens.filter((i) => !i.feito_em).length);
       ctx.atualizarSino();

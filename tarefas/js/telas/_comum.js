@@ -1,9 +1,10 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261130185521';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261130185521';
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261130185521';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261130185521';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261130185521';
+import * as dados from '../dados.js?v=20261130190021';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261130190021';
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261130190021';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261130190021';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261130190021';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261130190021';
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {
@@ -34,9 +35,18 @@ export const listaAvisos = (avisos) => (avisos.length
 
 // ── Cabeçalho de uma tarefa ──
 // Os números ficam marcados com data-cab para atualizarCabecalho() mexer sem recarregar a página.
+// unidade de quem faz a lista (a própria consultora ou alguém da equipe)
+export function unidadeDoResponsavel(t, ctx) {
+  if (t.responsavel_id === ctx.perfil?.id) return ctx.perfil.unidade;
+  return [...(ctx.consultoras || []), ...(ctx.equipe || [])].find((p) => p.id === t.responsavel_id)?.unidade || null;
+}
+
 export function cabecalhoTarefa(t, ctx, { titulo, extra = '' }) {
+  const unP = unidadeDoResponsavel(t, ctx);
+  const outra = deOutraUnidade(t.unidade, unP);
   return `<div class="cartao" data-cab="${t.id}">
     <h2>${esc(titulo)} <span data-c="selo">${seloStatus(t.status, t.prazo_proximo)}</span></h2>
+    ${outra ? `<p class="aviso-unidade">${esc(avisoOutraUnidade(ctx.nomeUnidade(t.unidade), ctx.nomeUnidade(unP), t.responsavel_id === ctx.perfil?.id ? null : ctx.nomeDe(t.responsavel_id)))}</p>` : ''}
     <div class="numeros" style="margin-bottom:16px">
       <div class="numero escuro"><small>Total</small><b data-c="total">${t.total}</b></div>
       <div class="numero verde"><small>${t.controle_id === 'nao_fechou' ? 'Preenchidos' : t.controle_id === 'lista_fazer' ? 'Feitos' : 'Enviadas'}</small><b data-c="feitos">${t.feitos}</b></div>
@@ -123,6 +133,9 @@ export async function listaContatos(el, ctx, tarefa) {
   const ehRisco = tarefa.controle_id === 'risco';
   const ehInad = tarefa.controle_id === 'inadimplencia';   // inadimplência: campo de observação (o que o aluno respondeu)
   const outras = ctx.consultorasDoGrupo(tarefa.unidade).filter((c) => c.id !== tarefa.responsavel_id);
+  // contato de outra unidade: o botão já diz de qual WhatsApp enviar
+  const outraUn = deOutraUnidade(tarefa.unidade, unidadeDoResponsavel(tarefa, ctx));
+  const rotuloWa = outraUn ? esc(seloWhats(ctx.nomeUnidade(tarefa.unidade))) : 'WhatsApp';
 
   // Risco de abandono: observação + tipo do aluno. Gympass/convênios e benefício colaborador ficam registrados
   // e o aluno não entra mais nas próximas listas.
@@ -161,7 +174,7 @@ export async function listaContatos(el, ctx, tarefa) {
       <td>${i.feito_em ? `<span class="selo verde">${classe ? 'Registrado' : 'Enviada'}</span><span class="sub">${dataHora(i.feito_em)}${ctx.ehAdmin && i.feito_por && i.feito_por !== tarefa.responsavel_id ? ` por ${esc(ctx.nomeDe(i.feito_por))}` : ''}</span>` : '<span class="selo cinza">Pendente</span>'}</td>
       <td class="acoes">${!podeMexer ? '' : i.feito_em
         ? `${ehRisco || ehInad ? '<button class="btn sec peq" data-acao="salvar">Salvar obs.</button> ' : ''}<button class="btn sec peq" data-acao="desmarcar">Desmarcar</button>`
-        : `${tel ? '<button class="btn wa peq" data-acao="wa">WhatsApp</button> ' : ''}<button class="btn ${tel ? 'sec' : ''} peq" data-acao="marcar">Marcar enviada</button>`}
+        : `${tel ? `<button class="btn wa peq${outraUn ? ' outra-unidade' : ''}" data-acao="wa">${rotuloWa}</button> ` : ''}<button class="btn ${tel ? 'sec' : ''} peq" data-acao="marcar">Marcar enviada</button>`}
         ${ctx.ehAdmin && ehRisco && !i.feito_em && outras.length ? `<select class="ctrl" data-acao="mover" aria-label="Mover para"><option value="">Mover…</option>${outras.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select>` : ''}
       </td></tr>`;
   };

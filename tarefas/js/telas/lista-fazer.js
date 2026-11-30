@@ -1,10 +1,11 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261130185521';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261130185521';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal } from '../ui.js?v=20261130185521';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade } from './_comum.js?v=20261130185521';
+import * as dados from '../dados.js?v=20261130190021';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261130190021';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal } from '../ui.js?v=20261130190021';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261130190021';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261130190021';
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';
@@ -47,6 +48,8 @@ async function listaContatos(el, ctx, tarefa, lista) {
   itens.sort(pendentesPrimeiro);
   const podeMexer = ctx.ehAdmin || tarefa.responsavel_id === ctx.perfil.id;
   const outras = ctx.consultorasDoGrupo(tarefa.unidade).filter((c) => c.id !== tarefa.responsavel_id);
+  // contato de outra unidade (lista dividida com quem é de outra unidade): o botão diz de qual WhatsApp enviar
+  const rotuloWa = deOutraUnidade(tarefa.unidade, unidadeDoResponsavel(tarefa, ctx)) ? esc(seloWhats(ctx.nomeUnidade(tarefa.unidade))) : 'WhatsApp';
 
   const linha = (i) => {
     const tel = normalizarTelefone(i.celular);
@@ -59,7 +62,7 @@ async function listaContatos(el, ctx, tarefa, lista) {
         : esc(i.observacao || '')}
         ${i.feito_em ? `<span class="sub">Feito ${dataHora(i.feito_em)}</span>` : ''}</td>
       <td class="acoes">${!podeMexer ? (i.feito_em ? '<span class="selo verde">Feito</span>' : '<span class="selo cinza">Pendente</span>') : `
-        ${tel ? '<button class="btn wa peq" data-acao="wa">WhatsApp</button> ' : ''}
+        ${tel ? `<button class="btn wa peq" data-acao="wa">${rotuloWa}</button> ` : ''}
         ${i.feito_em
           ? '<button class="btn sec peq" data-acao="feito">Salvar obs.</button> <button class="btn sec peq" data-acao="desmarcar">Desmarcar</button>'
           : '<button class="btn peq" data-acao="feito">Marcar feito</button>'}
