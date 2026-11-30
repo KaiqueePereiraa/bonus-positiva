@@ -1,8 +1,8 @@
 // Filtros e carga de dados compartilhados por Indicadores e Relatórios.
-import * as dados from '../dados.js?v=20261130190021';
-import { esc, STATUS, NOMES_CONTROLE } from '../ui.js?v=20261130190021';
-import { somarDias, semanaDe } from '../regras.js?v=20261130190021';
-import { comMotivoEfetivo } from '../analises.js?v=20261130190021';
+import * as dados from '../dados.js?v=20261130190342';
+import { esc, STATUS, NOMES_CONTROLE } from '../ui.js?v=20261130190342';
+import { somarDias, semanaDe } from '../regras.js?v=20261130190342';
+import { comMotivoEfetivo } from '../analises.js?v=20261130190342';
 
 // Períodos de um clique (o resto dos filtros fica em "Mais filtros")
 export function periodos(hoje) {
