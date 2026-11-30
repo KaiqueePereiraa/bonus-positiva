@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261130171520">
+<link rel="stylesheet" href="../shared/marca.css?v=20261130183509">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -601,7 +601,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261130171520';
+import * as motor from '../shared/bonus-motor.js?v=20261130183509';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1206,8 +1206,11 @@ function personTotal(name, sales, unit, monthOverride) {
   return Math.round((gross - deductionTotal(name, unit, monthOverride)) * 100) / 100;
 }
 
+// source 'relatorio' = rematrícula "oficial": desde nov/2026 as vendas vêm da EVO (source 'evo'), então vale tudo que
+// não é 'filtro' — mesmo critério do valor em R$ do cartão (antes o cartão mostrava 0 rematrículas com R$ 256,50).
 function uniqueTypeCount(sales, type, source) {
-  return new Set(sales.filter(s=>s.type===type && (!source || s.source===source)).map(s=>s.id)).size;
+  const daFonte = (s) => !source || (source === 'relatorio' ? s.source !== 'filtro' : s.source === source);
+  return new Set(sales.filter(s=>s.type===type && daFonte(s)).map(s=>s.id)).size;
 }
 
 function uniqueSaleCount(sales) {

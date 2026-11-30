@@ -9,4 +9,5 @@ export const NOVIDADES = [
   { em: '2026-11-30', para: 'gestor', texto: 'Configurações → Usuários avisa quando o nome de uma consultora no Bônus não aparece em nenhuma venda da EVO, e sugere o nome certo.' },
   { em: '2026-11-30', para: 'gestor', texto: 'No Painel, cada aviso do "Precisa da sua atenção" tem o botão ✓ Feito: ele some e só volta se o problema continuar (no dia, semana ou mês seguinte) ou piorar.' },
   { em: '2026-11-30', para: 'gestor', texto: 'Quando a EVO não responde, as listas do dia tentam de novo sozinhas às 10h, 12h, 15h e 18h, e a falha some do Painel assim que dá certo.' },
+  { em: '2026-11-30', para: 'gestor', texto: 'Bônus → Visão geral voltou a contar as rematrículas de novembro (aparecia 0 com valor em R$).' },
 ];

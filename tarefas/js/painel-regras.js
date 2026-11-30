@@ -26,7 +26,9 @@ export function sinais(unidades) {
   const novos = pend('lead_novo') + pend('experimental_confirmar') + pend('experimental_pos') + pend('ex_alunos');
   const relac = pend('renovacao_vencer') + pend('renovacao_venceu') + pend('primeiros_90') + pend('cancelou');
   const rc = mes('risco_contato'), rcv = mes('risco_contato_voltou'), rs = mes('risco_sem_contato'), rsv = mes('risco_sem_contato_voltou');
-  const efeito = rc >= 10 && rs >= 10 ? ` Com contato, ${Math.round(100 * rcv / rc)}% voltaram; sem contato, ${Math.round(100 * rsv / rs)}%.` : '';
+  // QA 30/11: "não voltou sem contato" nunca é gravado (só "voltou sem contato"), então o "sem contato" dava sempre 100%
+  // e sugeria que o contato atrapalha. Só compara quando existe algum "não voltou sem contato" registrado.
+  const efeito = rc >= 10 && rs >= 10 && rs > rsv ? ` Com contato, ${Math.round(100 * rcv / rc)}% voltaram; sem contato, ${Math.round(100 * rsv / rs)}%.` : '';
 
   return [
     { area: 'Cobrança', rota: '#/inadimplencia', cor: inad ? 'amarelo' : 'verde',
@@ -100,7 +102,7 @@ export function retornoTotais(r) {
   const mantido = mensalidade * (t.voltou + t.matriculou + t.renovou);
   const total = t.valor + mantido;
   return { ...t, mensalidade, plataforma, mantido, total, porReal: plataforma > 0 ? total / plataforma : null,
-    efeito: t.rc >= 10 && t.rs >= 10 ? { com: Math.round(100 * t.rcv / t.rc), sem: Math.round(100 * t.rsv / t.rs) } : null };
+    efeito: t.rc >= 10 && t.rs >= 10 && t.rs > t.rsv ? { com: Math.round(100 * t.rcv / t.rc), sem: Math.round(100 * t.rsv / t.rs) } : null };
 }
 
 // Diagnóstico da equipe no período (ranking): sobrecarga (a maioria abaixo de 80% do mínimo) x individual
