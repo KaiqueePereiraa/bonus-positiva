@@ -5,4 +5,6 @@ export const NOVIDADES = [
   { em: '2026-11-27', para: 'gestor', texto: 'Análises → Professores mostra a aula experimental de cada professor (quantos fizeram e quantos viraram cliente), com histórico desde agosto.' },
   { em: '2026-11-27', para: 'gestor', texto: 'As consultoras agora veem no Meu dia quem está esperando na fila "Em espera" e há quanto tempo.' },
   { em: '2026-11-27', para: 'todos', texto: 'Toda segunda aparece este Resumo da semana. Para rever, use o link 📬 Resumo da semana.' },
+  { em: '2026-11-30', para: 'todos', texto: 'O Ranking do Desempenho desempata pelos dias com o mínimo batido e pelos contatos que deram resultado (antes era só pela quantidade de contatos).' },
+  { em: '2026-11-30', para: 'gestor', texto: 'Configurações → Usuários avisa quando o nome de uma consultora no Bônus não aparece em nenhuma venda da EVO, e sugere o nome certo.' },
 ];
