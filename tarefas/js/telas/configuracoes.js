@@ -1,8 +1,8 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261127212309';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261127212309';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261127212309';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261127212309';
+import * as dados from '../dados.js?v=20261130162308';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261130162308';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261130162308';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261130162308';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -146,18 +146,28 @@ async function kanban(el, ctx) {
 }
 
 // ── Usuários ──
+// Nomes como a EVO grava nas vendas: sugestão nos campos de nome e aviso quando o nome cadastrado não casa (30/11/2026:
+// a Maria Lopes ficou com o Bônus zerado porque faltava o "FREITAS" no perfil)
+let nomesEvo = [];
+const normNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+export function nomeForaDaEvo(p, nomes) {
+  if (!nomes?.length || !p.ativo || !p.acesso_bonus || p.papel_bonus !== 'consultant') return false;
+  const n = normNome(p.nome_bonus || p.nome);
+  return !nomes.some((x) => normNome(x) === n);
+}
 const formPerfil = (p = {}, ctx, { comEmail = false } = {}) => `
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}
   <label class="campo">Nome<input id="nome" value="${esc(p.nome || '')}"></label>
   <label class="campo">Unidade<select id="unidade">${ctx.ehSuper ? '<option value="">—</option>' : ''}${ctx.unidades.map((u) => `<option value="${u.id}" ${u.id === p.unidade ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}</select></label>
-  <label class="campo">Nome no EVO (igual ao relatório)<input id="nome_evo" value="${esc(p.nome_evo || '')}" placeholder="ADRIELLY SANTANA SABINO"></label>
+  <label class="campo">Nome no EVO (igual ao relatório)<input id="nome_evo" list="nomes-evo" value="${esc(p.nome_evo || '')}" placeholder="ADRIELLY SANTANA SABINO"></label>
   <label class="campo">WhatsApp (com DDD)<input id="whatsapp" value="${esc(p.whatsapp || '')}" placeholder="27 99999-9999"></label>
   <label class="campo">Central de Tarefas<select id="papel_tarefas"><option value="">Sem acesso</option><option value="consultora" ${p.papel_tarefas === 'consultora' ? 'selected' : ''}>Consultora</option>${ctx.ehSuper ? `<option value="admin" ${p.papel_tarefas === 'admin' ? 'selected' : ''}>Coordenador (administrador)</option>` : ''}</select></label>
   ${ctx.ehSuper && !p.super_admin ? `<fieldset class="campo unidades-coord"><legend>Unidades que coordena <span class="dica">(só vale para coordenador; sem nenhuma marcada ele não vê unidade nenhuma)</span></legend>
     ${ctx.unidades.map((u) => `<label><input type="checkbox" id="coord_${u.id}" ${(p.unidades_coord || []).includes(u.id) ? 'checked' : ''}> ${esc(u.nome.replace('Positiva ', ''))}</label>`).join('')}</fieldset>` : ''}
   <label class="campo">Entra na divisão das listas? Ordem (vazio = fora da divisão)<input id="ordem_rodizio" type="number" min="1" value="${p.ordem_rodizio ?? ''}"></label>
   <label class="campo">Controle de Bônus<select id="papel_bonus"><option value="">Sem acesso</option><option value="consultant" ${p.papel_bonus === 'consultant' ? 'selected' : ''}>Consultor</option>${ctx.ehSuper ? `<option value="coordinator" ${p.papel_bonus === 'coordinator' ? 'selected' : ''}>Coordenador</option>` : ''}</select></label>
-  <label class="campo">Nome nas vendas do bônus (igual ao relatório)<input id="nome_bonus" value="${esc(p.nome_bonus || '')}"></label>
+  <label class="campo">Nome nas vendas do bônus (nome completo, igual à EVO)<input id="nome_bonus" list="nomes-evo" value="${esc(p.nome_bonus || '')}"></label>
+  ${nomesEvo.length ? `<datalist id="nomes-evo">${nomesEvo.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
   <label class="campo" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ativo" ${p.ativo !== false ? 'checked' : ''}> Ativo</label>`;
 
 // Campos do formulário → colunas de profiles (null quando vazio). Devolve null se o WhatsApp for inválido.
@@ -189,11 +199,12 @@ const rotuloCentral = (p, ctx) => {
 };
 
 async function usuarios(el, ctx) {
-  const perfis = await dados.perfis();
+  const [perfis, nomes] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => [])]);
+  nomesEvo = nomes || [];
   el.innerHTML = `<div class="linha-acoes" style="margin-bottom:14px"><button class="btn verde" data-acao="convidar">+ Convidar pessoa</button>
     <span class="dica">A pessoa recebe um e-mail com o link para criar a própria senha.</span></div>
     ${perfis.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Central</th><th>Bônus</th><th>Divisão</th><th>WhatsApp</th><th></th></tr></thead><tbody>
-    ${perfis.map((p) => `<tr data-id="${p.id}"><td class="nome">${esc(p.nome || '(sem nome)')}${p.ativo ? '' : ' <span class="selo vermelho">inativo</span>'}<span class="sub">${esc(p.email || '')}${p.nome_evo ? ` · EVO: ${esc(p.nome_evo)}` : ''}${p.nome_bonus ? ` · Bônus: ${esc(p.nome_bonus)}` : ''}</span></td>
+    ${perfis.map((p) => `<tr data-id="${p.id}"><td class="nome">${esc(p.nome || '(sem nome)')}${p.ativo ? '' : ' <span class="selo vermelho">inativo</span>'}<span class="sub">${esc(p.email || '')}${p.nome_evo ? ` · EVO: ${esc(p.nome_evo)}` : ''}${p.nome_bonus ? ` · Bônus: ${esc(p.nome_bonus)}` : ''}</span>${nomeForaDaEvo(p, nomesEvo) ? `<span class="sub" style="color:var(--texto-perigo);font-weight:700">⚠️ Este nome não aparece em nenhuma venda da EVO. Se ela já vendeu, confira o nome completo (clique em Editar e escolha na lista).</span>` : ''}</td>
       <td>${rotuloCentral(p, ctx)}</td>
       <td>${p.acesso_bonus ? (p.papel_bonus === 'coordinator' ? 'Coordenador' : 'Consultor') : '—'}</td>
       <td>${p.ordem_rodizio ?? '—'}</td><td>${p.whatsapp ? esc(p.whatsapp) : '—'}</td>
