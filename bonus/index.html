@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261130183509">
+<link rel="stylesheet" href="../shared/marca.css?v=20261130185057">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -601,7 +601,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261130183509';
+import * as motor from '../shared/bonus-motor.js?v=20261130185057';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1316,7 +1316,7 @@ function policyV2(label) {
 
 // Política v3 (aprovada nas unidades em 24/11/2026; vendas de dezembro/2026 em diante): Laranjeiras + República são UMA
 // equipe ("Acqua", 5 consultoras atendendo misturado). A meta vem das saídas da EVO (função bonus_regua): Básico = média das
-// saídas dos 3 meses anteriores ÷ consultoras ÷ 4; Entrada = Básico − 1 (30%), Básico (60%), Meta real = Básico + 1 (100%).
+// saídas dos 3 meses antes do mês passado (meses completos; dez = ago, set, out — decisão 30/11/2026) ÷ consultoras ÷ 4; Entrada = Básico − 1 (30%), Básico (60%), Meta real = Básico + 1 (100%).
 // Bônus de equipe: R$ 200 com Básico × consultoras × 4 contratos, R$ 300 com Meta real × consultoras × 4 — só se a equipe
 // vender pelo menos o número de saídas do mês. Bônus da Central (função bonus_central): +5% (Bom) / +20% (Ótimo) da comissão
 // da semana, com as travas: Básico na semana + mínimo da Central em 4 de 5 dias + equipe ≥ saídas no mês. O Club não muda.
@@ -2994,7 +2994,7 @@ async function montarRegrasBonus() {
 }
 
 // Meta da Acqua (v3): saídas do mês lidas no dashboard da EVO (Laranjeiras + República). A meta de cada mês usa a média dos
-// 3 meses anteriores; as saídas do próprio mês liberam (ou travam) os extras no fechamento. Só o administrador geral lança.
+// 3 meses antes do mês passado (o mês que acabou de fechar ainda não tem os 15 dias para renovar); as saídas do próprio mês liberam (ou travam) os extras no fechamento. Só o administrador geral lança.
 function adminMetaAcquaHtml() {
   const label = policyV3(activeMonth) ? activeMonth : 'Dezembro/2026';
   const r = REGUAS[label];
@@ -3003,7 +3003,7 @@ function adminMetaAcquaHtml() {
   return `
     <div class="admin-section">
       <h3>Meta da Acqua (Laranjeiras + República) — vale de dezembro/2026 em diante</h3>
-      ${r ? `<p style="font-size:13px;color:var(--mid);margin-bottom:12px"><b>${label}:</b> saídas usadas na meta ${money(r.saidas_base)} por mês (média dos 3 meses anteriores) ÷ ${r.consultoras} consultoras ÷ 4 semanas →
+      ${r ? `<p style="font-size:13px;color:var(--mid);margin-bottom:12px"><b>${label}:</b> saídas usadas na meta ${money(r.saidas_base)} por mês (média dos 3 meses antes do mês passado — meses completos) ÷ ${r.consultoras} consultoras ÷ 4 semanas →
         <b>Entrada ${r.entrada}</b> (30%) · <b>Básico ${r.basico}</b> (60%) · <b>Meta real ${r.meta_real}+</b> (100%) por semana.
         Bônus de equipe: R$ 200 com ${r.equipe_200} contratos, R$ 300 com ${r.equipe_300}.
         Saídas do próprio mês: <b>${r.saidas_mes != null ? r.saidas_mes : 'ainda não lançadas'}</b> (sem elas, os extras ficam "previstos").
@@ -3011,7 +3011,7 @@ function adminMetaAcquaHtml() {
         Régua da Central: ${money(r.regua_central)} pontos por semana (Bom ${money(r.regua_central * 0.7)}, Ótimo ${money(r.regua_central * 0.9)}).</p>`
         : '<p style="font-size:13px;color:var(--mid);margin-bottom:12px">A régua ainda não carregou.</p>'}
       ${session.super ? `
-      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">Lance as saídas do mês que fechou (dashboard da EVO → saídas de cada unidade) até o dia 3. Elas entram na meta dos próximos 3 meses e liberam os extras do mês.</p>
+      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">Lance as saídas do mês que fechou (dashboard da EVO → saídas de cada unidade) até o dia 3. Elas liberam os extras do mês e entram na meta a partir do mês seguinte ao próximo (ex.: saídas de dezembro entram na meta de fevereiro a abril). No dia 16 a EVO relê o mês com os 15 dias completos e corrige o número (lançamento à mão não é trocado).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
         <label style="font-size:12px;font-weight:700">Mês<br><input type="month" id="saidas-mes" value="${mesPassado}" style="padding:6px 10px;border:1.5px solid var(--gray);border-radius:8px"></label>
         <label style="font-size:12px;font-weight:700">Saídas Laranjeiras<br><input type="number" min="0" id="saidas-lar" style="width:110px;padding:6px 10px;border:1.5px solid var(--gray);border-radius:8px"></label>

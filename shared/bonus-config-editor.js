@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261130183509';
+import * as M from './bonus-motor.js?v=20261130185057';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -83,7 +83,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
         <option value="fixa" ${!saidas ? 'selected' : ''}>Fixa: número de vendas na semana</option>
         <option value="saidas" ${saidas ? 'selected' : ''}>Automática pelas saídas de alunos (EVO)</option></select></label>
         <label>Abaixo da 1ª faixa<input type="text" data-k="equipes.${i}.meta.abaixo" value="${esc(m.abaixo || 'Abaixo do básico')}"></label></div>
-      ${saidas ? `<p class="dica" style="margin-top:8px">Básico = média das saídas dos 3 meses anteriores ÷ consultoras ÷ ${m.semanas || 4} semanas. Cada faixa é o Básico mais ou menos alguns contratos (ex.: −1, 0, +1).</p>` : ''}
+      ${saidas ? `<p class="dica" style="margin-top:8px">Básico = média das saídas dos 3 meses antes do mês passado (meses completos) ÷ consultoras ÷ ${m.semanas || 4} semanas. Cada faixa é o Básico mais ou menos alguns contratos (ex.: −1, 0, +1).</p>` : ''}
       <table style="margin-top:8px"><thead><tr><th>Faixa</th><th>${saidas ? 'Diferença do Básico' : 'Vendas na semana'}</th><th>Paga da comissão</th><th></th></tr></thead><tbody>${linhas}</tbody></table>
       <button class="bt" data-acao="mais-faixa" style="margin-top:8px">+ Faixa</button></div>`;
   }

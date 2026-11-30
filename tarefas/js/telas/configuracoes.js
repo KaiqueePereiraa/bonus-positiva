@@ -1,8 +1,9 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261130183509';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261130183509';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261130183509';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261130183509';
+import * as dados from '../dados.js?v=20261130185057';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261130185057';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261130185057';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261130185057';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261130185057';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -149,12 +150,6 @@ async function kanban(el, ctx) {
 // Nomes como a EVO grava nas vendas: sugestão nos campos de nome e aviso quando o nome cadastrado não casa (30/11/2026:
 // a Maria Lopes ficou com o Bônus zerado porque faltava o "FREITAS" no perfil)
 let nomesEvo = [];
-const normNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
-export function nomeForaDaEvo(p, nomes) {
-  if (!nomes?.length || !p.ativo || !p.acesso_bonus || p.papel_bonus !== 'consultant') return false;
-  const n = normNome(p.nome_bonus || p.nome);
-  return !nomes.some((x) => normNome(x) === n);
-}
 const formPerfil = (p = {}, ctx, { comEmail = false } = {}) => `
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}
   <label class="campo">Nome<input id="nome" value="${esc(p.nome || '')}"></label>
