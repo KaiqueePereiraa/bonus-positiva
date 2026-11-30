@@ -1,9 +1,9 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261130185353';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261130185353';
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261130185353';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261130185353';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261130185353';
+import * as dados from '../dados.js?v=20261130185521';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261130185521';
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261130185521';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261130185521';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261130185521';
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {

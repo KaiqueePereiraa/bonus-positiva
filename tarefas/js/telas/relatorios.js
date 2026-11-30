@@ -1,11 +1,11 @@
 // Relatórios — escolhe período, controle e consultoras; mostra na tela e exporta PDF, Excel ou CSV.
-import * as dados from '../dados.js?v=20261130185353';
-import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261130185353';
-import { barras, imagem } from '../graficos.js?v=20261130185353';
-import { csv, excel, pdf } from '../exportar.js?v=20261130185353';
-import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro } from '../ui.js?v=20261130185353';
-import { abasRelatorios } from './_comum.js?v=20261130185353';
-import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261130185353';
+import * as dados from '../dados.js?v=20261130185521';
+import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261130185521';
+import { barras, imagem } from '../graficos.js?v=20261130185521';
+import { csv, excel, pdf } from '../exportar.js?v=20261130185521';
+import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro } from '../ui.js?v=20261130185521';
+import { abasRelatorios } from './_comum.js?v=20261130185521';
+import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261130185521';
 
 let filtros;
 const LOGO = new URL('../../../assets/logo-escuro.png', import.meta.url).href;
