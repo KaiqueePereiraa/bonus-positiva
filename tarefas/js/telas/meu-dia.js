@@ -1,19 +1,19 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261201112506';
-import * as dados from '../dados.js?v=20261201112506';
-import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261201112506';
-import { resumoSemana, painelMeta, equipeDoDia } from '../bonus-meta.js?v=20261201112506';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261201112506';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261201112506';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261201112506';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261201112506';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261201112506';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261201112506';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261201112506';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261201112506';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261201112506';
+import { MOTIVOS } from './_ausencias.js?v=20261201123636';
+import * as dados from '../dados.js?v=20261201123636';
+import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261201123636';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261201123636';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261201123636';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261201123636';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261201123636';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261201123636';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261201123636';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261201123636';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261201123636';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261201123636';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261201123636';
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;
@@ -244,7 +244,7 @@ export function cartaoMeta(meta, hoje, unidade) {
       ${p.marcos.map((m) => `<i class="${m.atingido ? 'ok' : ''}" style="left:${m.pos}%"></i>`).join('')}</div>
     <div class="ms-marcos">${p.marcos.map((m, k) => `<span class="${m.atingido ? 'ok' : ''}" style="left:${m.pos}%;${k === ultimo ? 'transform:translateX(-100%);text-align:right' : ''}">${m.atingido ? '✓ ' : ''}${esc(m.nome)}<small>${m.n}</small></span>`).join('')}</div>
     <p class="ms-frase">${esc(p.frase)}</p>${equipe}
-    <p class="ms-nota">Contam matrícula, rematrícula e venda completa. Atualiza de madrugada pela EVO: a venda de hoje aparece amanhã. <a href="../bonus/index.html">Ver detalhes no Bônus →</a></p>
+    <p class="ms-nota">Contam matrícula, rematrícula e venda completa. Atualiza de madrugada pela EVO: a venda de hoje aparece amanhã. <a href="${linkBonus(meta)}">Ver detalhes no Bônus →</a></p>
   </div>`;
 }
 
