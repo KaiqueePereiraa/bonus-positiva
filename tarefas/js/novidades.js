@@ -18,4 +18,6 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'consultora', texto: 'Do dia 1º ao 10, o Bônus já abre nas vendas do mês que fechou, com a aba Vendas para conferir e contestar.' },
   { em: '2026-12-01', para: 'todos', texto: 'Assinatura do contrato: a mesma pessoa não volta mais à lista quando a EVO renova o plano sozinha (no máximo uma cobrança a cada 7 dias), e contratos VIP e Kids saíram da lista.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Bônus: venda cancelada no mesmo mês não paga, quem compra depois do presente de aniversário conta como aluno novo e venda da IA sem experimental vai para quem assumiu o contato.' },
+  { em: '2026-12-01', para: 'consultora', texto: 'Acqua: a renovação de plano anual voltou ao Bônus — paga metade do valor do plano para a consultora da ficha, vale a % da sua semana e não conta na quantidade da meta.' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Regras do Bônus: novo campo "Só renovação de contrato com pelo menos N dias" (a Acqua usa 330 = plano anual; troca no meio do ciclo e recorrência mensal não pagam).' },
 ];
