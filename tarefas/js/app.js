@@ -1,13 +1,13 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261201162114';
-import * as dados from './dados.js?v=20261201162114';
-import { seloLicenca } from './conta-regras.js?v=20261201162114';
-import { hojeSP } from './regras.js?v=20261201162114';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261201162114';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261201162114';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261201162114';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261201162114';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261201162114';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261201171605';
+import * as dados from './dados.js?v=20261201171605';
+import { seloLicenca } from './conta-regras.js?v=20261201171605';
+import { hojeSP } from './regras.js?v=20261201171605';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261201171605';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261201171605';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261201171605';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261201171605';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261201171605';
 
 const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -295,7 +295,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261201162114`);
+    const tela = await import(`./telas/${modulo}.js?v=20261201171605`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {

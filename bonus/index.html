@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201162114">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201171605">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -601,7 +601,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201162114';
+import * as motor from '../shared/bonus-motor.js?v=20261201171605';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -682,6 +682,12 @@ async function syncFromSupabase() {
     localStorage.setItem(DISPUTES_KEY,  JSON.stringify(disputes));
     localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
   } catch(e) { console.warn('Supabase sync failed', e); }
+
+  // Decisões do coordenador sobre contrato com valor zerado (185) — em try separado, como os descontos
+  try {
+    const { data: dbZ } = await db.from('bonus_decisoes').select('*').eq('mes', MONTH);
+    DECISOES = (dbZ || []).filter(r => unidadePermitida(r.unidade));
+  } catch(e) { console.warn('bonus_decisoes sync failed', e); }
 
   // Descontos por não conformidade — em try separado: se a tabela ainda não existir
   // (migração não rodada), não deve derrubar a sincronização de disputas/vendas acima.
@@ -935,6 +941,7 @@ let session     = null;
 let salesVisibleToConsultants = loadSettings().salesVisibleToConsultants;
 let users       = {};
 let disputes    = [];
+let DECISOES    = [];   // decisões do coordenador: contrato com valor zerado vale ou não (bonus_decisoes, 01/12/2026)
 let deductions  = [];   // descontos de bônus por não conformidade (Seção 6/7 da política)
 let activeUnit  = null;
 let activeMonth = '';     // definido em carregarPublicacao()
@@ -1164,6 +1171,7 @@ function getFilteredSales(monthOverride, opts) {
   const overrideIds = new Set(overrides.added.map(s => s.line_id));
   sales = sales.filter(s => !overrideIds.has(s.line_id));
   sales = [...sales, ...overrides.added];
+  sales = aplicarZerados(sales);
 
   const month = monthOverride || activeMonth;
   sales = sales.filter(s => s.month === month);
@@ -1173,6 +1181,21 @@ function getFilteredSales(monthOverride, opts) {
     sales = sales.filter(s => !!s.consultant);
   }
   return sales;
+}
+
+// Trava do contrato com valor zerado (Kaique, 01/12/2026): a linha que a importação marcou (valor_zerado) só paga com a decisão
+// "vale" do coordenador; sem decisão ou "não vale", fica na lista com valor 0 e fora da meta. Venda manual (edição do
+// coordenador com o mesmo line_id) não é travada: ele já decidiu o valor.
+function decisaoZerado(s) {
+  return DECISOES.find(d => d.tipo === 'valor_zerado' && d.mes === s.month && d.unidade === s.unit && d.line_id === s.line_id) || null;
+}
+function aplicarZerados(sales) {
+  return sales.map(s => {
+    if (!s.valor_zerado || s._manual) return s;
+    const d = decisaoZerado(s);
+    if (d && d.decisao === 'vale') return { ...s, _zerado: 'vale' };
+    return { ...s, commission: 0, counts_goal: false, _zerado: d ? 'nao_vale' : 'pendente', _zerado_obs: d?.observacao || null };
+  });
 }
 
 function salesForConsultant(name, sales) {
@@ -2572,7 +2595,7 @@ function renderSalesTable(sales) {
       front: `
         <td>${consultantCell}</td>
         <td><span class="tag ${typeTagClass}">${typeTagText}</span>${role?`<div style="font-size:11px;color:var(--mid);margin-top:2px">${role}</div>`:''}${isRecon?'<div style="font-size:10px;color:var(--mid);margin-top:2px">Não capturada no relatório de rematrícula</div>':''}</td>
-        <td><strong>R$ ${money(s.commission)}</strong> ${s.needs_review?'<span class="tag" style="background:#fff3e0;color:#e65100;font-size:10px" title="Plano não reconhecido na tabela de bônus — valor padrão aplicado, revise">⚠ Revisar</span>':''}</td>`,
+        <td><strong>R$ ${money(s.commission)}</strong> ${s.needs_review?'<span class="tag" style="background:#fff3e0;color:#e65100;font-size:10px" title="Plano não reconhecido na tabela de bônus — valor padrão aplicado, revise">⚠ Revisar</span>':''}${tagZerado(s)}</td>`,
       actionCell,
     };
   }
@@ -2676,6 +2699,52 @@ function renderRanking(sales) {
 // ══════════════════════════════════════════════
 //  DISPUTES
 // ══════════════════════════════════════════════
+// Texto vindo da EVO/banco dentro do HTML (01/12/2026)
+function escHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+// Etiqueta da linha com contrato zerado (consultora e coordenador veem)
+function tagZerado(s) {
+  if (s._zerado === 'pendente') return ' <span class="tag" style="background:#fff8e1;color:#8d6e00;font-size:10px" title="Contrato com valor zerado na EVO: só paga se o coordenador decidir que vale">⏳ Aguardando coordenador · contrato R$ 0</span>';
+  if (s._zerado === 'nao_vale') return ` <span class="tag" style="background:#ffebee;color:#c62828;font-size:10px" title="${escHtml(s._zerado_obs || 'Contrato com valor zerado')}">Não vale (coordenador)</span>`;
+  if (s._zerado === 'vale') return ' <span class="tag" style="background:#e8f5e9;color:#2e7d32;font-size:10px">Contrato R$ 0 · liberado</span>';
+  return '';
+}
+
+// Coordenador: contratos com valor zerado do mês (vale / não vale)
+function painelZerados(sales) {
+  const zerados = sales.filter(s => s.valor_zerado && !s._manual && (!activeUnit || s.unit === activeUnit));
+  if (!zerados.length) return '';
+  const pend = zerados.filter(s => s._zerado === 'pendente').length;
+  const brl = (v) => v == null ? '—' : `R$ ${money(v)}`;
+  const linha = (s) => {
+    const e = s.contrato_evo || {};
+    const situ = s._zerado === 'pendente' ? '<span class="tag" style="background:#fff8e1;color:#8d6e00">Aguardando</span>'
+      : s._zerado === 'vale' ? '<span class="tag" style="background:#e8f5e9;color:#2e7d32">Vale</span>' : '<span class="tag" style="background:#ffebee;color:#c62828">Não vale</span>';
+    return `<div class="dispute-card">
+      <div class="dispute-meta">${situ} <strong>#${escHtml(s.id)}</strong> ${escHtml(s.student || '')} <span style="color:var(--mid);font-size:13px">${escHtml(s.unit_label || s.unit)} · ${escHtml(s.date || '')}</span></div>
+      <div style="font-size:13px;margin:6px 0">${escHtml(s.contract || '')} · ${escHtml(roleLabel(s) || '')} · ${escHtml(shortName(s.consultant || ''))}</div>
+      <div style="font-size:12px;color:var(--mid)">Na EVO: preço ${brl(e.preco)} · desconto ${brl(e.desconto)} · cobrado na venda ${brl(e.cobrado)}${e.mensal != null ? ` · mensalidade seguinte ${brl(e.mensal)}` : ''}${s._zerado_obs ? ` · obs.: ${escHtml(s._zerado_obs)}` : ''}</div>
+      <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+        <button class="btn-primary" onclick="decidirZerado('${escHtml(s.line_id)}','${escHtml(s.unit)}','vale')">Vale</button>
+        <button class="btn-cancel" onclick="decidirZerado('${escHtml(s.line_id)}','${escHtml(s.unit)}','nao_vale')">Não vale</button>
+      </div></div>`;
+  };
+  return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Contratos com valor zerado (${zerados.length}${pend ? ` · ${pend} aguardando` : ''})</h3>
+    <p class="page-sub" style="margin-top:-6px">Contrato vendido sem nada a receber na EVO não paga sozinho: decida se vale. Enquanto não decidir, fica com R$ 0 e fora da meta.</p>
+    ${zerados.map(linha).join('')}`;
+}
+
+async function decidirZerado(lineId, unit, decisao) {
+  let obs = null;
+  if (decisao === 'nao_vale') { obs = prompt('Por que não vale? (a consultora vê esta observação)'); if (obs === null) return; }
+  const { error } = await db.rpc('bonus_decidir', { p_mes: MONTH, p_unidade: unit, p_line_id: lineId, p_tipo: 'valor_zerado', p_decisao: decisao, p_obs: obs });
+  if (error) { alert('Não foi possível salvar a decisão: ' + error.message); return; }
+  const { data } = await db.from('bonus_decisoes').select('*').eq('mes', MONTH);
+  DECISOES = (data || []).filter(r => unidadePermitida(r.unidade));
+  buildSectionNav();
+  renderSection('disputes');
+}
+
 function renderDisputes(sales) {
   const el = document.getElementById('panel-disputes');
   const isCoord = session.role === 'coordinator';
@@ -2688,6 +2757,7 @@ function renderDisputes(sales) {
     <p class="page-title">Disputas</p>
     <p class="page-sub">${MONTH} · ${open.length} aberta${open.length!==1?'s':''} · ${resolved.length} resolvida${resolved.length!==1?'s':''}</p>
   `;
+  if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true}));
 
   if (isCoord && open.length > 0) {
     html += `<div class="coordinator-notice">Você tem ${open.length} disputa${open.length!==1?'s':''} aguardando decisão.</div>`;
@@ -2975,7 +3045,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201162114'),
+      import('../shared/bonus-config-editor.js?v=20261201171605'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
