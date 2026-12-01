@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261130225631">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201110322">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -601,7 +601,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261130225631';
+import * as motor from '../shared/bonus-motor.js?v=20261201110322';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -851,7 +851,10 @@ async function carregarPublicacao() {
   const { data: pubs, error } = await db.from('bonus_publicacoes').select('*').order('publicado_em', { ascending: false });
   if (error || !pubs || !pubs.length) return false;
   const pedido = new URLSearchParams(location.search).get('mes');
-  const pub = pubs.find(p => p.mes === pedido) || pubs[0];
+  // (01/12/2026) do dia 1º ao 10 a consultora abre no mês que fechou, o da contestação: o mês novo é publicado vazio às
+  // 03h30 do dia 1º e, aberto nele, ela não via a aba "Vendas" ("virou o mês e não aparece a lista para contestar")
+  const janela = session && session.role !== 'coordinator' ? mesDaJanela() : null;
+  const pub = pubs.find(p => p.mes === pedido) || (janela && pubs.find(p => p.mes === janela)) || pubs[0];
   PUBLICACOES = pubs.map(p => ({ mes: p.mes, em: p.publicado_em }));
   const vendas = [];
   for (let de = 0; ; de += 1000) {
