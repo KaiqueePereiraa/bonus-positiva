@@ -106,7 +106,9 @@ export function bonusEquipe(equipe, linhas, { regua = null, semDona = 'SUPORTEEV
   const saidas = b.trava_saidas ? (r.saidas_mes ?? null) : null;
   const trava = !b.trava_saidas ? null : saidas == null ? 'pendente' : count >= saidas ? 'aberta' : 'fechada';
   const perPerson = !b.trava_saidas || trava === 'aberta' ? previsto : 0;
-  const base = b.quem === 'quem_vendeu_meta' ? metaLines : doGrupo;
+  // (Kaique, 01/12/2026) o que não conta na meta semanal (renovação, upgrade) também não vale para o bônus de equipe: só "quem vendeu
+  // algo" olha todas as linhas; "quem fez venda que conta na meta" e "só as consultoras da equipe" olham as que contam na meta
+  const base = b.quem === 'quem_vendeu' ? doGrupo : metaLines;
   const nomes = new Set(b.quem === 'equipe' ? (r.nomes || []) : []);
   const people = [...new Set(base.map((s) => s.consultant))].filter((n) => n !== semDona && (!nomes.size || nomes.has(n)));
   const byPerson = {};

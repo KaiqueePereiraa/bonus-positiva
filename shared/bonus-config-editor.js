@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261201134954';
+import * as M from './bonus-motor.js?v=20261201141951';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -139,6 +139,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       <div class="caixa"><h4>Renovação e rematrícula</h4><div class="linha">
         <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.renovacao.paga" data-re="1" ${e.renovacao?.paga ? 'checked' : ''}> Renovação e troca de plano pagam (valor por plano; não contam na meta)</label>
         ${e.renovacao?.paga ? `<label>Upgrade (troca para plano maior)<span>R$ <input type="number" min="0" step="1" data-t="n" data-k="equipes.${i}.renovacao.upgrade.valor" value="${esc(e.renovacao?.upgrade?.valor ?? '')}"></span></label>
+        <label class="chk" title="Contrato mensal = DCC, Comum ou Relâmpago (um mês de cada vez)"><input type="checkbox" data-t="b" data-k="equipes.${i}.renovacao.upgrade_mensal" ${e.renovacao?.upgrade_mensal ? 'checked' : ''}> Sair de um contrato mensal para um de 12 meses é upgrade</label>
         <label title="Palavra no nome do plano, separadas por vírgula (ex.: relampago). Sair desse plano para um de 12 meses paga o upgrade, fora da meta">Upgrade também quando sai de<span><input type="text" data-k="equipes.${i}.renovacao.upgrade_de" value="${esc(Array.isArray(e.renovacao?.upgrade_de) ? e.renovacao.upgrade_de.join(', ') : (e.renovacao?.upgrade_de ?? ''))}" placeholder="ex.: relampago"> para um plano de 12 meses</span></label>
         <label title="330 = só renovação de contrato de 12 meses: o que terminou e o novo. DCC mensal (um mês de cada vez), Relâmpago e troca no meio do ciclo não pagam; upgrade continua">Só renova contrato de 12 meses: o que terminou e o novo com pelo menos<span><input type="number" min="0" max="400" step="1" data-t="n" data-k="equipes.${i}.renovacao.min_dias" value="${esc(e.renovacao?.min_dias ?? '')}" placeholder="—"> dias (330 = 12 meses; vazio = qualquer renovação ou troca)</span></label>` : ''}</div>
         <div class="linha" style="margin-top:8px">
@@ -151,7 +152,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
           <option value="regua" ${be?.modo === 'regua' ? 'selected' : ''} ${e.meta?.modo !== 'saidas' ? 'disabled' : ''}>Pela meta automática (faixa × consultoras × semanas)</option></select></label>
         ${be ? `<label>Quem recebe<select data-k="equipes.${i}.bonus_equipe.quem"><option value="quem_vendeu" ${be.quem === 'quem_vendeu' ? 'selected' : ''}>Quem vendeu algo no mês</option>
           <option value="quem_vendeu_meta" ${be.quem === 'quem_vendeu_meta' ? 'selected' : ''}>Quem fez venda que conta na meta</option>
-          <option value="equipe" ${be.quem === 'equipe' ? 'selected' : ''}>Só as consultoras da equipe</option></select></label>
+          <option value="equipe" ${be.quem === 'equipe' ? 'selected' : ''}>Só as consultoras da equipe (com venda que conta na meta)</option></select></label>
           <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.bonus_equipe.trava_saidas" ${be.trava_saidas ? 'checked' : ''}> Só paga se a equipe vender pelo menos as saídas do mês</label>` : ''}</div>
         ${be ? `<table style="margin-top:8px"><tbody>${linhasBe}</tbody></table><button class="bt" data-acao="mais-be" style="margin-top:8px">+ Faixa</button>` : ''}</div>
       <div class="caixa"><h4>Prêmio do mês</h4>
