@@ -17,6 +17,6 @@ export async function render(el, ctx, [aba = 'comercial']) {
     <div id="aba-conteudo" style="display:flex;flex-direction:column;gap:22px"></div>`;
   el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/analises/${b.dataset.aba}`; }));
   const modulo = abas.find(([id]) => id === aba)[2];
-  const tela = await import(`./${modulo}.js?v=20261201190830`);
+  const tela = await import(`./${modulo}.js?v=20261201192119`);
   await tela.render(el.querySelector('#aba-conteudo'), ctx, []);
 }
