@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201173033">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201173431">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -615,7 +615,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201173033';
+import * as motor from '../shared/bonus-motor.js?v=20261201173431';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -790,6 +790,7 @@ async function sbAddManualSale(s) {
     id: s.line_id, student: s.student, consultant: s.consultant,
     type: s.type, commission: s.commission, sale_date: s.date,
     contract: s.contract, unit: s.unit, unit_label: s.unit_label, month: s.month,
+    ...(s.evo_id ? { evo_id: s.evo_id } : {}),
   }, { onConflict: 'id' });
   return checkSbResult(res, 'venda/edição');
 }
@@ -2814,6 +2815,64 @@ function meusAvisosHtml() {
       <span style="color:var(--mid)">· ${data(f.criado_em)}</span><div style="color:var(--mid);margin-top:2px">${escHtml(f.explicacao || '')}</div></div>`).join('')}</div>`;
 }
 
+// Coordenador: avisos do mês que a conferência deixou com ele (a regra não paga) — incluir mesmo assim ou não
+let pendingFaltou = null;   // pedido sendo aprovado pelo "Adicionar venda manualmente"
+const FALTOU_PARTE_TXT = { matricula: 'matrícula inteira', cadastro: 'só o cadastro', conversao: 'só a conversão', rematricula: 'rematrícula / renovação' };
+function painelFaltou() {
+  const todos = FALTOU.filter(f => f.mes === MONTH && (!activeUnit || !f.unidade || f.unidade === activeUnit));
+  if (!todos.length) return '';
+  const pend = todos.filter(f => f.situacao === 'coordenador'), outros = todos.filter(f => f.situacao !== 'coordenador');
+  const data = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '';
+  const card = (f) => `<div class="dispute-card">
+    <div class="dispute-meta"><span class="tag tag-disputed">Esperando</span> <strong>${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')}</strong>
+      <span style="color:var(--mid);font-size:13px">pedida por ${escHtml(f.quem)} em ${data(f.criado_em)} · ${escHtml(FALTOU_PARTE_TXT[f.parte] || f.parte)}</span></div>
+    ${f.obs ? `<div style="font-size:13px;margin:6px 0">"${escHtml(f.obs)}"</div>` : ''}
+    <div style="font-size:13px;margin:6px 0">🤖 ${escHtml(f.explicacao)}</div>
+    <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+      <button class="btn-primary" onclick="incluirFaltou('${escHtml(f.id)}')">Incluir mesmo assim</button>
+      <button class="btn-cancel" onclick="recusarFaltou('${escHtml(f.id)}')">Não incluir</button></div></div>`;
+  return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Vendas que faltaram (${pend.length} esperando)</h3>
+    <p class="page-sub" style="margin-top:-6px">Avisos das consultoras ("minha venda não apareceu") conferidos na EVO com as regras do Bônus. Aqui ficam os que a regra deixou de fora: decida.</p>
+    ${pend.map(card).join('')}
+    ${outros.length ? `<details style="margin:6px 0 18px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Resolvidos pela conferência ou por você (${outros.length})</summary>
+      ${outros.map(f => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--gray)">${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')} — ${escHtml(FALTOU_SIT[f.situacao] || f.situacao)}${f.resposta ? `: ${escHtml(f.resposta)}` : ''} · ${escHtml(f.quem)} · ${data(f.criado_em)}</div>`).join('')}</details>` : ''}`;
+}
+function incluirFaltou(id) {
+  const f = FALTOU.find(x => x.id === id);
+  if (!f) return;
+  openAddSaleModal();
+  pendingFaltou = { id: f.id, evo_id: f.aluno };
+  const dep = (f.analise?.depuracao || [])[0] || {};
+  const sel = document.getElementById('add-consultant');
+  if (f.quem && ![...(sel.options || [])].some(o => o.value === f.quem)) sel.innerHTML += `<option value="${escHtml(f.quem)}">${escHtml(shortName(f.quem))}</option>`;
+  sel.value = f.quem || '';
+  document.getElementById('add-student').value = f.nome_evo || f.nome_digitado || '';
+  document.getElementById('add-type').value = f.parte === 'rematricula' ? 'renewal' : 'new';
+  if (f.unidade) document.getElementById('add-unit').value = f.unidade;
+  const iso = String(dep.inicio || dep.venda || '');
+  document.getElementById('add-date').value = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+  document.getElementById('add-contract').value = String(dep.contrato || '').trim();
+  syncAddCommissionDefault();
+  document.getElementById('add-sale-title').textContent = 'Incluir venda que faltou';
+  document.getElementById('add-sale-sub').textContent = `Aviso de ${f.quem}: confira o valor do bônus antes de salvar.`;
+}
+async function recarregarFaltou() {
+  const { data } = await db.from('bonus_vendas_faltando').select('*').eq('mes', MONTH).order('criado_em', { ascending: false });
+  FALTOU = (data || []).filter(r => !r.unidade || unidadePermitida(r.unidade));
+}
+async function decidirFaltou(id, decisao, resposta = null, manualId = null) {
+  const { error } = await db.rpc('bonus_faltou_decidir', { p_id: id, p_decisao: decisao, p_resposta: resposta, p_manual_id: manualId });
+  if (error) { alert('Não foi possível salvar a decisão: ' + error.message); return false; }
+  await recarregarFaltou();
+  buildSectionNav();
+  renderSection('disputes');
+  return true;
+}
+async function recusarFaltou(id, resposta = prompt('Por que não incluir? (a consultora vê esta resposta)')) {
+  if (resposta === null) return;
+  await decidirFaltou(id, 'recusada', String(resposta).trim() || null, null);
+}
+
 // Etiqueta da linha com contrato zerado (consultora e coordenador veem)
 function tagZerado(s) {
   if (s._zerado === 'pendente') return ' <span class="tag" style="background:#fff8e1;color:#8d6e00;font-size:10px" title="Contrato com valor zerado na EVO: só paga se o coordenador decidir que vale">⏳ Aguardando coordenador · contrato R$ 0</span>';
@@ -2869,7 +2928,7 @@ function renderDisputes(sales) {
     <p class="page-title">Disputas</p>
     <p class="page-sub">${MONTH} · ${open.length} aberta${open.length!==1?'s':''} · ${resolved.length} resolvida${resolved.length!==1?'s':''}</p>
   `;
-  if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true}));
+  if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true})) + painelFaltou();
 
   if (isCoord && open.length > 0) {
     html += `<div class="coordinator-notice">Você tem ${open.length} disputa${open.length!==1?'s':''} aguardando decisão.</div>`;
@@ -3157,7 +3216,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201173033'),
+      import('../shared/bonus-config-editor.js?v=20261201173431'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
@@ -3268,6 +3327,7 @@ function syncAddCommissionDefault() {
 
 function openAddSaleModal() {
   pendingEditLineId = null;
+  pendingFaltou = null;
   const allSales = getFilteredSales();
   const consultants = getConsultants(allSales.filter(s => s.consultant));
   const sel = document.getElementById('add-consultant');
@@ -3290,6 +3350,7 @@ function openAddSaleModal() {
 }
 
 function openEditSaleModal(lineId, unit) {
+  pendingFaltou = null;
   const sale = getFilteredSales(null, {includeUnassigned:true}).find(s => s.line_id === lineId && s.unit === unit);
   if (!sale) return;
   pendingEditLineId = lineId;
@@ -3345,7 +3406,10 @@ async function submitAddSale() {
     id: displayId, line_id: lineId, student, consultant, type, role,
     commission, date, contract,
     unit, unit_label: UNIT_LABELS[unit] || unit, month: MONTH, _manual: true, needs_review: false,
+    ...(pendingFaltou ? { evo_id: pendingFaltou.evo_id } : {}),
   };
+  const faltou = pendingFaltou;
+  pendingFaltou = null;
   const overrides = loadOverrides();
   overrides.added = overrides.added.filter(s => s.line_id !== lineId);
   overrides.added.push(newSale);
@@ -3353,7 +3417,9 @@ async function submitAddSale() {
   closeModal('modal-add-sale');
   destroyCharts();
   renderSection('sales');
-  await sbAddManualSale(newSale);
+  const res = await sbAddManualSale(newSale);
+  // venda que faltou incluída pelo coordenador: o aviso da consultora fica "aprovado" com a venda manual
+  if (faltou && !res?.error) await decidirFaltou(faltou.id, 'aprovada', null, lineId);
 }
 
 // ══════════════════════════════════════════════

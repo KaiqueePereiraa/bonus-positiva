@@ -23,6 +23,10 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'todos', texto: 'Bônus: quem sai de um contrato mensal (DCC, Comum ou Relâmpago) para um plano de 12 meses conta como upgrade de contrato — R$ 20 para a consultora da ficha, vale a % da semana e não conta na quantidade da meta.' },
   { em: '2026-12-01', para: 'todos', texto: 'Bônus de equipe: só conta o que conta na meta semanal. Renovação e upgrade pagam, mas não entram na contagem nem dão direito ao bônus de equipe.' },
   { em: '2026-12-01', para: 'todos', texto: 'Renovação: a lista "Venceu" passa a trazer quem venceu nas últimas 2 semanas e ainda não estava nela — quem tinha escapado por ter o contrato mexido na EVO entra na semana seguinte.' },
+  { em: '2026-12-01', para: 'consultora', texto: 'Bônus: do dia 1º ao 10, na aba Vendas, o botão "Minha venda não apareceu". Informe o código do aluno na EVO, o nome completo e o que foi seu: a plataforma confere na EVO na hora e inclui a venda, abre contestação ou manda ao coordenador com o motivo.' },
+  { em: '2026-12-01', para: 'todos', texto: 'Bônus: a aba Vendas voltou a abrir para as consultoras do dia 1º ao 10 (aparecia "não disponível").' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Bônus: contrato vendido com valor zerado (100% de desconto, ou DCC sem cobrança e mensalidade zero) não paga nem conta na meta até você decidir em Disputas → Contratos com valor zerado. Lá também ficam as "Vendas que faltaram" com o motivo da EVO.' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Configurações do Bônus: novo campo "Em que mês a venda paga" — no mês em que o contrato começa (padrão) ou no mês em que a venda foi feita.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Análises: as rematrículas do mês (ex-aluno que voltou) aparecem no comercial e entram na Entrada, pela mesma conta das entradas do saldo do mês. Quem voltou por uma oportunidade já está nas vendas e não conta duas vezes.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Inadimplência: "pagou" só quando a EVO mostra o pagamento recebido. No PIX recorrente a dívida sumia da lista quando saía um PIX novo e a plataforma marcava como pago sem ninguém ter pago.' },
 ];

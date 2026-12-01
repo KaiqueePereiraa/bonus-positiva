@@ -131,3 +131,18 @@ export function resumoAtividade(a, nomes = {}) {
     : '';
   return { texto, alerta };
 }
+
+// Pendências do Bônus no "Precisa da sua atenção" (01/12/2026): avisos de "minha venda não apareceu" e contratos com valor zerado
+// esperando a decisão do coordenador (bonus_pendencias, um objeto por mês)
+export function itensBonus(pend) {
+  if (!pend) return [];
+  const rota = `../bonus/index.html?mes=${encodeURIComponent(pend.mes)}`;
+  const l = [];
+  if (pend.faltou > 0) l.push({ texto: pend.faltou === 1 ? `1 venda que uma consultora avisou que não apareceu espera sua decisão no Bônus (${pend.mes}).`
+      : `${pend.faltou} vendas que as consultoras avisaram que não apareceram esperam sua decisão no Bônus (${pend.mes}).`,
+    acao: 'No Bônus, abra Disputas → Vendas que faltaram: a conferência da EVO já diz o motivo.', rota, chave: `bonus-faltou:${pend.mes}`, periodo: 'dia', valor: pend.faltou });
+  if (pend.zerados > 0) l.push({ texto: pend.zerados === 1 ? `1 contrato com valor zerado espera sua decisão no Bônus (${pend.mes}).`
+      : `${pend.zerados} contratos com valor zerado esperam sua decisão no Bônus (${pend.mes}).`,
+    acao: 'No Bônus, abra Disputas → Contratos com valor zerado e decida se vale.', rota, chave: `bonus-zerados:${pend.mes}`, periodo: 'dia', valor: pend.zerados });
+  return l;
+}
