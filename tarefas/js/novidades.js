@@ -20,4 +20,5 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'gestor', texto: 'Bônus: venda cancelada no mesmo mês não paga, quem compra depois do presente de aniversário conta como aluno novo e venda da IA sem experimental vai para quem assumiu o contato.' },
   { em: '2026-12-01', para: 'consultora', texto: 'Bônus: a renovação de contrato de 12 meses paga metade do valor do plano para a consultora da ficha, vale a % da sua semana e não conta na quantidade da meta. DCC mensal (um mês de cada vez) não conta.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Regras do Bônus: novo campo "Só renova contrato de 12 meses" (Acqua e Club usam 330 dias: o contrato que terminou e o novo). DCC mensal, Relâmpago e troca no meio do ciclo não pagam; upgrade do Club continua R$ 20.' },
+  { em: '2026-12-01', para: 'todos', texto: 'Acqua: quem sai do Relâmpago (30 dias) para um plano de 12 meses conta como upgrade de contrato — R$ 20 para a consultora da ficha, vale a % da semana e não conta na quantidade da meta.' },
 ];
