@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201193233">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201193916">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201193233';
+import * as motor from '../shared/bonus-motor.js?v=20261201193916';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -818,16 +818,12 @@ async function sbDeleteDeduction(localId) {
 }
 
 
-// Realtime: qualquer mudança em qualquer tabela re-sincroniza e re-renderiza
+// Realtime: qualquer mudança nas tabelas do Bônus da academia re-sincroniza e re-renderiza. Escuta só bonus_sinais (195): um
+// aviso por academia gravado por gatilho nas 7 tabelas (contestações, sem dono, vendas manuais, descontos, configuração, decisões
+// do valor zerado, vendas que faltaram). Escutar as tabelas direto mandava a chave da linha apagada para outras academias.
 function setupRealtime() {
   db.channel('positiva-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'disputes' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'unassigned_sales' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'manual_sales' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'deductions' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_decisoes' }, handleRemoteChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_vendas_faltando' }, handleRemoteChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_sinais' }, handleRemoteChange)
     .subscribe();
 }
 
@@ -3271,7 +3267,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201193233'),
+      import('../shared/bonus-config-editor.js?v=20261201193916'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
