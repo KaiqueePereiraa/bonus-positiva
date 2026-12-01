@@ -33,4 +33,5 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'gestor', texto: 'Inadimplência: "pagou" só quando a EVO mostra o pagamento recebido. No PIX recorrente a dívida sumia da lista quando saía um PIX novo e a plataforma marcava como pago sem ninguém ter pago.' },
   { em: '2026-12-01', para: 'todos', texto: 'Bônus: a página se atualiza sozinha quando chega uma contestação, uma decisão do coordenador, uma venda manual, um desconto ou um aviso de venda que faltou — sem recarregar e sem apagar a busca ou os filtros.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Análises → Professores do Club passa a ter os alunos de cada professor e as aulas experimentais desde agosto: a EVO do Club não devolvia a agenda dos dias que já passaram e a plataforma agora busca aula por aula. O histórico vai se completando até 07/12 (terças e quartas primeiro).' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Relatórios em PDF e planilhas saem com o nome da sua academia, e o Kanban mostra o nome das unidades como está cadastrado.' },
 ];

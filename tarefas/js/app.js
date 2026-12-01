@@ -1,13 +1,13 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261201193916';
-import * as dados from './dados.js?v=20261201193916';
-import { seloLicenca } from './conta-regras.js?v=20261201193916';
-import { hojeSP } from './regras.js?v=20261201193916';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261201193916';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261201193916';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261201193916';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261201193916';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261201193916';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261201195422';
+import * as dados from './dados.js?v=20261201195422';
+import { seloLicenca } from './conta-regras.js?v=20261201195422';
+import { hojeSP } from './regras.js?v=20261201195422';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261201195422';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261201195422';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261201195422';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261201195422';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261201195422';
 
 const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -253,6 +253,7 @@ async function mostrarConta() {
       return;
     }
     $('conta-nome').textContent = c.nome;
+    window.__contaNome = c.nome;   // ui.js academia(): nome nos PDFs, planilhas e textos (01/12/2026)
     const escuro = document.documentElement.dataset.tema === 'escuro';
     const logo = escuro ? (c.logo_claro || c.logo_escuro) : (c.logo_escuro || c.logo_claro);
     if (logo) $('conta-logo').src = /^https?:/.test(logo) ? logo : `../${logo}`; else $('conta-logo').hidden = true;
@@ -295,7 +296,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261201193916`);
+    const tela = await import(`./telas/${modulo}.js?v=20261201195422`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {

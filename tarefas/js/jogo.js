@@ -3,7 +3,7 @@
 // nova: o mínimo continua sendo o piso do dia; depois dele vêm os círculos extras.
 // Puro: testado em tests/jogo.test.js.
 
-import { hojeSP } from './regras.js?v=20261201193916';
+import { hojeSP } from './regras.js?v=20261201195422';
 
 const DIA = 864e5;
 const t = (s) => Date.parse(`${s}T12:00:00Z`);
@@ -181,7 +181,7 @@ export function disponivelDe(d) {
 // mais que Bronze/Prata/Ouro). A cor do degrau: 1 bronze, 2 prata, 3 ouro, 4 lendária.
 export const FAMILIAS = [
   { id: 'seq', icone: '🔥', nome: 'Sequência', unid: 'dias úteis seguidos com o mínimo no mês', niveis: [3, 5, 12, 18],   // 18/11: ele definiu 3/5/12/18
-    medalhas: [['🌀', 'Embalada'], ['🔥', 'Semana em chamas'], ['⚡', 'Imparável'], ['🏆', 'Lenda da Positiva']], medida: 'dias seguidos', medidaUm: 'dia seguido' },
+    medalhas: [['🌀', 'Embalada'], ['🔥', 'Semana em chamas'], ['⚡', 'Imparável'], ['🏆', 'Lenda']], medida: 'dias seguidos', medidaUm: 'dia seguido' },
   { id: 'contatos', icone: '💬', nome: 'Volume', unid: 'contatos no mês', niveis: [150, 300, 500],
     medalhas: [['💬', 'Aquecimento'], ['🥁', 'Ritmo forte'], ['🏃‍♀️', 'Maratonista']], medida: 'contatos', medidaUm: 'contato' },
   { id: 'resultados', icone: '🌟', nome: 'Resultados', unid: 'contatos que deram certo no mês', niveis: [20, 50, 100],

@@ -1,11 +1,11 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261201193916';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261201193916';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal } from '../ui.js?v=20261201193916';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261201193916';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261201195422';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia } from '../ui.js?v=20261201195422';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261201195422';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261201195422';
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';
@@ -31,7 +31,7 @@ const formulario = (hoje, t) => `<div style="display:flex;flex-direction:column;
         <div style="display:flex;gap:14px;flex-wrap:wrap">
           <label class="campo" style="min-width:180px">Prazo<input type="date" data-f="prazo" min="${hoje}" value="${somarDias(hoje, 3)}"></label>
           <label class="campo" style="flex:1;min-width:260px">Mensagem de WhatsApp (opcional)
-            <textarea data-f="mensagem" rows="2" placeholder="Oi {nome}, tudo bem? Aqui é da Positiva…"></textarea></label>
+            <textarea data-f="mensagem" rows="2" placeholder="Oi {nome}, tudo bem? Aqui é da ${esc(academia() || 'academia')}…"></textarea></label>
         </div>
         <p class="dica" style="margin-top:-6px">Na mensagem, {nome} vira o primeiro nome do contato. Sem mensagem, o botão abre o WhatsApp com a conversa em branco.</p>
       </div>`;

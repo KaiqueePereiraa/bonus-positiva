@@ -1,7 +1,7 @@
 // Resumo da semana (27/11/2026, aprovado pelo Kaique) — regras puras, testadas em tests/resumo-regras.test.js.
 // Aparece no 1º acesso da semana (segunda, ou o 1º dia em que a pessoa entrar) com a semana ANTERIOR (seg a dom).
 // No 1º acesso do mês (até o dia 7), a versão é a do mês anterior e vale também como a da semana (nunca aparecem as duas).
-import { somarDias, semanaDe } from './regras.js?v=20261201193916';
+import { somarDias, semanaDe } from './regras.js?v=20261201195422';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -61,10 +61,11 @@ export function vitoriasPeriodo(grupos, de, ate, eu = null) {
   return { grupos: doPeriodo, total: doPeriodo.reduce((t, g) => t + g.itens.length, 0), porTipo, palmas: [...palmas.values()] };
 }
 
-// Novidades da Central para este papel, publicadas depois do último resumo visto (sem resumo visto: últimos 14 dias)
-export function novidadesPara(lista, papel, ultimoVisto, hoje) {
+// Novidades da Central para este papel, publicadas depois do último resumo visto (sem resumo visto: últimos 14 dias).
+// desdeConta (01/12/2026, estrutura geral): academia nova só vê as novidades a partir do dia em que foi criada.
+export function novidadesPara(lista, papel, ultimoVisto, hoje, desdeConta = null) {
   const desde = ultimoVisto ? ultimoVisto.slice(0, 10) : somarDias(hoje, -14);
-  return (lista || []).filter((n) => (n.para === 'todos' || n.para === papel) && n.em > desde && n.em <= hoje);
+  return (lista || []).filter((n) => (n.para === 'todos' || n.para === papel) && n.em > desde && n.em <= hoje && (!desdeConta || n.em >= desdeConta));
 }
 
 // Delta com sinal para "antes → agora"

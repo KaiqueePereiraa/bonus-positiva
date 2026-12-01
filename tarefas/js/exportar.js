@@ -23,7 +23,7 @@ export function csv(nome, linhas) {
 // abas: [{ nome, linhas: [[cabeçalho...], [valores...]] }]
 export async function excel(nome, abas) {
   const wb = new window.ExcelJS.Workbook();
-  wb.creator = 'Central de Tarefas Positiva';
+  wb.creator = 'Wasfit gestão';
   for (const aba of abas) {
     const ws = wb.addWorksheet(aba.nome.slice(0, 31));
     aba.linhas.forEach((l) => ws.addRow(l));

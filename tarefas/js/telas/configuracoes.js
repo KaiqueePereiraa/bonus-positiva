@@ -1,9 +1,9 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261201193916';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201193916';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201193916';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201193916';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201195422';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201195422';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201195422';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201195422';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -138,7 +138,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201193916');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201195422');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -400,7 +400,7 @@ const ROTINAS_EVO = [
   { id: 'resultados', titulo: 'Resultado dos contatos', quando: 'Todo dia, de madrugada',
     texto: 'Toda madrugada confere na EVO: quem ainda está esperando contato e JÁ pagou, voltou a treinar ou se matriculou sai da lista sozinho (ninguém manda mensagem à toa). E para quem já recebeu contato, registra se deu certo — aparece em Indicadores, no desempenho e no retorno do mês. Não manda mensagem para ninguém.' },
   { id: 'lembrete_experimental', titulo: 'Lembrete da aula experimental (WhatsApp oficial)', quando: 'De 30 em 30 minutos, das 8h às 20h30',
-    texto: 'Manda pelo número oficial da unidade (WasFit, fila 9 - Suporte) dois lembretes para quem marcou aula experimental: na VÉSPERA, a partir das 18h, e umas 2 HORAS ANTES da aula (aulas a partir de 9h30). Cada lembrete sai uma vez só e quem já se matriculou não recebe. Só Laranjeiras e República, que têm webhook. ATENÇÃO: ligada, manda mensagem de verdade para os interessados.' },
+    texto: 'Manda pelo número oficial da unidade (WasFit, fila 9 - Suporte) dois lembretes para quem marcou aula experimental: na VÉSPERA, a partir das 18h, e umas 2 HORAS ANTES da aula (aulas a partir de 9h30). Cada lembrete sai uma vez só e quem já se matriculou não recebe. Só nas unidades com o webhook do WasFit configurado. ATENÇÃO: ligada, manda mensagem de verdade para os interessados.' },
 ];
 const ROTULOS_RESUMO = {
   debitos_lidos: 'Débitos lidos na EVO', da_unidade: 'Da unidade', clientes_em_atraso: 'Clientes em atraso', inativos_ignorados: 'Inativos ignorados',

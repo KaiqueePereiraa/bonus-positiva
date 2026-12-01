@@ -2,12 +2,12 @@
 //  • Excel completo: resumo, motivos, por unidade/consultora/origem/interesse/faixa etária, insights e TODOS os interessados;
 //  • PDF executivo: números, gráfico de motivos, tabelas e insights.
 // Telefones nunca entram.
-import * as dados from '../dados.js?v=20261201193916';
-import { montarRelatorioNF, tabelaInteressados, nomeMesRef } from '../relatorio-nf.js?v=20261201193916';
-import { comMotivoEfetivo } from '../analises.js?v=20261201193916';
-import { barras, imagem } from '../graficos.js?v=20261201193916';
-import { excel, pdf } from '../exportar.js?v=20261201193916';
-import { esc, toast, erro } from '../ui.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { montarRelatorioNF, tabelaInteressados, nomeMesRef } from '../relatorio-nf.js?v=20261201195422';
+import { comMotivoEfetivo } from '../analises.js?v=20261201195422';
+import { barras, imagem } from '../graficos.js?v=20261201195422';
+import { excel, pdf } from '../exportar.js?v=20261201195422';
+import { esc, toast, erro, academia } from '../ui.js?v=20261201195422';
 
 const LOGO = new URL('../../../assets/logo-escuro.png', import.meta.url).href;
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -111,7 +111,7 @@ function baixarPdf(rel, { quando, onde }) {
     lista.map((l) => [l.rotulo, l.total, l.preenchidos, `${l.pctPreenchido}%`, l.n ? `${l.motivo} (${l.pctMotivo}%)` : '—']));
   const img = imagemMotivos(rel.motivos);
   const numeros = [['Não fecharam', r.total], ['Com motivo', r.preenchidos], ['Preenchimento', `${r.pctPreenchido}%`], ['Sem motivo', r.pendentes], ['Motivo mais comum', top ? `${top.pct}%` : '—']];
-  pdf('Por que não fechou?', `<header><img src="${LOGO}" alt=""><div><h1>Por que não fechou?</h1><p>Positiva · ${esc(onde)} · ${esc(quando)}</p></div></header>
+  pdf('Por que não fechou?', `<header><img src="${LOGO}" alt=""><div><h1>Por que não fechou?</h1><p>${esc(academia() || 'Central de Tarefas')} · ${esc(onde)} · ${esc(quando)}</p></div></header>
     <h2>Resumo</h2><div class="numeros">${numeros.map(([k, v]) => `<div class="numero"><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
     ${top ? `<p style="margin-top:8px;color:#788192">Motivo mais comum: <b style="color:#212B37">${esc(top.nome)}</b> (${top.n} de ${r.preenchidos} justificativas).</p>` : ''}
     ${rel.motivos.length ? `<h2>Motivos de não fechamento</h2>${img ? `<img class="grafico" src="${img}" alt="Gráfico de motivos">` : ''}

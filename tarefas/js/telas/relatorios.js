@@ -1,11 +1,11 @@
 // Relatórios — escolhe período, controle e consultoras; mostra na tela e exporta PDF, Excel ou CSV.
-import * as dados from '../dados.js?v=20261201193916';
-import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261201193916';
-import { barras, imagem } from '../graficos.js?v=20261201193916';
-import { csv, excel, pdf } from '../exportar.js?v=20261201193916';
-import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro } from '../ui.js?v=20261201193916';
-import { abasRelatorios } from './_comum.js?v=20261201193916';
-import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261201195422';
+import { barras, imagem } from '../graficos.js?v=20261201195422';
+import { csv, excel, pdf } from '../exportar.js?v=20261201195422';
+import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro, academia } from '../ui.js?v=20261201195422';
+import { abasRelatorios } from './_comum.js?v=20261201195422';
+import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261201195422';
 
 let filtros;
 const LOGO = new URL('../../../assets/logo-escuro.png', import.meta.url).href;
@@ -74,7 +74,7 @@ async function exportar(tipo, a, ctx) {
   const base = `${a.titulo.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}_${filtros.desde}_a_${filtros.ate}`;
   if (tipo === 'pdf') {
     const img = imagem(a.el.querySelector('#g-rel-motivos'));
-    pdf(a.titulo, `<header><img src="${LOGO}" alt=""><div><h1>${esc(a.titulo)}</h1><p>Central de Tarefas Positiva · ${periodoTexto(filtros, ctx)}${filtros.consultora ? ` · ${esc(ctx.nomeDe(filtros.consultora))}` : ''}</p></div></header>
+    pdf(a.titulo, `<header><img src="${LOGO}" alt=""><div><h1>${esc(a.titulo)}</h1><p>Central de Tarefas${academia() ? ` ${esc(academia())}` : ''} · ${periodoTexto(filtros, ctx)}${filtros.consultora ? ` · ${esc(ctx.nomeDe(filtros.consultora))}` : ''}</p></div></header>
       ${a.corpo.replace('<div data-grafico="motivos"></div>', img ? `<img class="grafico" src="${img}" alt="Gráfico de motivos">` : '')}`);
     return;
   }

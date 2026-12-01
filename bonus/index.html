@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201193916">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201195422">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201193916';
+import * as motor from '../shared/bonus-motor.js?v=20261201195422';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1217,9 +1217,12 @@ function switchSection(id) {
 //  FILTER SALES
 // ══════════════════════════════════════════════
 function getFilteredSales(monthOverride, opts) {
-  // allUnits: base da meta — inclui a outra unidade da Acqua mesmo para o coordenador de uma unidade só
-  // (o que aparece na tela continua filtrado pelas unidades dele: os cartões e tabelas filtram por grupo/unidade depois)
-  let sales = (opts && opts.allUnits ? RAW_SALES_TODAS.filter(s => unidadePermitida(s.unit) || ACQUA_UNITS.includes(s.unit)) : RAW_SALES).map(s => ({...s}));
+  // allUnits: base da meta — inclui as outras unidades da mesma equipe mesmo para o coordenador de uma unidade só
+  // (o que aparece na tela continua filtrado pelas unidades dele: os cartões e tabelas filtram por grupo/unidade depois).
+  // 01/12/2026 (estrutura geral): a equipe vem da configuração do Bônus de cada academia (antes: só as unidades da Acqua).
+  const doTime = new Set();
+  if (opts && opts.allUnits) for (const u of new Set(RAW_SALES_TODAS.map(s => s.unit))) if (unidadePermitida(u)) unidadesDoGrupo(grupoMeta(u)).forEach(x => doTime.add(x));
+  let sales = (opts && opts.allUnits ? RAW_SALES_TODAS.filter(s => unidadePermitida(s.unit) || doTime.has(s.unit)) : RAW_SALES).map(s => ({...s}));
   const overrides = loadOverrides();
   // Apply dispute transfers
   disputes.filter(d => d.status === 'resolved' && d.action === 'transfer').forEach(d => {
@@ -1460,6 +1463,9 @@ function equipeCfg(g, label) {
   return v ? (BonusMotor.equipePorId(v, g) || BonusMotor.equipeDaUnidade(v, g)) : null;
 }
 const usaRegua = (e) => !!e && (e.meta?.modo === 'saidas' || e.bonus_equipe?.modo === 'regua' || !!e.bonus_equipe?.trava_saidas);
+// 01/12/2026 (estrutura geral): a meta pela saída (régua) só existe para academia cuja configuração usa a régua; sem configuração
+// nenhuma (histórico antigo da Positiva) continua como era
+const contaUsaRegua = () => !BONUS_CONFIG.length || BONUS_CONFIG.some(v => (v.equipes || []).some(usaRegua));
 const temCentral = (g, label) => { const e = equipeCfg(g, label); return e ? !!e.central : cfgDoMes(label) ? false : g === GRUPO_ACQUA; };
 const temPremio = (g, label) => { const e = equipeCfg(g, label); return e ? !!e.premio : ehClubV3(g, label); };
 async function carregarConfigBonus() {
@@ -1504,7 +1510,7 @@ function rotuloGrupo(g) {
 function gruposDe(units, label) { return [...new Set(units.map(u => grupoMeta(u, label)))]; }
 async function carregarReguas() {
   const meses = [...new Set([...ALL_MONTHS, MONTH])].filter(m => cfgDoMes(m) ? (cfgDoMes(m).equipes || []).some(usaRegua) : policyV3(m));
-  if (!meses.length && session.role === 'coordinator') meses.push('Dezembro/2026');   // Configurações mostram a régua que vem
+  if (!meses.length && session.role === 'coordinator' && contaUsaRegua()) meses.push('Dezembro/2026');   // Configurações mostram a régua que vem
   await Promise.all(meses.map(async m => {
     try {
       const [r, c] = await Promise.all([db.rpc('bonus_regua', { p_mes: mesISO(m) }), db.rpc('bonus_central', { p_mes: mesISO(m) })]);
@@ -3251,7 +3257,7 @@ function renderAdmin() {
         <span style="font-weight:700;font-size:14px;color:${salesVisibleToConsultants?'#2e7d32':'#c62828'}">${salesVisibleToConsultants ? 'Exceção ligada — liberado fora do prazo' : 'Exceção desligada — vale a regra do dia 10'}</span>
       </label>
     </div>
-    ${adminMetaAcquaHtml()}
+    ${contaUsaRegua() ? adminMetaAcquaHtml() : ''}
     <div class="admin-section">
       <h3>Regras do Bônus</h3>
       <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Valor de cada plano, o que conta para a meta, a divisão cadastro × conversão, as faixas da semana, renovação, rematrícula, bônus de equipe e prêmio. As mudanças valem a partir do mês escolhido; meses que já fecharam não mudam.</p>
@@ -3267,7 +3273,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201193916'),
+      import('../shared/bonus-config-editor.js?v=20261201195422'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);

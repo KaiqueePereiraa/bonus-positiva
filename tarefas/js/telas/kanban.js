@@ -3,9 +3,9 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261201193916';
-import { esc, vazio, toast, erro, modal, dataHora } from '../ui.js?v=20261201193916';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261201195422';
+import { texto as regraTexto } from '../kanban-regras.js?v=20261201195422';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -24,6 +24,7 @@ const tempo = (h) => (h == null ? '—' : h < 1 ? 'menos de 1 h' : h < 48 ? `${M
 const selo = (n) => `<span class="selo ${NIVEL[n][0]}">${NIVEL[n][1]}</span>`;
 
 export async function render(el, ctx) {
+  nomeUn = (id) => (id ? unidadeCurta(ctx.nomeUnidade(id)) : '—');
   if (!ctx.ehAdmin || dados.vendoComo()) return consultora(el);
   const r = await dados.kanbanWasfit();
   const n = r.niveis || {};
@@ -94,7 +95,7 @@ function fila(e) {
         <td><button class="btn sec peq" data-espera-lista data-campo="quem" data-valor="${esc(p.nome || '')}" data-rotulo="${esc(p.nome || '—')}">Ver lista</button></td></tr>`).join('')}
     </tbody></table></div>` : ''}
     ${e.lista?.length ? `<h3 style="margin:16px 0 8px">Esperando agora</h3><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Esperando há</th><th>Quem colocou</th></tr></thead><tbody>
-      ${e.lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(x.unidade === 'republica' ? 'República' : x.unidade === 'laranjeiras' ? 'Laranjeiras' : x.unidade === 'club' ? 'Club' : (x.unidade || '—'))}</td>
+      ${e.lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
         <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td><td>${esc(x.colocou)}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
     <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. Conta o relógio corrido (inclusive à noite).</p></div>`;
@@ -102,7 +103,8 @@ function fila(e) {
 
 // Auditoria: cada atendimento da fila que entrou na conta (últimos 30 dias), filtrado por unidade ou por quem assumiu,
 // com a média e o tempo típico recalculados em cima da própria lista; dá para baixar em CSV (abre no Excel).
-const NOME_UN = { laranjeiras: 'Laranjeiras', republica: 'República', club: 'Club' };
+// nome da unidade pela tabela unidades (01/12/2026, estrutura geral: era um mapa fixo das 3 unidades da Positiva)
+let nomeUn = (id) => id || '—';
 function listaEspera(e, campo, valor, rotulo) {
   const todos = e?.atendidos_lista || [];
   const lista = campo ? todos.filter((x) => String(x[campo] ?? '') === valor) : todos;
@@ -112,7 +114,7 @@ function listaEspera(e, campo, valor, rotulo) {
   const corpo = `<p class="dica" style="margin-bottom:8px">${lista.length} atendimento(s) nos últimos 30 dias · tempo típico <b>${minTxt(mediana)}</b> · média <b>${minTxt(media)}</b>.
       Conta do momento em que a IA pôs o contato na fila até a 1ª ação de uma pessoa nele.</p>
     <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Entrou na fila</th><th>Assumiu</th><th>Quem</th><th>Tempo</th></tr></thead><tbody>
-    ${lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(NOME_UN[x.unidade] || x.unidade || '—')}</td>
+    ${lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
       <td>${esc(dataHora(x.entrou_em))}</td><td>${esc(dataHora(x.assumiu_em))}</td><td>${esc(x.quem || '—')}</td>
       <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td></tr>`).join('') || '<tr><td colspan="6" class="dica">Nenhum atendimento.</td></tr>'}
     </tbody></table></div>`;
@@ -121,7 +123,7 @@ function listaEspera(e, campo, valor, rotulo) {
       if (v !== 'csv') return;
       const cel = (t) => `"${String(t ?? '').replace(/"/g, '""')}"`;
       const linhas = [['Contato', 'Número', 'Unidade', 'Entrou na fila', 'Assumiu', 'Quem assumiu', 'Minutos'].map(cel).join(';'),
-        ...lista.map((x) => [x.contato, x.numero, NOME_UN[x.unidade] || x.unidade, dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ',')].map(cel).join(';'))];
+        ...lista.map((x) => [x.contato, x.numero, nomeUn(x.unidade), dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ',')].map(cel).join(';'))];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' }));
       a.download = `fila-espera-${String(rotulo).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`;

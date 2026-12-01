@@ -3,22 +3,26 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261201193916';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261201193916';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261201193916';
-import { celebrar } from '../jogo-visual.js?v=20261201193916';
-import { agruparVitorias } from './_vitorias.js?v=20261201193916';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201193916';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261201193916';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261201193916';
-import { NOVIDADES } from '../novidades.js?v=20261201193916';
-import { somarDias, semanaDe } from '../regras.js?v=20261201193916';
+import * as dados from '../dados.js?v=20261201195422';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261201195422';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261201195422';
+import { celebrar } from '../jogo-visual.js?v=20261201195422';
+import { agruparVitorias } from './_vitorias.js?v=20261201195422';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201195422';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261201195422';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261201195422';
+import { NOVIDADES } from '../novidades.js?v=20261201195422';
+import { somarDias, semanaDe } from '../regras.js?v=20261201195422';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
 const primeiro = (n) => String(n || '').trim().split(/\s+/)[0];
 // Primeiro nome; se outra pessoa da lista tem o mesmo primeiro nome, junta o sobrenome (ex.: "Maria Lopes" × "Maria Loussurdo")
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '');
+// dia em que a academia foi criada (novidades de antes dela não aparecem; 01/12/2026, estrutura geral)
+async function contaCriadaEm() {
+  try { return String((await dados.minhaConta())?.criado_em || '').slice(0, 10) || null; } catch { return null; }
+}
 function nomeCurto(nome, todos) {
   const p = primeiro(nome), partes = String(nome || '').trim().split(/\s+/);
   const dup = (todos || []).some((n) => n && n !== nome && primeiro(n).toLowerCase() === p.toLowerCase());
@@ -97,7 +101,7 @@ async function cartoesConsultora(ctx, p, ultimoVisto) {
   const escalada = (escala || []).filter((e) => e.pessoa_id === uid && e.data >= hoje).map((e) => e.data).sort();
   const prazos = (tarefas || []).filter((t) => !String(t.status).startsWith('concluida') && t.prazo >= hoje && t.prazo <= dom && (t.total || 0) - (t.feitos || 0) > 0)
     .sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3);
-  const novas = novidadesPara(NOVIDADES, 'consultora', ultimoVisto, hoje);
+  const novas = novidadesPara(NOVIDADES, 'consultora', ultimoVisto, hoje, await contaCriadaEm());
   const c4 = { icone: '📅', titulo: 'O que vem esta semana', fim: true,
     corpo: `${escalada.length ? linha('🗓️', 'Você está na escala', esc(escalada.map(diaTxt).join(' · '))) : ''}
       ${prazos.map((t) => linha('⏰', `${esc(NOMES_CONTROLE[t.controle_id] || 'Lista')} vence ${esc(diaTxt(t.prazo))}`, `faltam ${(t.total || 0) - (t.feitos || 0)} contatos`)).join('')}
@@ -145,7 +149,7 @@ async function cartoesGestor(ctx, p, ultimoVisto) {
   }
   const fracas = lista.filter((c) => c.pct != null && c.dias >= 2 && c.pct < 50);
   if (fracas.length) at.push(linha('📉', 'Abaixo da metade do mínimo', esc(fracas.map((c) => `${nomeCurto(c.nome, todosNomes)} (${c.pct}%)`).join(', '))));
-  const novas = novidadesPara(NOVIDADES, 'gestor', ultimoVisto, hoje);
+  const novas = novidadesPara(NOVIDADES, 'gestor', ultimoVisto, hoje, await contaCriadaEm());
   const c3 = { icone: '⚠️', titulo: 'O que pede atenção',
     corpo: `${at.length ? at.join('') : '<p>Nada pedindo atenção agora. 👏</p>'}${novas.map((n) => linha('🆕', 'Novidade na Central', esc(n.texto), '', 'novidade')).join('')}` };
 

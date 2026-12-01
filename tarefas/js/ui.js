@@ -109,3 +109,14 @@ export const ehCelular = () => matchMedia('(max-width: 760px)').matches || /Andr
 
 // "1 contato" / "3 contatos" (revisão 26/11: acabar com "1 matrículas" e "contato(s)")
 export const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
+
+// Nome da academia logada (01/12/2026, estrutura geral): era "Positiva" fixo em PDF, planilha, medalha e exemplo de mensagem.
+// app.js (mostrarConta) guarda em window.__contaNome; vazio até carregar.
+export const academia = () => (typeof window !== 'undefined' && window.__contaNome) || '';
+// Nome curto da unidade: tira o nome da academia da frente ("Positiva Acqua Laranjeiras" → "Laranjeiras"); se sobrar nada
+// (academia de uma unidade só, "Positiva Club"), fica o nome inteiro
+export function unidadeCurta(nome) {
+  const n = String(nome || '').trim(), a = academia().trim();
+  const resto = a && n.toLowerCase().startsWith(a.toLowerCase()) ? n.slice(a.length).trim() : n;
+  return resto || n;
+}

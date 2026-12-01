@@ -1,7 +1,7 @@
 // Peças visuais da gamificação: anel do dia, trilha da semana, estante de conquistas e os efeitos
 // (confete, "+1" flutuante, número contando). Sem biblioteca: SVG + CSS (css/jogo.css).
 // Quem prefere menos movimento (prefers-reduced-motion) não vê confete nem contagem animada.
-import { esc } from './ui.js?v=20261201193916';
+import { esc } from './ui.js?v=20261201195422';
 
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -76,7 +76,7 @@ export const trilhaHtml = (trilha) => `<ol class="trilha" aria-label="Sua semana
   `<li class="${d.estado}" title="${d.nome}: ${TITULO_DIA[d.estado]}"><i>${ICONE_DIA[d.estado]}</i><span>${d.nome}</span></li>`).join('')}</ol>`;
 
 // Estante do mês: uma fileira por tema, com uma medalha COM NOME para cada degrau (Embalada → Semana em chamas →
-// Imparável → Lenda da Positiva...). Ganhas ficam coloridas; a próxima de cada tema mostra quanto falta; trancadas em cinza.
+// Imparável → Lenda...). Ganhas ficam coloridas; a próxima de cada tema mostra quanto falta; trancadas em cinza.
 // "Em defesa" = a maior do mês passado que ela ainda não reconquistou neste mês.
 export function conquistasHtml(c) {
   const prox = c.proxima;
