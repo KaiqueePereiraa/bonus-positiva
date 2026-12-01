@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201171745">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201173033">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -521,6 +521,20 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
   </div>
 </div>
 
+<!-- MODAL "MINHA VENDA NÃO APARECEU" (CONSULTORA, DIA 1º–10) -->
+<div class="modal-overlay" id="modal-faltou">
+  <div class="modal" style="max-width:680px;max-height:90vh;overflow:auto">
+    <h3>Minha venda não apareceu — <span id="faltou-mes"></span></h3>
+    <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Informe cada aluno. A plataforma confere na EVO, com as regras do Bônus, e responde na hora: se a venda devia entrar, entra; se não, vai para o coordenador com o motivo.</p>
+    <div id="faltou-blocos"></div>
+    <button class="btn-add" id="faltou-mais" onclick="adicionarBlocoFaltou()" style="padding:8px 14px;font-size:13px">+ Adicionar outro aluno</button>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharFaltou()">Fechar</button>
+      <button class="btn-primary" id="faltou-enviar" onclick="enviarFaltou()">Conferir na EVO</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL ADICIONAR/EDITAR VENDA (COORD) -->
 <div class="modal-overlay" id="modal-add-sale">
   <div class="modal" style="max-width:580px">
@@ -601,7 +615,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201171745';
+import * as motor from '../shared/bonus-motor.js?v=20261201173033';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -682,6 +696,12 @@ async function syncFromSupabase() {
     localStorage.setItem(DISPUTES_KEY,  JSON.stringify(disputes));
     localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
   } catch(e) { console.warn('Supabase sync failed', e); }
+
+  // Vendas que não apareceram (186) — em try separado
+  try {
+    const { data: dbF } = await db.from('bonus_vendas_faltando').select('*').eq('mes', MONTH).order('criado_em', { ascending: false });
+    FALTOU = (dbF || []).filter(r => !r.unidade || unidadePermitida(r.unidade));
+  } catch(e) { console.warn('bonus_vendas_faltando sync failed', e); }
 
   // Decisões do coordenador sobre contrato com valor zerado (185) — em try separado, como os descontos
   try {
@@ -812,7 +832,7 @@ async function handleRemoteChange() {
     users = await loadUsers();
     destroyCharts();
     buildSectionNav();
-    if (session.role !== 'coordinator' && activeSection === 'sales' && !salesVisibleToConsultants) {
+    if (session.role !== 'coordinator' && activeSection === 'sales' && !contestacaoAberta(MONTH)) {
       activeSection = 'overview';
     }
     renderSection(activeSection);
@@ -941,7 +961,8 @@ let session     = null;
 let salesVisibleToConsultants = loadSettings().salesVisibleToConsultants;
 let users       = {};
 let disputes    = [];
-let DECISOES    = [];   // decisões do coordenador: contrato com valor zerado vale ou não (bonus_decisoes, 01/12/2026)
+let DECISOES    = [];
+let FALTOU      = [];   // "minha venda não apareceu" do mês (bonus_vendas_faltando; a consultora vê os dela, o coordenador os da unidade)   // decisões do coordenador: contrato com valor zerado vale ou não (bonus_decisoes, 01/12/2026)
 let deductions  = [];   // descontos de bônus por não conformidade (Seção 6/7 da política)
 let activeUnit  = null;
 let activeMonth = '';     // definido em carregarPublicacao()
@@ -1770,7 +1791,9 @@ function computeTeamBonus(sales, unit, month) {
 function sectionAllowed(id) {
   const isCoord = session.role === 'coordinator';
   if (id === 'admin') return isCoord;
-  if (id === 'sales')  return isCoord || salesVisibleToConsultants;
+  // (01/12/2026) a mesma regra do menu e da contestação: dia 1º–10 no mês que fechou, ou a exceção ligada. Antes olhava só a
+  // exceção — desligada nas duas academias, a consultora via a aba "Vendas" e abria "não disponível" na janela de contestar.
+  if (id === 'sales')  return isCoord || contestacaoAberta(MONTH);
   return true;
 }
 
@@ -2405,13 +2428,14 @@ function renderSales(sales) {
           ${isCoord && reviewCount > 0 ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#e65100;cursor:pointer">
             <input type="checkbox" id="review-filter" onchange="applyFilters()"> Só revisar (${reviewCount})
           </label>` : ''}
+          ${!isCoord && contestacaoAberta(MONTH) ? `<button class="btn-add" onclick="abrirFaltou()" style="padding:8px 16px;font-size:13px">+ Minha venda não apareceu</button>` : ''}
           ${isCoord ? `<button class="btn-add" onclick="openAddSaleModal()" style="padding:8px 16px;font-size:13px">+ Adicionar Venda</button>
           <button onclick="exportPaymentReport()" style="padding:8px 16px;font-size:13px;background:#e3f2fd;color:#1565c0;border:none;border-radius:8px;font-family:inherit;font-weight:800;cursor:pointer">📄 Relatório de Pagamento</button>` : ''}
         </div>
       </div>
       <div id="sales-table-body"></div>
     </div>
-    ${isCoord ? '<div id="deductions-panel"></div>' : ''}
+    ${isCoord ? '<div id="deductions-panel"></div>' : meusAvisosHtml()}
   `;
   renderSalesTable(sales);
   if (isCoord) renderDeductionsPanel();
@@ -2701,6 +2725,94 @@ function renderRanking(sales) {
 // ══════════════════════════════════════════════
 // Texto vindo da EVO/banco dentro do HTML (01/12/2026)
 function escHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+// ── "Minha venda não apareceu" (Kaique, 01/12/2026): um bloco por aluno (código da EVO, nome completo, o que foi seu, o que
+// aconteceu); cada um é conferido na EVO pela função bonus-faltou, com as regras do Bônus, e a resposta aparece no bloco.
+const FALTOU_MAX = 10;
+const FALTOU_PARTES = [['matricula', 'Matrícula inteira (cadastro + conversão)'], ['cadastro', 'Só o cadastro'], ['conversao', 'Só a conversão'], ['rematricula', 'Rematrícula / renovação']];
+const FALTOU_SIT = { incluida: 'incluída automaticamente', ja_estava: 'já estava na lista', outro_mes: 'é de outro mês', contestacao: 'contestação aberta',
+  coordenador: 'com o coordenador', nome_nao_confere: 'código não confere', aprovada: 'aprovada pelo coordenador', recusada: 'recusada' };
+const FALTOU_ICONE = { incluida: '✅', ja_estava: '✅', outro_mes: '📅', contestacao: '⚖️', coordenador: '📨', nome_nao_confere: '❓' };
+let faltouBlocos = 0, faltouMudou = false;
+function blocoFaltouHtml(k) {
+  return `<div class="faltou-bloco" data-k="${k}" style="border:1px solid var(--gray);border-radius:12px;padding:12px;margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Aluno ${k + 1}</b>
+      ${k ? `<button class="btn-del" onclick="removerBlocoFaltou(${k})" style="font-size:11px;padding:3px 8px">✕</button>` : ''}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group" style="margin-bottom:0"><label>Código do aluno na EVO *</label><input type="text" id="faltou-aluno-${k}" inputmode="numeric" placeholder="ex.: 20974">
+        <small style="color:var(--mid)">aparece na ficha do cliente na EVO</small></div>
+      <div class="form-group" style="margin-bottom:0"><label>Nome completo do aluno *</label><input type="text" id="faltou-nome-${k}" placeholder="Nome e sobrenome"></div>
+    </div>
+    <div style="margin:8px 0 4px;font-size:13px;font-weight:700">O que foi seu? *</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px">${FALTOU_PARTES.map(([v, t]) => `<label><input type="radio" name="faltou-parte-${k}" value="${v}"> ${t}</label>`).join('')}</div>
+    <div class="form-group" style="margin:8px 0 0"><label>O que aconteceu? (opcional)</label><input type="text" id="faltou-obs-${k}" maxlength="300" placeholder="ex.: vendi dia 20, plano anual"></div>
+    <div id="faltou-res-${k}" style="margin-top:8px;font-size:13px"></div></div>`;
+}
+function abrirFaltou() {
+  faltouBlocos = 0; faltouMudou = false;
+  document.getElementById('faltou-mes').textContent = MONTH;
+  document.getElementById('faltou-blocos').innerHTML = '';
+  adicionarBlocoFaltou();
+  openModal('modal-faltou');
+}
+function adicionarBlocoFaltou() {
+  if (faltouBlocos >= FALTOU_MAX) return false;
+  const el = document.getElementById('faltou-blocos');
+  if (el.insertAdjacentHTML) el.insertAdjacentHTML('beforeend', blocoFaltouHtml(faltouBlocos)); else el.innerHTML += blocoFaltouHtml(faltouBlocos);
+  faltouBlocos++;
+  document.getElementById('faltou-mais').hidden = faltouBlocos >= FALTOU_MAX;
+  return true;
+}
+function removerBlocoFaltou(k) { document.querySelector(`.faltou-bloco[data-k="${k}"]`)?.remove(); }
+function validarFaltou({ aluno, nome, parte }) {
+  if (!/^\d{1,9}$/.test(aluno || '')) return 'Informe o código do aluno na EVO (só números).';
+  if (String(nome || '').trim().split(/\s+/).filter(Boolean).length < 2) return 'Escreva o nome completo (nome e sobrenome).';
+  if (!parte) return 'Marque o que foi seu nessa venda.';
+  return null;
+}
+async function chamarFaltou(corpo) {
+  try {
+    const { data: { session: s } } = await db.auth.getSession();
+    const r = await fetch(`${SB_URL}/functions/v1/bonus-faltou`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.access_token}`, apikey: SB_KEY }, body: JSON.stringify(corpo) });
+    return await r.json();
+  } catch (e) { return { erro: 'Não foi possível falar com a plataforma agora. Tente de novo.' }; }
+}
+function respostaFaltouHtml(r) {
+  if (!r || r.erro) return `<span style="color:#c62828">⚠️ ${escHtml(r?.erro || 'Não deu certo. Tente de novo.')}</span>`;
+  return `${FALTOU_ICONE[r.situacao] || 'ℹ️'} ${escHtml(r.explicacao)}`;
+}
+async function enviarFaltou() {
+  const btn = document.getElementById('faltou-enviar');
+  btn.disabled = true;
+  for (let k = 0; k < faltouBlocos; k++) {
+    const bloco = document.querySelector(`.faltou-bloco[data-k="${k}"]`);
+    if (!bloco || bloco.dataset.feito) continue;
+    const v = (id) => (document.getElementById(id)?.value || '').trim();
+    const pedido = { aluno: v(`faltou-aluno-${k}`).replace(/\D/g, ''), nome: v(`faltou-nome-${k}`), parte: document.querySelector(`input[name="faltou-parte-${k}"]:checked`)?.value || '', obs: v(`faltou-obs-${k}`) };
+    const res = document.getElementById(`faltou-res-${k}`);
+    const erro = validarFaltou(pedido);
+    if (erro) { res.innerHTML = `<span style="color:#c62828">${escHtml(erro)}</span>`; continue; }
+    res.textContent = '⏳ Conferindo na EVO...';
+    const r = await chamarFaltou({ mes: MONTH, ...pedido });
+    res.innerHTML = respostaFaltouHtml(r);
+    if (r && r.situacao) { bloco.dataset.feito = '1'; faltouMudou = true; }
+  }
+  btn.disabled = false;
+}
+function fecharFaltou() {
+  closeModal('modal-faltou');
+  if (faltouMudou) location.reload();   // a lista, as contestações e "Meus avisos" voltam do banco
+}
+function meusAvisosHtml() {
+  const meus = FALTOU.filter(f => f.mes === MONTH);
+  if (!meus.length) return '';
+  const data = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '';
+  return `<div class="table-card" style="margin-top:16px"><div class="table-header"><h3>Meus avisos de ${escHtml(MONTH)}</h3></div>
+    ${meus.map(f => `<div style="padding:10px 16px;border-top:1px solid var(--gray);font-size:13px">
+      <b>${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')}</b> — ${escHtml(FALTOU_SIT[f.situacao] || f.situacao)}${f.situacao === 'recusada' && f.resposta ? `: ${escHtml(f.resposta)}` : ''}
+      <span style="color:var(--mid)">· ${data(f.criado_em)}</span><div style="color:var(--mid);margin-top:2px">${escHtml(f.explicacao || '')}</div></div>`).join('')}</div>`;
+}
 
 // Etiqueta da linha com contrato zerado (consultora e coordenador veem)
 function tagZerado(s) {
@@ -3045,7 +3157,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201171745'),
+      import('../shared/bonus-config-editor.js?v=20261201173033'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
