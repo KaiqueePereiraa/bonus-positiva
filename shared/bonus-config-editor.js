@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261201171605';
+import * as M from './bonus-motor.js?v=20261201171745';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -33,6 +33,14 @@ const ESTILO = `
 
 // el: onde desenhar · versoes: bonus_config_ler(true) · unidades: [{ id, nome, grupo }] da academia · hoje: 'AAAA-MM-DD'
 // salvar(vale_de, regras) → Promise<versões novas>; podeSalvar: só o administrador geral
+// Em que mês a venda paga (Kaique, 01/12/2026): padrão = mês em que o contrato começa; o coordenador pode trocar para o mês da venda
+export function campoMesPagamento(e, i) {
+  const venda = e?.mes_pagamento === 'venda';
+  return `<label title="Rematrícula, renovação e upgrade. Matrícula nova continua no mês da matrícula">Em que mês a venda paga<select data-k="equipes.${i}.mes_pagamento">`
+    + `<option value="inicio" ${venda ? '' : 'selected'}>No mês em que o contrato começa</option>`
+    + `<option value="venda" ${venda ? 'selected' : ''}>No mês em que a venda foi feita</option></select></label>`;
+}
+
 export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salvar, podeSalvar = true, aoSalvar } = {}) {
   if (!document.getElementById('bce-estilo')) {
     const st = document.createElement('style'); st.id = 'bce-estilo'; st.textContent = ESTILO; document.head.appendChild(st);
@@ -144,7 +152,8 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
         <label title="330 = só renovação de contrato de 12 meses: o que terminou e o novo. DCC mensal (um mês de cada vez), Relâmpago e troca no meio do ciclo não pagam; upgrade continua">Só renova contrato de 12 meses: o que terminou e o novo com pelo menos<span><input type="number" min="0" max="400" step="1" data-t="n" data-k="equipes.${i}.renovacao.min_dias" value="${esc(e.renovacao?.min_dias ?? '')}" placeholder="—"> dias (330 = 12 meses; vazio = qualquer renovação ou troca)</span></label>` : ''}</div>
         <div class="linha" style="margin-top:8px">
         <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.rematricula.paga" ${e.rematricula?.paga !== false ? 'checked' : ''}> Rematrícula paga (100% para a consultora da ficha, valor da venda)</label>
-        <label>Conta como rematrícula quem ficou mais de<span><input type="number" min="1" max="365" step="1" data-t="n" data-k="equipes.${i}.rematricula.dias" value="${esc(e.rematricula?.dias ?? 15)}"> dias sem contrato</span></label></div></div>
+        <label>Conta como rematrícula quem ficou mais de<span><input type="number" min="1" max="365" step="1" data-t="n" data-k="equipes.${i}.rematricula.dias" value="${esc(e.rematricula?.dias ?? 15)}"> dias sem contrato</span></label>
+        ${campoMesPagamento(e, i)}</div></div>
       ${htmlPlanos(e, i)}
       <div class="caixa"><h4>Bônus de equipe (no mês)</h4><div class="linha">
         <label>Tipo<select data-acao-sel="tipo-be" data-re="1"><option value="" ${!be ? 'selected' : ''}>Sem bônus de equipe</option>
