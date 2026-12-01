@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201173431">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201180912">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -575,6 +575,9 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
         <label>Contrato</label>
         <input type="text" id="add-contract" placeholder="Descrição do contrato">
       </div>
+      <div class="form-group" style="margin-bottom:0;grid-column:1/-1">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" id="add-meta" checked> Conta na meta da semana</label>
+      </div>
     </div>
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeModal('modal-add-sale')">Cancelar</button>
@@ -615,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201173431';
+import * as motor from '../shared/bonus-motor.js?v=20261201180912';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -676,7 +679,7 @@ function dbRowToManual(r) {
     id: saleIdFromLine(r.id), line_id: r.id, student: r.student, consultant: r.consultant,
     type: r.type, role: roleFromLineId(r.id) || (r.consultant ? 'completo' : null), commission: r.commission, date: r.sale_date,
     contract: r.contract, unit: r.unit, unit_label: r.unit_label,
-    month: r.month, _manual: true,
+    month: r.month, _manual: true, ...(r.counts_goal === false ? { counts_goal: false } : {}),
   };
 }
 
@@ -791,6 +794,7 @@ async function sbAddManualSale(s) {
     type: s.type, commission: s.commission, sale_date: s.date,
     contract: s.contract, unit: s.unit, unit_label: s.unit_label, month: s.month,
     ...(s.evo_id ? { evo_id: s.evo_id } : {}),
+    counts_goal: s.counts_goal === false ? false : null,
   }, { onConflict: 'id' });
   return checkSbResult(res, 'venda/edição');
 }
@@ -1320,6 +1324,10 @@ function hojeSPBonus() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Am
 function mesDaJanela(hoje = hojeSPBonus()) {   // rótulo do mês aberto para contestação hoje, ou null depois do dia 10
   const ano = +hoje.slice(0, 4), mes = +hoje.slice(5, 7), dia = +hoje.slice(8, 10);
   if (dia > 10) return null;
+  return `${MONTH_NAMES_PT[mes === 1 ? 11 : mes - 2]}/${mes === 1 ? ano - 1 : ano}`;
+}
+function mesFechadoBonus(hoje = hojeSPBonus()) {   // rótulo do mês anterior ao de hoje (o que fechou), em qualquer dia
+  const ano = +hoje.slice(0, 4), mes = +hoje.slice(5, 7);
   return `${MONTH_NAMES_PT[mes === 1 ? 11 : mes - 2]}/${mes === 1 ? ano - 1 : ano}`;
 }
 function contestacaoAberta(mes) {
@@ -2429,7 +2437,7 @@ function renderSales(sales) {
           ${isCoord && reviewCount > 0 ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#e65100;cursor:pointer">
             <input type="checkbox" id="review-filter" onchange="applyFilters()"> Só revisar (${reviewCount})
           </label>` : ''}
-          ${!isCoord && contestacaoAberta(MONTH) ? `<button class="btn-add" onclick="abrirFaltou()" style="padding:8px 16px;font-size:13px">+ Minha venda não apareceu</button>` : ''}
+          ${!isCoord && MONTH === mesFechadoBonus() && contestacaoAberta(MONTH) ? `<button class="btn-add" onclick="abrirFaltou()" style="padding:8px 16px;font-size:13px">+ Minha venda não apareceu</button>` : ''}
           ${isCoord ? `<button class="btn-add" onclick="openAddSaleModal()" style="padding:8px 16px;font-size:13px">+ Adicionar Venda</button>
           <button onclick="exportPaymentReport()" style="padding:8px 16px;font-size:13px;background:#e3f2fd;color:#1565c0;border:none;border-radius:8px;font-family:inherit;font-weight:800;cursor:pointer">📄 Relatório de Pagamento</button>` : ''}
         </div>
@@ -2841,7 +2849,7 @@ function incluirFaltou(id) {
   const f = FALTOU.find(x => x.id === id);
   if (!f) return;
   openAddSaleModal();
-  pendingFaltou = { id: f.id, evo_id: f.aluno };
+  pendingFaltou = { id: f.id, evo_id: f.aluno, parte: f.parte };
   const dep = (f.analise?.depuracao || [])[0] || {};
   const sel = document.getElementById('add-consultant');
   if (f.quem && ![...(sel.options || [])].some(o => o.value === f.quem)) sel.innerHTML += `<option value="${escHtml(f.quem)}">${escHtml(shortName(f.quem))}</option>`;
@@ -2853,6 +2861,9 @@ function incluirFaltou(id) {
   document.getElementById('add-date').value = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
   document.getElementById('add-contract').value = String(dep.contrato || '').trim();
   syncAddCommissionDefault();
+  // revisão final: a regra não deu valor (por isso veio para cá) — o coordenador escreve; renovação não conta na meta
+  document.getElementById('add-commission').value = '';
+  document.getElementById('add-meta').checked = !(f.parte === 'rematricula' && dep.kind === 'renewal');
   document.getElementById('add-sale-title').textContent = 'Incluir venda que faltou';
   document.getElementById('add-sale-sub').textContent = `Aviso de ${f.quem}: confira o valor do bônus antes de salvar.`;
 }
@@ -3216,7 +3227,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201173431'),
+      import('../shared/bonus-config-editor.js?v=20261201180912'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
@@ -3328,6 +3339,7 @@ function syncAddCommissionDefault() {
 function openAddSaleModal() {
   pendingEditLineId = null;
   pendingFaltou = null;
+  document.getElementById('add-meta').checked = true;
   const allSales = getFilteredSales();
   const consultants = getConsultants(allSales.filter(s => s.consultant));
   const sel = document.getElementById('add-consultant');
@@ -3353,6 +3365,7 @@ function openEditSaleModal(lineId, unit) {
   pendingFaltou = null;
   const sale = getFilteredSales(null, {includeUnassigned:true}).find(s => s.line_id === lineId && s.unit === unit);
   if (!sale) return;
+  document.getElementById('add-meta').checked = sale.counts_goal !== false;
   pendingEditLineId = lineId;
 
   const allSales = getFilteredSales(null, {includeUnassigned:true});
@@ -3399,17 +3412,21 @@ async function submitAddSale() {
   const original = pendingEditLineId
     ? getFilteredSales(null, {includeUnassigned:true}).find(s => s.line_id === pendingEditLineId)
     : null;
-  const lineId = pendingEditLineId || ('M' + Date.now());
+  const faltou = pendingFaltou;
+  pendingFaltou = null;
+  // venda que faltou: o id leva a parte (-full matrícula inteira, -cad, -conv, -ren) para o papel e a % saírem certos
+  const sufixoFaltou = faltou ? ({ matricula: '-full', cadastro: '-cad', conversao: '-conv', rematricula: '-ren' }[faltou.parte] || '') : '';
+  const lineId = pendingEditLineId || ('M' + Date.now() + sufixoFaltou);
+  const contaMeta = document.getElementById('add-meta').checked;
   const displayId = original ? original.id : lineId;
-  const role = original ? original.role : (consultant ? 'completo' : null);
+  const role = original ? original.role : (roleFromLineId(lineId) || (consultant ? 'completo' : null));
   const newSale = {
     id: displayId, line_id: lineId, student, consultant, type, role,
     commission, date, contract,
     unit, unit_label: UNIT_LABELS[unit] || unit, month: MONTH, _manual: true, needs_review: false,
-    ...(pendingFaltou ? { evo_id: pendingFaltou.evo_id } : {}),
+    ...(contaMeta ? {} : { counts_goal: false }),
+    ...(faltou ? { evo_id: faltou.evo_id } : {}),
   };
-  const faltou = pendingFaltou;
-  pendingFaltou = null;
   const overrides = loadOverrides();
   overrides.added = overrides.added.filter(s => s.line_id !== lineId);
   overrides.added.push(newSale);
