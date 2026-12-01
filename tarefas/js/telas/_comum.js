@@ -1,10 +1,10 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261201110322';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261201110322';
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261201110322';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261201110322';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261201110322';
-import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261201110322';
+import * as dados from '../dados.js?v=20261201112506';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261201112506';
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261201112506';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261201112506';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261201112506';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261201112506';
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {

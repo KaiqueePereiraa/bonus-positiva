@@ -15,4 +15,7 @@ export const NOVIDADES = [
   { em: '2026-11-30', para: 'todos', texto: 'Lista de outra unidade dividida com você agora avisa de qual WhatsApp enviar: selo "📱 WhatsApp da República" no Meu dia, aviso no topo da lista, no botão de cada contato e na mensagem das 8h30.' },
   { em: '2026-11-30', para: 'gestor', texto: 'Análises → Professores agora conta a aula experimental de quem virou aluno (antes ela sumia quando a pessoa comprava) e o Painel conta entradas e saídas de alunos como a EVO.' },
   { em: '2026-11-30', para: 'gestor', texto: 'A Positiva virou duas academias separadas: Positiva Acqua (Laranjeiras + República) e Positiva Club. Cada uma tem a sua equipe, configurações, histórico e Bônus, e quem é de uma não vê nada da outra.' },
+  { em: '2026-12-01', para: 'consultora', texto: 'Do dia 1º ao 10, o Bônus já abre nas vendas do mês que fechou, com a aba Vendas para conferir e contestar.' },
+  { em: '2026-12-01', para: 'todos', texto: 'Assinatura do contrato: a mesma pessoa não volta mais à lista quando a EVO renova o plano sozinha (no máximo uma cobrança a cada 7 dias), e contratos VIP e Kids saíram da lista.' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Bônus: venda cancelada no mesmo mês não paga, quem compra depois do presente de aniversário conta como aluno novo e venda da IA sem experimental vai para quem assumiu o contato.' },
 ];
