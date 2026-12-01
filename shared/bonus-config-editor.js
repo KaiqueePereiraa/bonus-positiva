@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261201131040';
+import * as M from './bonus-motor.js?v=20261201132524';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -139,7 +139,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       <div class="caixa"><h4>Renovação e rematrícula</h4><div class="linha">
         <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.renovacao.paga" data-re="1" ${e.renovacao?.paga ? 'checked' : ''}> Renovação e troca de plano pagam (valor por plano; não contam na meta)</label>
         ${e.renovacao?.paga ? `<label>Upgrade (troca para plano maior)<span>R$ <input type="number" min="0" step="1" data-t="n" data-k="equipes.${i}.renovacao.upgrade.valor" value="${esc(e.renovacao?.upgrade?.valor ?? '')}"></span></label>
-        <label title="Ex.: 330 = só renovação de plano anual (troca no meio do ciclo e recorrência mensal não pagam)">Só renovação de contrato com pelo menos<span><input type="number" min="0" max="400" step="1" data-t="n" data-k="equipes.${i}.renovacao.min_dias" value="${esc(e.renovacao?.min_dias ?? '')}" placeholder="—"> dias (330 = plano anual; vazio = qualquer renovação ou troca)</span></label>` : ''}</div>
+        <label title="330 = só renovação de contrato de 12 meses: o que terminou e o novo. DCC mensal (um mês de cada vez), Relâmpago e troca no meio do ciclo não pagam; upgrade continua">Só renova contrato de 12 meses: o que terminou e o novo com pelo menos<span><input type="number" min="0" max="400" step="1" data-t="n" data-k="equipes.${i}.renovacao.min_dias" value="${esc(e.renovacao?.min_dias ?? '')}" placeholder="—"> dias (330 = 12 meses; vazio = qualquer renovação ou troca)</span></label>` : ''}</div>
         <div class="linha" style="margin-top:8px">
         <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.rematricula.paga" ${e.rematricula?.paga !== false ? 'checked' : ''}> Rematrícula paga (100% para a consultora da ficha, valor da venda)</label>
         <label>Conta como rematrícula quem ficou mais de<span><input type="number" min="1" max="365" step="1" data-t="n" data-k="equipes.${i}.rematricula.dias" value="${esc(e.rematricula?.dias ?? 15)}"> dias sem contrato</span></label></div></div>
