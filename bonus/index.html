@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201183449">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201190830">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201183449';
+import * as motor from '../shared/bonus-motor.js?v=20261201190830';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -831,20 +831,52 @@ function setupRealtime() {
     .subscribe();
 }
 
+// Tempo real ligado no banco em 01/12/2026 (migração 190): a aba aberta se redesenha sozinha quando alguém muda algo. Para não
+// apagar o que a pessoa está fazendo, guarda os campos da aba (busca, filtros, formulário de desconto, meses da comparação) pelo
+// id e devolve depois de redesenhar, com o cursor no lugar; a aba Configurações (editor das regras, saídas) não é redesenhada.
 let _realtimeTimer = null;
-async function handleRemoteChange() {
+function handleRemoteChange() {
   clearTimeout(_realtimeTimer);
-  _realtimeTimer = setTimeout(async () => {
-    await syncFromSupabase();
-    users = await loadUsers();
-    destroyCharts();
-    buildSectionNav();
-    if (session.role !== 'coordinator' && activeSection === 'sales' && !contestacaoAberta(MONTH)) {
-      activeSection = 'overview';
-    }
-    renderSection(activeSection);
-    showSyncToast('🔄 Atualizado em tempo real');
-  }, 400);
+  _realtimeTimer = setTimeout(atualizarTela, 400);
+}
+async function atualizarTela() {
+  await syncFromSupabase();
+  users = await loadUsers();
+  buildSectionNav();
+  if (activeSection === 'admin') return;
+  if (session.role !== 'coordinator' && activeSection === 'sales' && !contestacaoAberta(MONTH)) {
+    activeSection = 'overview';
+  }
+  const painel = document.getElementById('panel-' + activeSection);
+  const guardado = guardarCampos(painel);
+  destroyCharts();
+  renderSection(activeSection);
+  if (devolverCampos(painel, guardado)) {
+    if (activeSection === 'sales') applyFilters();
+    if (activeSection === 'compare') updateCompare();
+  }
+  showSyncToast('🔄 Atualizado em tempo real');
+}
+function guardarCampos(painel) {
+  const campos = Array.from(painel?.querySelectorAll?.('input[id], select[id], textarea[id]') || [], c => ({ id: c.id, valor: c.value, marcado: !!c.checked }));
+  const a = document.activeElement;
+  const foco = a && a.id && painel?.contains?.(a) ? { id: a.id, ini: a.selectionStart ?? null, fim: a.selectionEnd ?? null } : null;
+  return { campos, foco };
+}
+function devolverCampos(painel, guardado) {
+  let mudou = false;
+  for (const g of guardado.campos) {
+    const c = document.getElementById(g.id);
+    if (!c || !painel?.contains?.(c)) continue;
+    if (c.type === 'checkbox' || c.type === 'radio') { if (!!c.checked !== g.marcado) { c.checked = g.marcado; mudou = true; } }
+    else if (c.value !== g.valor) { c.value = g.valor; mudou = true; }
+  }
+  const f = guardado.foco && document.getElementById(guardado.foco.id);
+  if (f && painel?.contains?.(f)) {
+    f.focus();
+    try { if (guardado.foco.ini != null) f.setSelectionRange(guardado.foco.ini, guardado.foco.fim); } catch (e) { /* campo sem cursor (número, mês) */ }
+  }
+  return mudou;
 }
 
 function showSyncToast(msg) {
@@ -3239,7 +3271,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201183449'),
+      import('../shared/bonus-config-editor.js?v=20261201190830'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);

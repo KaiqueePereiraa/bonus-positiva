@@ -31,4 +31,5 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'gestor', texto: 'Configurações do Bônus: novo campo "Em que mês a venda paga" — no mês em que o contrato começa (padrão) ou no mês em que a venda foi feita.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Análises: as rematrículas do mês (ex-aluno que voltou) aparecem no comercial e entram na Entrada, pela mesma conta das entradas do saldo do mês. Quem voltou por uma oportunidade já está nas vendas e não conta duas vezes.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Inadimplência: "pagou" só quando a EVO mostra o pagamento recebido. No PIX recorrente a dívida sumia da lista quando saía um PIX novo e a plataforma marcava como pago sem ninguém ter pago.' },
+  { em: '2026-12-01', para: 'todos', texto: 'Bônus: a página se atualiza sozinha quando chega uma contestação, uma decisão do coordenador, uma venda manual, um desconto ou um aviso de venda que faltou — sem recarregar e sem apagar a busca ou os filtros.' },
 ];
