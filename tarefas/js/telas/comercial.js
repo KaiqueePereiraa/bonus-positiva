@@ -2,20 +2,20 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261201161904';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261201161904';
-import { pct, resumoTime, avaliarTime, variacao, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261201161904';
+import * as dados from '../dados.js?v=20261201162114';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261201162114';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261201162114';
 
 let escolhido = null;
 
 const num = (v) => (v == null ? '—' : String(v).replace('.', ','));
 const pctTxt = (v) => (v == null ? '—' : `${num(v)}%`);
 function seta(atual, anterior, { pontos = false, invertido = false, unidade = null } = {}) {
-  if (atual == null || anterior == null) return '';
-  const d = pontos ? Math.round((atual - anterior) * 10) / 10 : variacao(atual, anterior);
-  if (d == null || d === 0) return '<span class="dica">= igual</span>';
-  const bom = invertido ? d < 0 : d > 0;
-  return `<span style="color:${bom ? 'var(--texto-sucesso)' : 'var(--texto-perigo)'};font-weight:800">${d > 0 ? '▲' : '▼'} ${num(Math.abs(d))}${unidade || (pontos ? ' pts' : '%')}</span>`;
+  const m = mudanca(atual, anterior, pontos);
+  if (!m) return '';
+  if (m.d === 0) return '<span class="dica">= igual</span>';
+  const bom = invertido ? !m.sobe : m.sobe;
+  return `<span style="color:${bom ? 'var(--texto-sucesso)' : 'var(--texto-perigo)'};font-weight:800">${m.sobe ? '▲' : '▼'}${m.d == null ? '' : ` ${num(Math.abs(m.d))}${unidade || (pontos ? ' pts' : '%')}`}</span>`;
 }
 const SELO = { acima: ['verde', 'Acima do padrão'], dentro: ['azul', 'Dentro do padrão'], abaixo: ['vermelho', 'Abaixo do padrão'], poucos: ['cinza', 'Poucos cadastros'] };
 const TEND = { melhorou: '▲ melhorou', piorou: '▼ piorou', estavel: '= estável' };

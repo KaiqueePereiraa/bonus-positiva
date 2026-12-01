@@ -18,6 +18,15 @@ export function variacao(atual, anterior) {
   return Math.round((1000 * (atual - anterior)) / anterior) / 10;
 }
 
+// Direção da seta (01/12/2026): com o anterior em 0 não há % (variacao dá null), mas subiu — "1 vs 0" aparecia "= igual".
+// null = sem os dois números; { d: 0 } = igual; { d, sobe } = mudou (d null = sem %).
+export function mudanca(atual, anterior, pontos = false) {
+  if (atual == null || anterior == null) return null;
+  const d = pontos ? Math.round((atual - anterior) * 10) / 10 : variacao(atual, anterior);
+  if (d === 0) return { d: 0 };
+  return { d, sobe: d == null ? atual > anterior : d > 0 };
+}
+
 // Média de cadastros por consultora (só quem cadastrou alguma coisa no mês)
 export function mediaCadastros(pessoas) {
   const com = pessoas.filter((p) => p.atual.cadastros > 0);
