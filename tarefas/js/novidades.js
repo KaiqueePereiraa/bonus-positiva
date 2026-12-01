@@ -23,5 +23,6 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'todos', texto: 'Bônus: quem sai de um contrato mensal (DCC, Comum ou Relâmpago) para um plano de 12 meses conta como upgrade de contrato — R$ 20 para a consultora da ficha, vale a % da semana e não conta na quantidade da meta.' },
   { em: '2026-12-01', para: 'todos', texto: 'Bônus de equipe: só conta o que conta na meta semanal. Renovação e upgrade pagam, mas não entram na contagem nem dão direito ao bônus de equipe.' },
   { em: '2026-12-01', para: 'todos', texto: 'Renovação: a lista "Venceu" passa a trazer quem venceu nas últimas 2 semanas e ainda não estava nela — quem tinha escapado por ter o contrato mexido na EVO entra na semana seguinte.' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Análises: as rematrículas do mês (ex-aluno que voltou) aparecem no comercial e entram na Entrada, pela mesma conta das entradas do saldo do mês. Quem voltou por uma oportunidade já está nas vendas e não conta duas vezes.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Inadimplência: "pagou" só quando a EVO mostra o pagamento recebido. No PIX recorrente a dívida sumia da lista quando saía um PIX novo e a plataforma marcava como pago sem ninguém ter pago.' },
 ];

@@ -56,15 +56,24 @@ export function avaliar(p, taxaEquipe, media) {
 }
 
 // Resumo do time: taxa, variação de oportunidades/vendas e uma frase sobre o mês
+// Entrada do mês (01/12/2026, Kaique: "as rematrículas são entradas") = vendas + vendas de outro mês + rematrículas (ex-aluno que
+// voltou: a mesma conta das entradas do saldo do mês, como a EVO). rematriculas null = sem o número no mesmo corte (o mês anterior
+// em andamento ainda não lido por pessoa): aí a entrada não é comparada, para não comparar contas diferentes.
+export function entradas(a = {}, b = {}) {
+  const soma = (x) => (x.vendas || 0) + (x.outro_mes || 0) + (x.rematriculas || 0);
+  const entrada = soma(a);
+  const entradaAnt = (a.rematriculas == null) === (b.rematriculas == null) ? soma(b) : null;
+  return { entrada, entradaAnt, varEntrada: entradaAnt == null ? null : variacao(entrada, entradaAnt) };
+}
+
 export function resumoTime(t) {
   const a = t.atual || {}, b = t.anterior || {};
   const taxa = pct(a.vendas || 0, a.oportunidades || 0), taxaAnt = pct(b.vendas || 0, b.oportunidades || 0);
-  const entrada = (a.vendas || 0) + (a.outro_mes || 0), entradaAnt = (b.vendas || 0) + (b.outro_mes || 0);
   return {
     taxa, taxaAnt, tend: tendencia(taxa, taxaAnt),
     varOportunidades: variacao(a.oportunidades || 0, b.oportunidades || 0),
     varVendas: variacao(a.vendas || 0, b.vendas || 0),
-    entrada, entradaAnt, varEntrada: variacao(entrada, entradaAnt),
+    ...entradas(a, b),
   };
 }
 
@@ -117,14 +126,14 @@ export function avaliarUnidades(lista) {
     const taxa = pct(a.vendas || 0, a.oportunidades || 0), taxaAnt = pct(b.vendas || 0, b.oportunidades || 0);
     const tend = (a.oportunidades || 0) >= MIN_CADASTROS && (b.oportunidades || 0) >= MIN_CADASTROS ? tendencia(taxa, taxaAnt) : null;
     const varOport = variacao(a.oportunidades || 0, b.oportunidades || 0), varVendas = variacao(a.vendas || 0, b.vendas || 0);
-    const entrada = (a.vendas || 0) + (a.outro_mes || 0), entradaAnt = (b.vendas || 0) + (b.outro_mes || 0);
+    const { entrada, entradaAnt, varEntrada } = entradas(a, b);
     let diagnostico;
     if (tend?.tipo === 'piorou' && varOport > 0) diagnostico = `Mais oportunidades (+${br(varOport)}%), mas converteu menos (${br(tend.pontos)} pts): o acompanhamento não acompanhou o volume.`;
     else if (tend?.tipo === 'piorou') diagnostico = `Conversão caiu ${br(Math.abs(tend.pontos))} pts${varVendas < 0 ? ` e as vendas ${br(Math.abs(varVendas))}%` : ''}.`;
     else if (tend?.tipo === 'melhorou') diagnostico = `Melhorando: conversão subiu ${br(tend.pontos)} pts${varVendas > 0 ? ` e as vendas ${br(varVendas)}%` : ''}.`;
     else if (tend) diagnostico = varOport != null && varOport <= -20 ? `Conversão estável, mas com ${br(Math.abs(varOport))}% menos oportunidades.` : 'Estável em relação ao mês anterior.';
     else diagnostico = 'Poucas oportunidades para comparar.';
-    return { ...u, taxa, taxaAnt, tend, varOport, varVendas, entrada, entradaAnt, varEntrada: variacao(entrada, entradaAnt), diagnostico };
+    return { ...u, taxa, taxaAnt, tend, varOport, varVendas, entrada, entradaAnt, varEntrada, diagnostico };
   });
   const piores = us.filter((u) => u.tend?.tipo === 'piorou').sort((x, y) => x.tend.pontos - y.tend.pontos || (x.varVendas ?? 0) - (y.varVendas ?? 0));
   if (piores.length) piores[0].atencao = true;

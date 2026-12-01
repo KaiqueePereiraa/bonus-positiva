@@ -2,9 +2,9 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261201151051';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261201151051';
-import { pct, resumoTime, avaliarTime, variacao, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261201151051';
+import * as dados from '../dados.js?v=20261201161623';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261201161623';
+import { pct, resumoTime, avaliarTime, variacao, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261201161623';
 
 let escolhido = null;
 
@@ -72,10 +72,11 @@ function time(t, r, ctx, rotuloAnt, prof) {
       <div class="numero verde"><small>Vendas no mês</small><b>${a.vendas ?? 0}</b><span>${seta(a.vendas, b.vendas)} vs ${b.vendas ?? 0}</span></div>
       <div class="numero escuro"><small>Conversão</small><b>${pctTxt(s.taxa)}</b><span>${seta(s.taxa, s.taxaAnt, { pontos: true })} vs ${pctTxt(s.taxaAnt)}</span></div>
       <div class="numero"><small>Vendas de outro mês</small><b>${a.outro_mes ?? 0}</b><span>cadastrou antes, fechou agora</span></div>
-      <div class="numero"><small>Entrada (vendas + outro mês)</small><b>${s.entrada}</b><span>${seta(s.entrada, s.entradaAnt)} vs ${s.entradaAnt}</span></div>
+      <div class="numero"><small>Rematrículas</small><b>${a.rematriculas ?? '—'}</b><span>${a.rematriculas == null ? 'ainda não lidas da EVO' : b.rematriculas == null ? 'ex-aluno que voltou' : `${seta(a.rematriculas, b.rematriculas)} vs ${b.rematriculas}`}</span></div>
+      <div class="numero"><small>Entrada (vendas + outro mês + rematrículas)</small><b>${s.entrada}</b><span>${s.entradaAnt == null ? 'sem comparação no mesmo dia' : `${seta(s.entrada, s.entradaAnt)} vs ${s.entradaAnt}`}</span></div>
       <div class="numero"><small>Tempo médio de fechamento</small><b>${a.tempo_medio == null ? '—' : `${num(a.tempo_medio)} d`}</b><span>${b.tempo_medio == null ? '' : `${seta(a.tempo_medio, b.tempo_medio, { pontos: true, invertido: true, unidade: ' d' })} vs ${num(b.tempo_medio)} d`}</span></div>
     </div>
-    <p class="dica">Comparação com ${esc(rotuloAnt)}.${r.fechado && a.futuras ? ` ${a.futuras === 1 ? '1 cadastro deste mês fechou' : `${a.futuras} cadastros deste mês fecharam`} no mês seguinte (conversões futuras).` : ''}</p>
+    <p class="dica">Comparação com ${esc(rotuloAnt)}. Rematrícula = ex-aluno que voltou no mês (a mesma conta das entradas do saldo do mês, como a EVO); quem voltou por uma oportunidade cadastrada já está nas vendas e não conta duas vezes.${r.fechado && a.futuras ? ` ${a.futuras === 1 ? '1 cadastro deste mês fechou' : `${a.futuras} cadastros deste mês fecharam`} no mês seguinte (conversões futuras).` : ''}</p>
     ${r.admin && t.por_unidade?.length > 1 ? porUnidade(t, rotuloAnt) : ''}
     ${daUnidade ? `${canaisHtml}${funilHtml}<h3 class="titulo-equipe">Equipe ${esc(t.nome)}</h3>` : ''}
     ${alerta ? `<div class="faixa urgente" style="display:block;margin:12px 0"><b>⚠️ Conversão muito diferente entre as consultoras</b><div style="margin-top:4px">${esc(alerta.texto)}</div></div>` : ''}
@@ -137,12 +138,13 @@ function porUnidade(t, rotuloAnt) {
       <td>${a.vendas ?? 0}<span class="sub">${seta(a.vendas, b.vendas)} vs ${b.vendas ?? 0}</span></td>
       <td><b>${pctTxt(u.taxa)}</b><span class="sub">${seta(u.taxa, u.taxaAnt, { pontos: true })} vs ${pctTxt(u.taxaAnt)}</span></td>
       <td>${a.outro_mes ?? 0}</td>
-      <td>${u.entrada}<span class="sub">${seta(u.entrada, u.entradaAnt)} vs ${u.entradaAnt}</span></td>
+      <td>${a.rematriculas ?? '—'}${a.rematriculas == null || b.rematriculas == null ? '' : `<span class="sub">${seta(a.rematriculas, b.rematriculas)} vs ${b.rematriculas}</span>`}</td>
+      <td>${u.entrada}<span class="sub">${u.entradaAnt == null ? 'sem comparação' : `${seta(u.entrada, u.entradaAnt)} vs ${u.entradaAnt}`}</span></td>
       <td><span class="selo ${cor}">${rot}</span></td></tr>
-      <tr><td colspan="7" class="dica" style="padding-top:0">💡 ${esc(u.diagnostico)}</td></tr>`;
+      <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(u.diagnostico)}</td></tr>`;
   };
   return `<h3 style="margin:18px 0 8px">Por unidade — qual melhora, qual piora</h3>
-    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas no mês</th><th>Conversão</th><th>Vendas de outro mês</th><th>Entrada</th><th>Situação</th></tr></thead><tbody>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas no mês</th><th>Conversão</th><th>Vendas de outro mês</th><th>Rematrículas</th><th>Entrada</th><th>Situação</th></tr></thead><tbody>
       ${us.map(linha).join('')}
     </tbody></table></div>
     <p class="dica">Cada unidade com os próprios cadastros (onde a oportunidade foi cadastrada na EVO), comparada com ${esc(rotuloAnt)}. A conversão das consultoras, abaixo, é da equipe junta.</p>`;
