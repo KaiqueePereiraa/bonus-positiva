@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201180912">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201183449">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201180912';
+import * as motor from '../shared/bonus-motor.js?v=20261201183449';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -826,6 +826,8 @@ function setupRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'manual_sales' }, handleRemoteChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'deductions' }, handleRemoteChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, handleRemoteChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_decisoes' }, handleRemoteChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_vendas_faltando' }, handleRemoteChange)
     .subscribe();
 }
 
@@ -1117,6 +1119,15 @@ function switchUnit(uk, btn) {
 // ══════════════════════════════════════════════
 //  SECTION NAV
 // ══════════════════════════════════════════════
+// Disputas: contestações abertas e, para o coordenador, também vendas que faltaram e contratos zerados esperando decisão (01/12/2026)
+function contadorDisputas() {
+  const abertas = disputes.filter(d => d.status === 'open').length;
+  if (session.role !== 'coordinator') return abertas;
+  const faltou = FALTOU.filter(f => f.mes === MONTH && f.situacao === 'coordenador').length;
+  const zerados = getFilteredSales(null, { includeUnassigned: true }).filter(x => x._zerado === 'pendente').length;
+  return abertas + faltou + zerados;
+}
+
 function buildSectionNav() {
   const nav = document.getElementById('section-nav');
   nav.innerHTML = '';
@@ -1152,8 +1163,8 @@ function buildSectionNav() {
     btn.className = 'sec-btn' + (s.id === activeSection ? ' active' : '');
     btn.textContent = s.label;
     if (s.id === 'disputes') {
-      const open = disputes.filter(d => d.status === 'open').length;
-      if (open > 0) btn.textContent += ` (${open})`;
+      const n = contadorDisputas();
+      if (n > 0) btn.textContent += ` (${n})`;
     }
     btn.onclick = () => switchSection(s.id);
     nav.appendChild(btn);
@@ -2940,6 +2951,7 @@ function renderDisputes(sales) {
     <p class="page-sub">${MONTH} · ${open.length} aberta${open.length!==1?'s':''} · ${resolved.length} resolvida${resolved.length!==1?'s':''}</p>
   `;
   if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true})) + painelFaltou();
+  else html += meusAvisosHtml();   // a consultora vê a resposta do coordenador aqui também (a aba Vendas some depois do dia 10)
 
   if (isCoord && open.length > 0) {
     html += `<div class="coordinator-notice">Você tem ${open.length} disputa${open.length!==1?'s':''} aguardando decisão.</div>`;
@@ -3227,7 +3239,7 @@ async function montarRegrasBonus() {
   if (!alvo) return;
   try {
     const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201180912'),
+      import('../shared/bonus-config-editor.js?v=20261201183449'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
