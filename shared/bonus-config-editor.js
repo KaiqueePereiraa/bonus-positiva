@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261201212434';
+import * as M from './bonus-motor.js?v=20261201213804';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -58,6 +58,8 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
     base.equipes = [...grupos.values()].map((us) => ({ ...clonar(modelo), id: slug(us.map((u) => u.nome).join(' ')).slice(0, 30), unidades: us.map((u) => u.id),
       nome: us.length > 1 ? us.map((u) => u.nome).join(' + ') : us[0].nome }));
     if (!base.equipes.length) base.equipes = [{ ...clonar(modelo), unidades: [] }];
+    // só a 1ª equipe começa pela saída (a régua do banco é de uma equipe por academia); as outras, meta fixa
+    base.equipes.forEach((e, k) => { if (k > 0) e.meta = clonar(M.META_FIXA_PADRAO); });
     return base;
   }
   function carregar() {
@@ -218,6 +220,8 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       if (!(d >= 0 && d <= 100)) return 'A divisão cadastro × conversão precisa ficar entre 0% e 100%.';
       if ((e.planos || []).some((p) => !String(p.texto || '').trim())) return `Há plano sem nome na equipe "${e.nome}".`;
     }
+    const umaPelaSaida = M.checarEquipesSaidas(cfg);
+    if (umaPelaSaida) return umaPelaSaida;
     const semEquipe = unidades.filter((u) => !vistas.has(u.id));
     return semEquipe.length ? `Coloque em alguma equipe: ${semEquipe.map((u) => u.nome).join(', ')}.` : '';
   }
@@ -267,7 +271,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
     if (t.dataset.k && t.dataset.k.endsWith('meta.modo')) {
       e.meta = t.value === 'saidas'
         ? clonar(M.META_SAIDAS_PADRAO)
-        : { modo: 'fixa', abaixo: 'Abaixo do básico', faixas: [{ nome: 'Básico', vendas: 2, pct: 50 }, { nome: 'Meta real', vendas: 3, pct: 70 }, { nome: 'Super meta', vendas: 4, pct: 100 }] };
+        : clonar(M.META_FIXA_PADRAO);
       if (t.value !== 'saidas' && e.bonus_equipe?.modo === 'regua') e.bonus_equipe = null;
     }
     if (t.dataset.re) render();

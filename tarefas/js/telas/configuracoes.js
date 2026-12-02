@@ -1,11 +1,11 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261201212434';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201212434';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201212434';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201212434';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201212434';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261201212434';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261201212434';
+import * as dados from '../dados.js?v=20261201213804';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201213804';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201213804';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201213804';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201213804';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261201213804';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261201213804';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -140,7 +140,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201212434');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201213804');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -511,7 +511,7 @@ async function evo(el, ctx) {
       A lista começa com a padrão da plataforma: apague ou acrescente o que quiser. ${planosSalvos ? '' : '<b>Ainda não está em uso:</b> enquanto você não salvar, vale a regra anterior.'}
       Os contratos que ficam fora do Bônus têm uma lista própria, nas regras do Bônus.</p>
 
-    <h2 style="font-size:14px;margin:26px 0 10px">4. Últimas execuções</h2>
+    <h2 style="font-size:14px;margin:26px 0 10px">6. Últimas execuções</h2>
     ${execs.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Rotina</th><th>Unidade</th><th>Origem</th><th>Resultado</th></tr></thead><tbody>
       ${execs.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo === 'filiais' ? 'Buscar filiais' : e.tipo === 'bonus' ? 'Bônus automático (vendas do mês)' : e.tipo === 'limpeza' ? 'Limpeza trimestral (arquivos e registros técnicos)' : e.tipo === 'ia_classificar' ? 'IA: classificar o "Outro motivo"' : e.tipo === 'ia_analise_mes' ? 'IA: leitura do mês' : (ROTINAS_EVO.find((r) => r.id === e.tipo)?.titulo || e.tipo))}${e.simulacao ? ' <span class="etiqueta">simulação</span>' : ''}</td>
         <td>${e.unidade ? esc(nomeUni(e.unidade)) : '—'}</td><td>${esc(e.origem)}</td>
@@ -595,7 +595,7 @@ async function evo(el, ctx) {
     try { await dados.salvarConfig('risco_contratos_excluidos', lista); toast('Palavras salvas.'); } catch (err) { erro(err); }
   };
   el.querySelector('#salvar-planos-especiais').onclick = async () => {
-    const lista = el.querySelector('#planos-especiais').value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const lista = el.querySelector('#planos-especiais').value.split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
     try { await dados.salvarConfig('planos_especiais', lista); toast('Lista salva — entradas, saídas e vendas passam a usar a lista nova na próxima leitura.'); evo(el, ctx); } catch (err) { erro(err); }
   };
   el.querySelector('#salvar-palavras-renov').onclick = async () => {

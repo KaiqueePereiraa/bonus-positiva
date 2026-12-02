@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201212434">
+<link rel="stylesheet" href="../shared/marca.css?v=20261201213804">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201212434';
+import * as motor from '../shared/bonus-motor.js?v=20261201213804';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1465,7 +1465,7 @@ function equipeCfg(g, label) {
 const usaRegua = (e) => !!e && (e.meta?.modo === 'saidas' || e.bonus_equipe?.modo === 'regua' || !!e.bonus_equipe?.trava_saidas);
 // 01/12/2026 (estrutura geral): a meta pela saída (régua) só existe para academia cuja configuração usa a régua; sem configuração
 // nenhuma (histórico antigo da Positiva) continua como era
-const contaUsaRegua = () => !BONUS_CONFIG.length || BONUS_CONFIG.some(v => (v.equipes || []).some(usaRegua));
+const contaUsaRegua = () => BONUS_CONFIG.length ? BONUS_CONFIG.some(v => (v.equipes || []).some(usaRegua)) : REGRAS_ESTADO === 'ok';
 const temCentral = (g, label) => { const e = equipeCfg(g, label); return e ? !!e.central : cfgDoMes(label) ? false : g === GRUPO_ACQUA; };
 const temPremio = (g, label) => { const e = equipeCfg(g, label); return e ? !!e.premio : ehClubV3(g, label); };
 // Regras do Bônus que não carregam (Kaique, 01/12/2026): antes a página caía em silêncio nas regras antigas da Positiva. Agora:
@@ -1474,41 +1474,70 @@ const temPremio = (g, label) => { const e = equipeCfg(g, label); return e ? !!e.
 // As regras antigas da Positiva continuam só para os meses de antes da 1ª versão de regras da academia (cfgDoMes = null).
 let CONTA_ATUAL = null;              // academia logada (chave das regras guardadas no aparelho)
 let REGRAS_ESTADO = 'ok';            // 'ok' | 'aparelho' (regras guardadas neste aparelho) | 'erro' (não carregou, nada guardado)
-let REGRAS_SALVAS_EM = null;
+let REGRAS_MOTIVO = null;            // 'sem_regras' (academia sem nenhuma versão) | 'motor' | null
+let REGRAS_SALVAS_EM = null, REGUAS_SALVAS_EM = null;
+let ESPERA_REGRAS_MS = 8000;         // prazo do motor e do banco (a página não fica presa no "carregando")
 const ESPERAS_REGRAS = [20000, 60000, 180000];
-let tentativaRegras = 0, timerRegras = null, proximaRegrasEm = null;
+let tentativaRegras = 0, timerRegras = null, proximaRegrasEm = null, carregandoRegras = null;
 const chaveRegras = () => 'bonus_regras_' + (CONTA_ATUAL || 'conta');
+const chaveReguas = () => 'bonus_reguas_' + (CONTA_ATUAL || 'conta');
 function estadoRegras() { return REGRAS_ESTADO; }
+const lerGuardado = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
+async function comPrazo(promessa, ms) {
+  let t; const prazo = new Promise((_, rej) => { t = setTimeout(() => rej(new Error('tempo esgotado')), ms); });
+  try { return await Promise.race([promessa, prazo]); } finally { clearTimeout(t); }
+}
+async function esperarMotor() {
+  if (window.BonusMotor) return true;
+  try {
+    await comPrazo(new Promise(res => window.addEventListener('bonus-motor', () => res(true), { once: true })), ESPERA_REGRAS_MS);
+  } catch (e) { /* segue para a nova importação */ }
+  if (window.BonusMotor) return true;
+  // módulo que falhou não é importado de novo pelo navegador: importa outra vez com outro endereço
+  try { window.BonusMotor = await comPrazo(import('../shared/bonus-motor.js?r=' + Date.now()), ESPERA_REGRAS_MS); } catch (e) { /* sem motor */ }
+  return !!window.BonusMotor;
+}
 async function lerRegrasDoBanco() {
-  // o motor vem de um módulo: espera no máximo 8 s
-  const pronto = await Promise.race([
-    new Promise(res => window.BonusMotor ? res(true) : window.addEventListener('bonus-motor', () => res(true), { once: true })),
-    new Promise(res => setTimeout(() => res(false), 8000))]);
-  if (!pronto) throw new Error('o motor do Bônus não carregou');
+  if (!(await esperarMotor())) throw Object.assign(new Error('o motor do Bônus não carregou'), { motor: true });
   // a tabela de planos só interessa a quem edita (coordenação); a consultora recebe só as regras
-  const { data, error } = await db.rpc('bonus_config_ler', { p_planos: session.role === 'coordinator' });
+  const { data, error } = await comPrazo(db.rpc('bonus_config_ler', { p_planos: session.role === 'coordinator' }), ESPERA_REGRAS_MS);
   if (error || !Array.isArray(data)) throw new Error(error?.message || 'sem resposta');
   return data;
 }
 async function carregarConfigBonus() {
   try {
     const versoes = await lerRegrasDoBanco();
-    BONUS_CONFIG.length = 0; BONUS_CONFIG.push(...versoes);
-    REGRAS_ESTADO = 'ok'; REGRAS_SALVAS_EM = null; tentativaRegras = 0; proximaRegrasEm = null; clearTimeout(timerRegras);
-    try { localStorage.setItem(chaveRegras(), JSON.stringify({ em: new Date().toISOString(), versoes })); } catch (e) { /* sem armazenamento */ }
-    mostrarAvisoRegras();
+    BONUS_CONFIG.length = 0;
+    if (!versoes.length) {   // academia sem nenhuma versão: nada de regras de outra academia; o coordenador cadastra em Configurações
+      REGRAS_ESTADO = 'erro'; REGRAS_MOTIVO = 'sem_regras'; REGRAS_SALVAS_EM = null; pararTentativasRegras(); mostrarAvisoRegras();
+      return false;
+    }
+    regrasSalvas(versoes);
     return true;
   } catch (e) {
     console.warn('Regras do Bônus não carregaram', e);
-    let salvo = null;
-    try { salvo = JSON.parse(localStorage.getItem(chaveRegras()) || 'null'); } catch (err) { salvo = null; }
+    const salvo = lerGuardado(chaveRegras());
     BONUS_CONFIG.length = 0;
-    if (salvo && Array.isArray(salvo.versoes) && salvo.versoes.length) { BONUS_CONFIG.push(...salvo.versoes); REGRAS_ESTADO = 'aparelho'; REGRAS_SALVAS_EM = salvo.em || null; }
-    else { REGRAS_ESTADO = 'erro'; REGRAS_SALVAS_EM = null; }
+    // sem o motor, regras guardadas virariam as regras antigas da Positiva: só o aviso
+    if (window.BonusMotor && salvo && Array.isArray(salvo.versoes) && salvo.versoes.length) {
+      BONUS_CONFIG.push(...salvo.versoes); REGRAS_ESTADO = 'aparelho'; REGRAS_MOTIVO = null; REGRAS_SALVAS_EM = salvo.em || null;
+    } else { REGRAS_ESTADO = 'erro'; REGRAS_MOTIVO = window.BonusMotor ? null : 'motor'; REGRAS_SALVAS_EM = null; }
     agendarNovaTentativaRegras();
     return false;
   }
 }
+// regras que carregaram certo (do banco ou do editor): usa, guarda neste aparelho e tira o aviso
+function regrasSalvas(versoes) {
+  BONUS_CONFIG.length = 0; BONUS_CONFIG.push(...versoes);
+  REGRAS_ESTADO = 'ok'; REGRAS_MOTIVO = null; REGRAS_SALVAS_EM = null;
+  pararTentativasRegras();
+  guardar(chaveRegras(), { em: new Date().toISOString(), versoes });
+  mostrarAvisoRegras();
+}
+// a régua (meta pela saída) só é obrigatória para mês com regras salvas e equipe pela saída; o histórico da Positiva segue antigo
+const precisaRegua = (m) => !!cfgDoMes(m) && (cfgDoMes(m).equipes || []).some(usaRegua);
+const reguaFaltando = (m) => precisaRegua(m) && !REGUAS[m];
 function agendarNovaTentativaRegras() {
   clearTimeout(timerRegras);
   const espera = ESPERAS_REGRAS[tentativaRegras];
@@ -1517,27 +1546,38 @@ function agendarNovaTentativaRegras() {
   mostrarAvisoRegras();
 }
 function pararTentativasRegras() { clearTimeout(timerRegras); timerRegras = null; proximaRegrasEm = null; }
-async function tentarRegrasDeNovo() {
-  clearTimeout(timerRegras);
-  if (await carregarConfigBonus()) {
-    try { await carregarReguas(); } catch (e) { /* régua segue para a próxima leitura */ }
-  }
-  try { destroyCharts(); buildSectionNav(); renderSection(activeSection); } catch (e) { /* tela ainda montando */ }
+// uma tentativa por vez ("Tentar agora" durante uma automática não dispara outra); só redesenha quando deu certo
+function tentarRegrasDeNovo() {
+  if (carregandoRegras) return carregandoRegras;
+  carregandoRegras = (async () => {
+    clearTimeout(timerRegras);
+    const antes = problemaNoMes();
+    if ((await carregarConfigBonus()) && (await carregarReguas())) tentativaRegras = 0;
+    if (antes && !problemaNoMes()) { try { destroyCharts(); buildSectionNav(); renderSection(activeSection); } catch (e) { /* tela ainda montando */ } }
+  })().finally(() => { carregandoRegras = null; });
+  return carregandoRegras;
 }
+const problemaNoMes = () => REGRAS_ESTADO !== 'ok' || reguaFaltando(activeMonth) || !!REGUAS_SALVAS_EM;
 const quandoTxt = (ms) => ms >= 60000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 1000)} s`;
+const dataHoraSP = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
 function avisoRegrasHtml() {
-  if (REGRAS_ESTADO === 'ok') return '';
-  const quando = REGRAS_SALVAS_EM ? new Date(REGRAS_SALVAS_EM).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '';
-  return `<b>⚠ Não carregou as regras do Bônus.</b> ${REGRAS_ESTADO === 'aparelho' ? `Mostrando as regras salvas neste aparelho em ${quando}.` : 'Sem as regras, o Bônus não é calculado.'}
-    ${proximaRegrasEm != null ? `Tentando de novo em ${quandoTxt(proximaRegrasEm)}.` : 'Atualize a página daqui a pouco.'}
-    <button class="btn-sm" onclick="tentarRegrasDeNovo()">Tentar agora</button>`;
+  if (REGRAS_MOTIVO === 'sem_regras') return '<b>⚠ Esta academia ainda não tem regras do Bônus.</b> O administrador geral cadastra em Configurações → Regras do Bônus.';
+  const faltaRegua = REGRAS_ESTADO !== 'erro' && reguaFaltando(activeMonth);
+  if (REGRAS_ESTADO === 'ok' && !faltaRegua && !REGUAS_SALVAS_EM) return '';
+  const partes = [];
+  if (REGRAS_ESTADO === 'erro') partes.push(`<b>⚠ Não carregou as regras do Bônus.</b> Sem as regras, o Bônus não é calculado.`);
+  else if (REGRAS_ESTADO === 'aparelho') partes.push(`<b>⚠ Não carregou as regras do Bônus.</b> Mostrando as regras salvas neste aparelho em ${dataHoraSP(REGRAS_SALVAS_EM)}.`);
+  if (faltaRegua) partes.push('<b>⚠ A régua da meta pela saída não carregou.</b> Sem ela, o Bônus deste mês não é calculado.');
+  else if (REGUAS_SALVAS_EM) partes.push(`<b>⚠ A régua da meta pela saída não carregou.</b> Usando a régua salva neste aparelho em ${dataHoraSP(REGUAS_SALVAS_EM)}.`);
+  partes.push(proximaRegrasEm != null ? `Tentando de novo em ${quandoTxt(proximaRegrasEm)}.` : 'Atualize a página daqui a pouco.');
+  return `${partes.join(' ')} <button class="btn-sm" onclick="tentarRegrasDeNovo()">Tentar agora</button>`;
 }
 function mostrarAvisoRegras() {
   let el = document.getElementById('aviso-regras');
   if (!el) { el = document.createElement('div'); el.id = 'aviso-regras'; document.getElementById('app')?.prepend(el); }
   if (!el) return;
   el.innerHTML = avisoRegrasHtml();
-  el.style.cssText = REGRAS_ESTADO === 'ok' ? 'display:none' : 'margin:10px 16px;padding:10px 14px;border-radius:10px;background:#fff4e5;color:#7a4b00;font-size:13px;line-height:1.5';
+  el.style.cssText = el.innerHTML ? 'margin:10px 16px;padding:10px 14px;border-radius:10px;background:#fff4e5;color:#7a4b00;font-size:13px;line-height:1.5' : 'display:none';
 }
 
 const REGUAS = {};    // rótulo do mês → régua da Acqua (bonus_regua)
@@ -1567,16 +1607,34 @@ function rotuloGrupo(g) {
   return g === GRUPO_ACQUA ? ROTULO_ACQUA : (UNIT_LABELS[g] || g);
 }
 function gruposDe(units, label) { return [...new Set(units.map(u => grupoMeta(u, label)))]; }
+// rótulo ("Dezembro/2026") do 1º mês de uma versão de regras ('2026-12-01')
+const rotuloDoMes = (iso) => { const [a, m] = String(iso).split('-').map(Number); return `${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][m - 1]}/${a}`; };
+// Régua (meta pela saída) e Central de cada mês. Revisão 01/12/2026: mês com regras e equipe pela saída sem régua não é calculado com
+// números de outra academia — usa a régua guardada neste aparelho (com aviso) ou mostra o aviso e tenta de novo. Devolve true se não falta régua.
 async function carregarReguas() {
   const meses = [...new Set([...ALL_MONTHS, MONTH])].filter(m => cfgDoMes(m) ? (cfgDoMes(m).equipes || []).some(usaRegua) : policyV3(m));
-  if (!meses.length && session.role === 'coordinator' && contaUsaRegua()) meses.push('Dezembro/2026');   // Configurações mostram a régua que vem
+  if (!meses.length && session.role === 'coordinator' && contaUsaRegua()) {   // Configurações mostram a régua que vem
+    const v = [...BONUS_CONFIG].sort((a, b) => String(b.vale_de).localeCompare(String(a.vale_de))).find(x => (x.equipes || []).some(usaRegua));
+    meses.push(v ? rotuloDoMes(v.vale_de) : 'Dezembro/2026');
+  }
   await Promise.all(meses.map(async m => {
     try {
-      const [r, c] = await Promise.all([db.rpc('bonus_regua', { p_mes: mesISO(m) }), db.rpc('bonus_central', { p_mes: mesISO(m) })]);
-      if (r.data) REGUAS[m] = r.data;
-      if (c.data) CENTRAL[m] = c.data;
+      const [r, c] = await Promise.all([comPrazo(db.rpc('bonus_regua', { p_mes: mesISO(m) }), ESPERA_REGRAS_MS), comPrazo(db.rpc('bonus_central', { p_mes: mesISO(m) }), ESPERA_REGRAS_MS)]);
+      if (r?.data) REGUAS[m] = r.data;
+      if (c?.data) CENTRAL[m] = c.data;
     } catch (e) { console.warn('Régua/Central não carregou', m, e); }
   }));
+  const faltam = meses.filter(reguaFaltando);
+  if (!faltam.length) {
+    REGUAS_SALVAS_EM = null;
+    if (meses.some(precisaRegua)) guardar(chaveReguas(), { em: new Date().toISOString(), reguas: REGUAS });
+    mostrarAvisoRegras();
+    return true;
+  }
+  const salvo = lerGuardado(chaveReguas());
+  for (const m of faltam) if (salvo?.reguas?.[m]) { REGUAS[m] = salvo.reguas[m]; REGUAS_SALVAS_EM = salvo.em || null; }
+  agendarNovaTentativaRegras();
+  return false;
 }
 
 // Uma venda vale como unidade da meta semanal quando é do dono do cadastro (cadastro,
@@ -1938,7 +1996,7 @@ function renderSection(id) {
     return;
   }
 
-  if (REGRAS_ESTADO === 'erro') {
+  if ((REGRAS_ESTADO === 'erro' || reguaFaltando(activeMonth)) && id !== 'admin') {
     document.getElementById('panel-'+id).innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${avisoRegrasHtml()}</p></div>`;
     return;
   }
@@ -3335,10 +3393,17 @@ async function montarRegrasBonus() {
   const alvo = document.getElementById('bonus-regras-editor');
   if (!alvo) return;
   try {
-    const [{ montarEditorBonus }, { data: unidades }, { data: versoes }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201212434'),
+    // revisão 01/12/2026: com as regras sem carregar, o editor abriria o padrão e "Salvar" apagaria as regras do mês
+    let lidas;
+    try { lidas = await comPrazo(db.rpc('bonus_config_ler', { p_planos: true }), ESPERA_REGRAS_MS); } catch (e) { lidas = { error: e }; }
+    if (lidas?.error || !Array.isArray(lidas?.data)) {
+      alvo.innerHTML = '<p style="font-size:13px;color:var(--mid)">As regras do Bônus não carregaram agora. O editor só abre com as regras salvas — tente de novo em instantes.</p>';
+      return;
+    }
+    const versoes = lidas.data;
+    const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
+      import('../shared/bonus-config-editor.js?v=20261201213804'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
-      db.rpc('bonus_config_ler', { p_planos: true }),
     ]);
     if (!document.body.contains(alvo)) return;
     montarEditorBonus(alvo, {
@@ -3349,7 +3414,7 @@ async function montarRegrasBonus() {
         return data;
       },
       aoSalvar: async (versoes) => {
-        BONUS_CONFIG.length = 0; BONUS_CONFIG.push(...versoes);
+        regrasSalvas(versoes);   // guarda neste aparelho, tira o aviso e para as novas tentativas
         await carregarReguas();
         showSyncToast('✓ Regras do Bônus salvas');
       },
@@ -3366,11 +3431,11 @@ async function montarRegrasBonus() {
 // régua no formato da Acqua (_regua_acqua traz saidas_laranjeiras) ou sem regras salvas (histórico da Positiva); as outras
 // academias com meta pela saída veem a régua delas (_regua_da_conta), só leitura — tudo vem da EVO
 function adminMetaHtml() {
-  const acqua = !BONUS_CONFIG.length || Object.values(REGUAS).some(r => r && 'saidas_laranjeiras' in r);
+  const acqua = Object.values(REGUAS).some(r => r && 'saidas_laranjeiras' in r);
   return acqua ? adminMetaAcquaHtml() : adminMetaSaidasHtml();
 }
 function adminMetaSaidasHtml() {
-  const label = REGUAS[activeMonth] ? activeMonth : Object.keys(REGUAS).filter(k => REGUAS[k]).pop();
+  const label = REGUAS[activeMonth] ? activeMonth : Object.keys(REGUAS).filter(k => REGUAS[k]).sort((a, b) => String(mesISO(a)).localeCompare(String(mesISO(b)))).pop();
   const r = label ? REGUAS[label] : null;
   const br = v => String(v ?? '—').replace('.', ',');
   const eq = r && (cfgDoMes(label)?.equipes || []).find(x => x.id === r.equipe);
@@ -3379,9 +3444,9 @@ function adminMetaSaidasHtml() {
   return `
     <div class="admin-section">
       <h3>Meta pela saída</h3>
-      ${r ? `<p style="font-size:13px;color:var(--mid);margin-bottom:8px"><b>${label}:</b> ${br(r.saidas_base)} saídas por mês (média dos 3 meses antes do mês passado, lidas da EVO)
-        ÷ ${r.consultoras} consultoras ÷ 4 semanas → Básico: <b>${r.basico}</b> por semana${faixas.length ? ` · ${faixas.map(([k, v]) => `${nomeFaixa(k)}: <b>${v}</b>`).join(' · ')}` : ''}.
-        Saídas do próprio mês: <b>${r.saidas_mes != null ? r.saidas_mes : 'ainda não lidas'}</b>.</p>
+      ${r ? `<p style="font-size:13px;color:var(--mid);margin-bottom:8px"><b>${escHtml(label)}:</b> ${br(r.saidas_base)} saídas por mês (média dos 3 meses antes do mês passado, lidas da EVO)
+        ÷ ${escHtml(r.consultoras)} consultoras ÷ ${escHtml(eq?.meta?.semanas || 4)} semanas → Básico: <b>${escHtml(r.basico)}</b> por semana${faixas.length ? ` · ${faixas.map(([k, v]) => `${escHtml(nomeFaixa(k))}: <b>${escHtml(v)}</b>`).join(' · ')}` : ''}.
+        Saídas do próprio mês: <b>${r.saidas_mes != null ? escHtml(r.saidas_mes) : 'ainda não lidas'}</b>.</p>
         <p class="dica" style="font-size:12px;color:var(--mid)">Tudo automático: as saídas vêm da EVO de cada unidade da equipe. Os planos que não contam como aluno ficam em Central → Configurações → EVO.</p>`
         : '<p style="font-size:13px;color:var(--mid)">A régua deste mês ainda não carregou.</p>'}
     </div>`;

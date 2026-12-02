@@ -163,6 +163,13 @@ export function planoEspecial(nome, lista) {
 export const META_SAIDAS_PADRAO = { modo: 'saidas', abaixo: 'Abaixo da entrada', semanas: 4, base_padrao: 0, consultoras_padrao: 1,
   faixas: [{ nome: 'Entrada', chave: 'entrada', delta: -1, pct: 30 }, { nome: 'Básico', chave: 'basico', delta: 0, pct: 60 }, { nome: 'Meta real', chave: 'meta_real', delta: 1, pct: 100 }] };
 
+export const META_FIXA_PADRAO = { modo: 'fixa', abaixo: 'Abaixo do básico', faixas: [{ nome: 'Básico', vendas: 2, pct: 50 }, { nome: 'Meta real', vendas: 3, pct: 70 }, { nome: 'Super meta', vendas: 4, pct: 100 }] };
+// A régua do banco (_regua_da_conta) é de UMA equipe pela saída por academia (revisão 01/12/2026): até ser por equipe, só uma pode usar
+export function checarEquipesSaidas(versao) {
+  const pelaSaida = (versao?.equipes || []).filter((e) => e?.meta?.modo === 'saidas');
+  return pelaSaida.length > 1 ? `Só uma equipe pode usar a meta pela saída por enquanto (${pelaSaida.map((e) => `"${e.nome}"`).join(', ')}). Deixe as outras com a meta fixa.` : '';
+}
+
 export function padraoNovo(unidades, nomeEquipe = 'Equipe') {
   return {
     especiais: [...PLANOS_ESPECIAIS_PADRAO],
