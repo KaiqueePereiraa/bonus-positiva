@@ -1,13 +1,14 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261201211517';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201211517';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201211517';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201211517';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201211517';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261201211517';
+import * as dados from '../dados.js?v=20261201211739';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201211739';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201211739';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201211739';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201211739';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261201211739';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261201211739';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
-const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
+const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
 
 // coordenador de unidade: só a equipe e as unidades dele (o resto vale para todas e fica com o administrador geral)
 const ABAS_COORD = ['usuarios', 'rodizio', 'kanban'];
@@ -19,7 +20,7 @@ export async function render(el, ctx, [aba = 'usuarios']) {
   el.innerHTML = `<div class="cartao"><div class="abas">${abas.map(([id, r]) => `<button data-aba="${id}" class="${id === aba ? 'ativo' : ''}">${r}</button>`).join('')}</div><div id="aba"></div></div>`;
   el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/configuracoes/${b.dataset.aba}`; }));
   const alvo = el.querySelector('#aba');
-  const fn = { conta, usuarios, rodizio, kanban, feriados, motivos, mensagens, whatsapp, evo, privacidade }[aba] || usuarios;
+  const fn = { conta, usuarios, rodizio, kanban, feriados, motivos, mensagens, whatsapp, professores, evo, privacidade }[aba] || usuarios;
   await fn(alvo, ctx);
 }
 
@@ -139,7 +140,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201211517');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201211739');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -643,5 +644,27 @@ async function privacidade(el) {
       toast(`Dados apagados (${r.itens} contato(s) nas listas${r.kanban ? `, ${r.kanban} no kanban` : ''}).`);
       el.querySelector('#lg-form').requestSubmit();
     } catch (err) { erro(err); }
+  });
+}
+
+// ── Professores (Kaique, 01/12/2026): como a academia acompanha os professores — pela grade de aulas (aluno matriculado em
+// turma) ou pela carteira (professor responsável do cadastro na EVO). Sem escolha = carteira (academia tradicional). ──
+async function professores(el) {
+  const cfg = await dados.config();
+  const atual = cfg.professores_modo === 'grade' ? 'grade' : 'carteira';
+  el.innerHTML = `<h2>Como acompanhar os professores</h2>
+    <p class="dica">Define como a aba Análises → Professores descobre os alunos de cada professor (quem saiu, quem está em risco e a média da unidade).</p>
+    ${MODOS_PROFESSORES.map((m) => `<label style="display:block;margin:14px 0;cursor:pointer">
+      <input type="radio" name="prof-modo" value="${m.id}" ${m.id === atual ? 'checked' : ''}> <b>${esc(m.nome)}</b>
+      <span class="dica" style="display:block;margin:4px 0 0 24px">${esc(m.descricao)}</span></label>`).join('')}
+    <button class="btn" id="prof-salvar">Salvar</button>`;
+  el.querySelector('#prof-salvar').addEventListener('click', async () => {
+    const v = el.querySelector('input[name="prof-modo"]:checked')?.value;
+    if (!v) return;
+    try {
+      await dados.salvarConfig('professores_modo', v);
+      toast(v === 'carteira' ? 'Salvo. A carteira de cada professor é lida da EVO toda madrugada (aparece em Professores a partir de amanhã, se ainda não foi lida).'
+        : 'Salvo. A aba Professores passa a usar a grade de aulas.');
+    } catch (e) { erro(e); }
   });
 }

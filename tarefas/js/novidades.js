@@ -36,4 +36,5 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'gestor', texto: 'Relatórios em PDF e planilhas saem com o nome da sua academia, e o Kanban mostra o nome das unidades como está cadastrado.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Bônus: se as regras do Bônus não carregarem, a página avisa e tenta de novo sozinha (em 20 s, 1 min e 3 min), usando as últimas regras salvas no aparelho. Antes ela calculava com as regras antigas sem avisar.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Configurações → EVO: novo campo "Planos que não contam como aluno nem como venda", já escrito com a lista padrão da plataforma — apague ou acrescente o que quiser. E nas regras do Bônus a meta aparece como "Pela saída (automática)" ou "Fixa (eu escolho quantas vendas por semana)".' },
+  { em: '2026-12-01', para: 'gestor', texto: 'Análises → Professores: academia tradicional acompanha pela carteira do professor (o professor responsável do cadastro na EVO, aba Conexões), não só pela grade de aulas. Escolha o jeito em Configurações → Professores.' },
 ];

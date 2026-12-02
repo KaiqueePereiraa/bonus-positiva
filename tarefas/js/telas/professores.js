@@ -3,14 +3,15 @@
 //    unidade e com o mesmo período do mês anterior; quantos entraram na lista de risco de abandono;
 //  • aula experimental: quantos interessados fizeram a experimental com ele e quantos viraram cliente em até 30 dias.
 // Turmas vêm da agenda da EVO (lida todo dia; histórico desde 01/08/2026); saídas, da leitura de saldo do mês.
-import * as dados from '../dados.js?v=20261201211517';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261201211517';
-import { avaliarUnidade, MIN_ALUNOS, FOLGA } from '../professores-regras.js?v=20261201211517';
+import * as dados from '../dados.js?v=20261201211739';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261201211739';
+import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo } from '../professores-regras.js?v=20261201211739';
 
 let escolhido = null;
-const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'] };
+const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
+  sem_professor: ['laranja', 'Definir na EVO'] };
 const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
-const nomeProf = (n) => String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, (m) => m.toLowerCase());
+const nomeProf = (n) => n === SEM_PROFESSOR ? 'Sem professor responsável' : String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, (m) => m.toLowerCase());
 
 export async function render(el, ctx) {
   const hoje = ctx.hoje();
@@ -23,19 +24,24 @@ export async function render(el, ctx) {
   const fechado = r.ate.slice(8, 10) === new Date(Date.UTC(a, m, 0)).toISOString().slice(8, 10);
   const rotuloAnt = fechado ? nomeMesCap(a2, m2) : `${nomeMesCap(a2, m2)} até o dia ${r.anterior.ate.slice(8, 10)}`;
   const antes = new Map((r.antes || []).map((u) => [u.unidade, u]));
-  const unidades = (r.atual || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade).map((u) => avaliarUnidade(u, antes.get(u.unidade)));
+  const visiveis = (r.atual || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade);
+  // 01/12/2026: grade de aulas (Acqua) ou carteira do professor (professor responsável do cadastro na EVO) — escolhido nas Configurações
+  const modo = visiveis[0]?.modo || 'carteira';
+  const unidades = visiveis.map((u) => ({ ...avaliarUnidade(u, antes.get(u.unidade)), modo: u.modo }));
   el.innerHTML = `
     <div class="cartao"><div class="linha-acoes"><label class="campo">Mês<select class="ctrl" id="mes">${meses.map((x) => `<option value="${x}" ${x === escolhido ? 'selected' : ''}>${nomeMesCap(+x.slice(0, 4), +x.slice(5, 7))}</option>`).join('')}</select></label></div>
-      <p class="dica" style="margin-top:8px">Alunos do professor = quem esteve nas aulas dele nos 30 dias antes do mês e no mês (aluno com dois professores conta para os dois).
+      <p class="dica" style="margin-top:8px">${esc(textoModo(modo))}
         Saíram = cancelaram ou o contrato venceu sem renovar no mês. A comparação é com a média da unidade (folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos) e com ${esc(rotuloAnt)}.
-        ${r.turmas_lidas_desde ? `Agenda das turmas lida desde ${dataCurta(r.turmas_lidas_desde)} (${r.turmas_dias} dias)` : 'A agenda das turmas está sendo lida agora'} — enquanto o histórico desde agosto não termina de carregar, os meses anteriores podem vir incompletos.</p></div>
-    ${unidades.length ? unidades.map((u) => cartaoUnidade(u, ctx, rotuloAnt)).join('') : `<div class="cartao">${vazio('Ainda não há turmas lidas da EVO para este mês. A leitura roda sozinha; volte em algumas horas.')}</div>`}`;
+        ${modo === 'grade' ? `${r.turmas_lidas_desde ? `Agenda das turmas lida desde ${dataCurta(r.turmas_lidas_desde)} (${r.turmas_dias} dias)` : 'A agenda das turmas está sendo lida agora'} — enquanto o histórico desde agosto não termina de carregar, os meses anteriores podem vir incompletos.`
+          : 'A EVO guarda só o professor responsável de hoje: nos meses antes da 1ª leitura da carteira vale a carteira atual. A aula experimental conta para o professor da aula na grade.'}
+        Para mudar entre grade e carteira: Configurações → Professores.</p></div>
+    ${unidades.length ? unidades.map((u) => cartaoUnidade(u, ctx, rotuloAnt)).join('') : `<div class="cartao">${vazio(modo === 'grade' ? 'Ainda não há turmas lidas da EVO para este mês. A leitura roda sozinha; volte em algumas horas.' : 'Ainda não há carteira lida da EVO. A leitura roda sozinha toda madrugada; volte amanhã.')}</div>`}`;
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
 }
 
 function cartaoUnidade(u, ctx, rotuloAnt) {
   const nome = ctx.nomeUnidade(u.unidade).replace('Positiva ', '').replace('Acqua ', '');
-  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${u.alunos} alunos nas turmas · ${u.sairam} saíram · média ${pc(u.media)}</span></h2>
+  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${u.alunos} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${u.sairam} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
     ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}</td>
       <td>${p.alunos || '—'}</td>
