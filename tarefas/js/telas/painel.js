@@ -1,18 +1,18 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261202170735';
-import * as dados from '../dados.js?v=20261202170735';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261202170735';
-import { somarDias, semanaDe } from '../regras.js?v=20261202170735';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261202174446';
+import * as dados from '../dados.js?v=20261202174446';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261202174446';
+import { somarDias, semanaDe } from '../regras.js?v=20261202174446';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261202170735';
-import { separarFeitos } from '../atencao-feitos.js?v=20261202170735';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261202170735';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261202170735';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261202170735';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261202174446';
+import { separarFeitos } from '../atencao-feitos.js?v=20261202174446';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261202174446';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261202174446';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261202174446';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
