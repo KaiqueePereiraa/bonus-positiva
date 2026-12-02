@@ -1,10 +1,10 @@
 // Formulário de motivos: "Por que não fechou?" (etapas "fez experimental" e "não fez experimental"), "Renovação: venceu
 // e não renovou" e "Cancelou". Usado pela tela do "Por que não fechou?" e pelas telas de grupo (_grupo.js).
-import * as dados from '../dados.js?v=20261202145753';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261202145753';
-import { esc, dataLonga, toast, erro, vazio, confirmar, ehCelular } from '../ui.js?v=20261202145753';
-import { atualizarCabecalho, organizarLista, pendentesPrimeiro, unidadeDoResponsavel } from './_comum.js?v=20261202145753';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261202145753';
+import * as dados from '../dados.js?v=20261202150419';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261202150419';
+import { esc, dataLonga, toast, erro, vazio, confirmar, ehCelular } from '../ui.js?v=20261202150419';
+import { atualizarCabecalho, organizarLista, pendentesPrimeiro, unidadeDoResponsavel } from './_comum.js?v=20261202150419';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261202150419';
 
 // Excluir interessado (só coordenador): para cadastro duplicado. Pede confirmação; o banco registra quem excluiu.
 async function confirmarExclusao(nome) {

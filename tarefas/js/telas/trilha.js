@@ -2,11 +2,12 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202145753';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202145753';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202145753';
-import { cartaoChaves } from './_evo-chave.js?v=20261202145753';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202145753';
+import * as dados from '../dados.js?v=20261202150419';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202150419';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202150419';
+import { cartaoChaves } from './_evo-chave.js?v=20261202150419';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202150419';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202150419';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -153,7 +154,16 @@ export async function render(el, ctx, params = []) {
       unidades: t.unidades || [], chaves: t.chaves || [], ativada: !!t.configurada,
       aoMudar: async () => { t = await dados.trilhaEstado(); passoEvo(box); },
     });
-    ligarRodape(box, () => concluir({ com_chave: (t.chaves || []).filter((c) => c.ok).length }));
+    // (revisão final) chave digitada e não salva segura o passo; sem chave conectada, segue sem ✓
+    ligarRodape(box, async () => {
+      const digitadas = [...box.querySelectorAll('#tr-chaves [data-u]')]
+        .filter((c) => [...c.querySelectorAll('[data-campo="dns"], [data-campo="token"]')].some((i) => i.value.trim())).length;
+      const conectadas = (t.chaves || []).filter((c) => c.ok).length;
+      const r = continuarPassoEvo(digitadas, conectadas);
+      if (r.bloquear) { toast(r.bloquear, 'erro'); box.querySelector('[data-salvar]').disabled = false; return; }
+      if (r.feito) return concluir({ com_chave: conectadas });
+      t = await dados.trilhaSalvar('evo', { com_chave: 0 }, false); proximo();
+    });
   }
 
   // ── 4. Listas automáticas ──

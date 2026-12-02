@@ -2,9 +2,9 @@
 // O gestor digita a chave aqui; ela vai direto para a função evo-chave (testa na EVO e guarda no cofre) e nunca volta para a
 // tela: depois de salva, o cartão mostra só a situação (estadoDaChave). Os campos são limpos em qualquer resultado — menos
 // quando a chave enxerga várias filiais (precisa_filial): aí ela ainda NÃO foi salva e o gestor escolhe a filial e salva de novo.
-import * as dados from '../dados.js?v=20261202145753';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261202145753';
-import { estadoDaChave } from '../evo-chave-regras.js?v=20261202145753';
+import * as dados from '../dados.js?v=20261202150419';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261202150419';
+import { estadoDaChave } from '../evo-chave-regras.js?v=20261202150419';
 
 const AVISO = 'Peça ao suporte da EVO a chave de integração (API) desta unidade. Ela é testada na hora e fica guardada no cofre da plataforma: depois de salva, ninguém consegue ler de volta, nem você.';
 
@@ -27,8 +27,8 @@ export function cartaoChaves(el, { unidades = [], chaves = [], ativada = true, a
       ${s.dica ? `<p class="dica" style="margin-top:4px"><b>${esc(s.dica)}</b></p>` : ''}
       ${botoes ? `<div class="linha-acoes" style="margin-top:8px;flex-wrap:wrap">${botoes}</div>` : ''}
       ${form ? `<div class="linha-acoes" style="flex-wrap:wrap;align-items:flex-end;margin-top:10px">
-          <label class="campo">Nome da academia na EVO (DNS)<input class="ctrl" type="text" data-campo="dns" autocomplete="off" spellcheck="false" maxlength="80"></label>
-          <label class="campo">Chave de integração da EVO (token)<input class="ctrl" type="password" data-campo="token" autocomplete="off" spellcheck="false" maxlength="200"></label>
+          <label class="campo">Nome da academia na EVO (DNS)<input class="ctrl" type="text" data-campo="dns" autocomplete="off" data-1p-ignore data-lpignore="true" spellcheck="false" maxlength="80"></label>
+          <label class="campo">Chave de integração da EVO (token)<input class="ctrl" type="password" data-campo="token" autocomplete="new-password" data-1p-ignore data-lpignore="true" spellcheck="false" maxlength="200"></label>
           <button class="btn verde" data-acao-chave="salvar">Salvar e testar</button>
           ${abertos.has(u.id) ? '<button class="btn sec" data-acao-chave="cancelar">Cancelar</button>' : ''}</div>
         <p class="dica" style="margin-top:6px">${esc(AVISO)}</p>
@@ -64,12 +64,14 @@ export function cartaoChaves(el, { unidades = [], chaves = [], ativada = true, a
     }
     if (r?.precisa_filial) {
       // a chave ainda NÃO foi salva: os campos ficam preenchidos para salvar de novo, agora com a filial
+      // (revisão final) sem filial marcada de antemão: o gestor escolhe (a 1ª da lista marcada sozinha levava duas unidades à mesma filial)
       const atual = chaveDe(unidade)?.filial;
       caixa.querySelector('[data-filial]').innerHTML = `<p style="margin-top:10px"><b>Esta chave enxerga mais de uma filial. Qual é esta unidade?</b></p>
-        <div class="linha-acoes" style="flex-wrap:wrap;align-items:flex-end"><select class="ctrl" data-campo="filial">${(r.filiais || []).map((f) =>
+        <div class="linha-acoes" style="flex-wrap:wrap;align-items:flex-end"><select class="ctrl" data-campo="filial"><option value="">Escolha a filial…</option>${(r.filiais || []).map((f) =>
           `<option value="${esc(String(f.id))}" ${f.id === atual ? 'selected' : ''}>${esc(f.nome || 'Filial')} (filial ${esc(String(f.id))})</option>`).join('')}</select>
           <button class="btn verde" data-acao-chave="salvar-filial">Salvar com esta filial</button></div>`;
       travar(caixa, false);
+      if (r.erro) aviso(caixa, r.erro);   // ex.: a filial escolhida já é de outra unidade
       return;
     }
     limpar();
@@ -96,7 +98,8 @@ export function cartaoChaves(el, { unidades = [], chaves = [], ativada = true, a
     if (acao === 'salvar') return salvar(caixa, unidade, null);
     if (acao === 'salvar-filial') {
       const v = caixa.querySelector('[data-campo="filial"]')?.value;
-      return salvar(caixa, unidade, v ? Number(v) : null);
+      if (!v) return aviso(caixa, 'Escolha a filial desta unidade.');
+      return salvar(caixa, unidade, Number(v));
     }
     if (acao === 'remover' && !(await confirmar('Remover a chave?', 'As rotinas desta unidade serão desligadas.', 'Remover'))) return;
     travar(caixa, true);

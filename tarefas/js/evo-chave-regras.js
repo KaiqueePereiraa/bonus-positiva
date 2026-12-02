@@ -33,3 +33,11 @@ export function juntarChaves(unidades, linhasEvoChaves, linhasEvoUnidades) {
     };
   });
 }
+
+// Trilha, passo 3 (revisão final, 02/12/2026): o que o "Salvar e continuar" faz. Chave digitada e não salva segura o passo (antes
+// ela se perdia calada e o passo ganhava ✓); sem nenhuma chave conectada o passo segue sem ✓, igual a "Pular por agora".
+// digitadas = cartões com DNS ou token preenchido; conectadas = unidades com a chave testada
+export function continuarPassoEvo(digitadas, conectadas) {
+  if (digitadas > 0) return { bloquear: 'Você digitou uma chave e ainda não salvou. Clique em "Salvar e testar" no cartão da unidade antes de continuar.' };
+  return { feito: conectadas > 0 };
+}
