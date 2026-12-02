@@ -23,6 +23,12 @@ export function textoModo(modo) {
     : 'Alunos do professor = a carteira dele: os alunos que têm ele como professor responsável no cadastro da EVO (aba Conexões), no mês. Quem saiu no mês conta para o professor que estava na ficha.';
 }
 
+// Kaique (01/12/2026): "vamos começar só a partir de novembro" — a EVO só guarda o professor responsável de hoje, então a carteira vale
+// do mês antes da 1ª leitura em diante (carteira_desde, do banco); antes disso, e sem carteira lida, o mês fica sem dados
+export function semCarteiraNoMes(u, mes) {
+  return u?.modo === 'carteira' && (!u.carteira_desde || String(mes).slice(0, 10) < String(u.carteira_desde).slice(0, 10));
+}
+
 export function avaliarUnidade(u, antes) {
   const media = pct(u.sairam, u.alunos);
   const ant = new Map((antes?.professores || []).map((p) => [p.professor, p]));
