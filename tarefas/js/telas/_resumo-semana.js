@@ -3,16 +3,16 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261201215503';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261201215503';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261201215503';
-import { celebrar } from '../jogo-visual.js?v=20261201215503';
-import { agruparVitorias } from './_vitorias.js?v=20261201215503';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201215503';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261201215503';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261201215503';
-import { NOVIDADES } from '../novidades.js?v=20261201215503';
-import { somarDias, semanaDe } from '../regras.js?v=20261201215503';
+import * as dados from '../dados.js?v=20261201222159';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261201222159';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261201222159';
+import { celebrar } from '../jogo-visual.js?v=20261201222159';
+import { agruparVitorias } from './_vitorias.js?v=20261201222159';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201222159';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta, mesDosProfessores } from '../resumo-regras.js?v=20261201222159';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261201222159';
+import { NOVIDADES } from '../novidades.js?v=20261201222159';
+import { somarDias, semanaDe } from '../regras.js?v=20261201222159';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
@@ -116,7 +116,7 @@ async function cartoesGestor(ctx, p, ultimoVisto) {
   const [lista0, antes0, vits, kb, prof] = await Promise.all([
     dados.desempenho(p.de, p.ate).catch(() => []), dados.desempenho(p.deAnt, p.ateAnt).catch(() => []),
     dados.vitoriasEquipe(diasDesde(p.de, hoje)).catch(() => []), dados.kanbanWasfit().catch(() => null),
-    dados.professoresPainel(`${hoje.slice(0, 8)}01`).catch(() => null)]);
+    dados.professoresPainel(mesDosProfessores(p)).catch(() => null)]);
   const lista = un ? lista0.filter((c) => c.unidade === un) : lista0;
   const antes = un ? antes0.filter((c) => c.unidade === un) : antes0;
   const nomeUn = (u) => esc(ctx.nomeUnidade(u).replace('Positiva ', '').replace('Acqua ', ''));

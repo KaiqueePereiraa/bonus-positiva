@@ -1,18 +1,18 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261201215503';
-import * as dados from '../dados.js?v=20261201215503';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261201215503';
-import { somarDias, semanaDe } from '../regras.js?v=20261201215503';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261201222159';
+import * as dados from '../dados.js?v=20261201222159';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261201222159';
+import { somarDias, semanaDe } from '../regras.js?v=20261201222159';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261201215503';
-import { separarFeitos } from '../atencao-feitos.js?v=20261201215503';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261201215503';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261201215503';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201215503';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261201222159';
+import { separarFeitos } from '../atencao-feitos.js?v=20261201222159';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261201222159';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261201222159';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261201222159';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -213,5 +213,5 @@ function quadroSaldo(linhas, ctx) {
       <td>${l.atual ? `<span class="selo ${cor(l.saldo)}">${sinal(l.saldo)}</span>` : '—'}</td>
       ${meses.map((m) => { const a = l.antes.find((x) => x.mes === m); return `<td>${a ? `<span class="selo ${cor(a.saldo)}">${sinal(a.saldo)}</span><span class="sub">${a.entradas} entraram · ${a.saidas} saíram</span>` : '—'}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Conta pessoas, lidas da EVO todo dia cedo. Saiu = cancelou ou o contrato venceu sem renovar e ela não voltou em até 15 dias depois do fim do mês (troca de plano e transferência não contam). Entrou = matrícula ou rematrícula vendida no mês (renovação não conta). Ficam fora Gympass, TotalPass, convênios, diária, Kids, VIP e semelhantes. No mês atual, quem venceu e ainda vai renovar conta como saída até renovar.</p></details></div>`;
+    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Conta pessoas, lidas da EVO todo dia cedo, pelos contratos de cada ficha. Entrou = começou um contrato no mês: aluno novo ou ex-aluno que voltou (renovação e troca de plano não contam; quem já foi Gympass entra quando compra um plano da academia e está ativo). Saiu = cancelou ou o contrato venceu sem renovar e não voltou em até 15 dias. Ficam fora os planos da lista "Planos que não contam como aluno nem como venda" (Configurações → EVO) e os planos com categoria na EVO diferente de "Nenhuma" (VIP, colaborador e semelhantes). No mês atual, quem venceu e ainda vai renovar conta como saída até renovar; o mês que acabou de fechar pode mudar até o dia 16, quando a EVO é relida com os 15 dias completos.</p></details></div>`;
 }
