@@ -1,4 +1,6 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
+import { esc } from './ui.js?v=20261202092158';
+import { semFormula } from './planilha-segura.js?v=20261202092158';
 
 function baixar(blob, nome) {
   const a = document.createElement('a');
@@ -13,7 +15,7 @@ function baixar(blob, nome) {
 // CSV com ";" e BOM — abre direto no Excel em português.
 export function csv(nome, linhas) {
   const campo = (v) => {
-    const s = v == null ? '' : String(v);
+    const s = semFormula(v);   // célula que começa com = + - @ não vira fórmula
     return /[;"\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const texto = '﻿' + linhas.map((l) => l.map(campo).join(';')).join('\r\n');
@@ -45,7 +47,7 @@ export async function excel(nome, abas) {
 export function pdf(titulo, corpoHtml) {
   const w = window.open('', '_blank');
   if (!w) { alert('Permita pop-ups para gerar o PDF.'); return; }
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     @page{size:A4;margin:14mm}

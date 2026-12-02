@@ -1,11 +1,11 @@
 // Relatórios — escolhe período, controle e consultoras; mostra na tela e exporta PDF, Excel ou CSV.
-import * as dados from '../dados.js?v=20261201222159';
-import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261201222159';
-import { barras, imagem } from '../graficos.js?v=20261201222159';
-import { csv, excel, pdf } from '../exportar.js?v=20261201222159';
-import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro, academia } from '../ui.js?v=20261201222159';
-import { abasRelatorios } from './_comum.js?v=20261201222159';
-import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261201222159';
+import * as dados from '../dados.js?v=20261202092158';
+import { resumo, porConsultora, contarMotivos, gerarInsights, comMotivoEfetivo } from '../analises.js?v=20261202092158';
+import { barras, imagem } from '../graficos.js?v=20261202092158';
+import { csv, excel, pdf } from '../exportar.js?v=20261202092158';
+import { esc, dataLonga, dataHora, STATUS, NOMES_CONTROLE, toast, erro, academia } from '../ui.js?v=20261202092158';
+import { abasRelatorios } from './_comum.js?v=20261202092158';
+import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, periodoTexto, ligarPeriodos } from './_analise.js?v=20261202092158';
 
 let filtros;
 const LOGO = new URL('../../../assets/logo-escuro.png', import.meta.url).href;
@@ -63,7 +63,7 @@ async function montar(el, ctx) {
       <table><thead><tr><th>Motivo</th><th>Qtd.</th><th>%</th></tr></thead><tbody>${motivos.map((m) => `<tr><td>${esc(m.nome)}</td><td>${m.n}</td><td>${m.pct}%</td></tr>`).join('')}</tbody></table>` : ''}
     ${insights.length ? `<h2>Principais insights</h2>${insights.map((i) => `<div class="insight">${esc(i.texto)}${i.acao ? `<br><b>O que fazer:</b> ${esc(i.acao)}` : ''}<small>Base: ${esc(i.base)}</small></div>`).join('')}` : ''}`;
 
-  el.innerHTML = `<div class="cartao relatorio"><h2>${esc(titulo)} · ${periodoTexto(filtros, ctx)}</h2>${corpo.replace('<div data-grafico="motivos"></div>',
+  el.innerHTML = `<div class="cartao relatorio"><h2>${esc(titulo)} · ${esc(periodoTexto(filtros, ctx))}</h2>${corpo.replace('<div data-grafico="motivos"></div>',
     `<div class="grafico" style="height:${Math.max(200, motivos.length * 32)}px;margin-bottom:12px"><canvas id="g-rel-motivos"></canvas></div>`)}</div>`;
   el.querySelectorAll('.relatorio table').forEach((t) => { t.classList.add('tabela'); t.outerHTML = `<div class="tabela-wrap">${t.outerHTML}</div>`; });
   if (motivos.length) barras(el.querySelector('#g-rel-motivos'), motivos.map((m) => m.nome), motivos.map((m) => m.n), { horizontal: true });
@@ -74,7 +74,7 @@ async function exportar(tipo, a, ctx) {
   const base = `${a.titulo.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}_${filtros.desde}_a_${filtros.ate}`;
   if (tipo === 'pdf') {
     const img = imagem(a.el.querySelector('#g-rel-motivos'));
-    pdf(a.titulo, `<header><img src="${LOGO}" alt=""><div><h1>${esc(a.titulo)}</h1><p>Central de Tarefas${academia() ? ` ${esc(academia())}` : ''} · ${periodoTexto(filtros, ctx)}${filtros.consultora ? ` · ${esc(ctx.nomeDe(filtros.consultora))}` : ''}</p></div></header>
+    pdf(a.titulo, `<header><img src="${LOGO}" alt=""><div><h1>${esc(a.titulo)}</h1><p>Central de Tarefas${academia() ? ` ${esc(academia())}` : ''} · ${esc(periodoTexto(filtros, ctx))}${filtros.consultora ? ` · ${esc(ctx.nomeDe(filtros.consultora))}` : ''}</p></div></header>
       ${a.corpo.replace('<div data-grafico="motivos"></div>', img ? `<img class="grafico" src="${img}" alt="Gráfico de motivos">` : '')}`);
     return;
   }

@@ -3,9 +3,10 @@
 //    unidade e com o mesmo período do mês anterior; quantos entraram na lista de risco de abandono;
 //  • aula experimental: quantos interessados fizeram a experimental com ele e quantos viraram cliente em até 30 dias.
 // Turmas vêm da agenda da EVO (lida todo dia; histórico desde 01/08/2026); saídas, da leitura de saldo do mês.
-import * as dados from '../dados.js?v=20261201222159';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261201222159';
-import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos } from '../professores-regras.js?v=20261201222159';
+import * as dados from '../dados.js?v=20261202092158';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261202092158';
+import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos } from '../professores-regras.js?v=20261202092158';
+import { semFormula } from '../planilha-segura.js?v=20261202092158';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -82,7 +83,7 @@ async function verAlunos(mes, unidade, professor, ctx) {
     </tbody></table></div>`;
   const v = await modal(titulo, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] });
   if (v !== 'csv') return;
-  const cel = (t) => `"${String(t ?? '').replace(/"/g, '""')}"`;
+  const cel = (t) => `"${semFormula(t).replace(/"/g, '""')}"`;
   const csv = [['Código EVO', 'Aluno', 'No mês', 'Em risco'].map(cel).join(';'), ...linhas.map((l) => l.map(cel).join(';'))];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv.join('\n')], { type: 'text/csv;charset=utf-8' }));

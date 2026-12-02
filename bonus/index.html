@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261201222159">
+<link rel="stylesheet" href="../shared/marca.css?v=20261202092158">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261201222159';
+import * as motor from '../shared/bonus-motor.js?v=20261202092158';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -628,7 +628,28 @@ window.dispatchEvent(new Event('bonus-motor'));
 // ══════════════════════════════════════════════
 const SB_URL = "https://rolmzfaaivyhycugljlm.supabase.co";
 const SB_KEY = "sb_publishable_GzqkJ2H0PY2EP66M-agnDg_6B-p-QWF";
-const db = supabase.createClient(SB_URL, SB_KEY);
+// Texto do banco/EVO nunca vira HTML (02/12/2026, auditoria geral): tudo o que a página LÊ do banco e das funções passa por aqui
+// antes de chegar às telas — "<" e ">" viram "‹" e "›", então nenhum nome, motivo ou observação consegue abrir uma etiqueta.
+// Login e tempo real ficam como estão. (As aspas são tratadas onde o dado entra em atributo ou em onclick: escHtml e jsArg.)
+function limparDados(v) {
+  if (typeof v === 'string') return v.replace(/</g, '‹').replace(/>/g, '›');
+  if (Array.isArray(v)) return v.map(limparDados);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [limparDados(k), limparDados(x)]));
+  return v;
+}
+async function fetchLimpo(entrada, opcoes) {
+  const resp = await fetch(entrada, opcoes);
+  const url = typeof entrada === 'string' ? entrada : String((entrada && entrada.url) || entrada || '');
+  if (!/\/(rest|functions)\/v1\//.test(url) || [204, 205, 304].includes(resp.status) || !/json/i.test(resp.headers.get('content-type') || '')) return resp;
+  const texto = await resp.text();
+  let corpo = texto;
+  if (/[<>]|\\u003[ce]/i.test(texto)) {
+    try { corpo = JSON.stringify(limparDados(JSON.parse(texto))); } catch (e) { corpo = texto.replace(/</g, '‹').replace(/>/g, '›'); }
+  }
+  const cab = new Headers(resp.headers); cab.delete('content-length'); cab.delete('content-encoding');
+  return new Response(corpo, { status: resp.status, statusText: resp.statusText, headers: cab });
+}
+const db = supabase.createClient(SB_URL, SB_KEY, { global: { fetch: fetchLimpo } });
 
 // Os ids de comissão dividida (cadastro/conversão) usam sufixo -cad/-conv/-full/-ren;
 // o id "limpo" (matrícula/aluno) é o mesmo sufixo removido — evita precisar de coluna extra no Supabase.
@@ -2128,7 +2149,7 @@ function renderOverview(allSales) {
         const us = sales.filter(s => s.unit === uk);
         const uc = calcCommission(us) - allDeductionsTotal(uk);
         const usRenF = uniqueTypeCount(us,'renewal','filtro');
-        return `<div class="kpi-card" style="cursor:pointer" onclick="switchUnitByKey('${uk}')">
+        return `<div class="kpi-card" style="cursor:pointer" onclick="switchUnitByKey(${jsArg(uk)})">
           <div class="kpi-label" style="color:var(--navy)">${UNIT_LABELS[uk]}</div>
           <div class="kpi-value" style="font-size:24px">R$ ${money(uc)}</div>
           <div class="kpi-sub">${uniqueSaleCount(us)} vendas · ${uniqueTypeCount(us,'new')} novos · ${uniqueTypeCount(us,'renewal','relatorio')} rematrículas${usRenF?` · ${usRenF} renovações`:''}</div>
@@ -2264,7 +2285,7 @@ function weekBonusCard(unit) {
   const peopleTxt = b.v2 && b.perPerson > 0 ? ` · ${b.people} pessoa${b.people!==1?'s':''} (R$ ${money(b.total)} no total)` : '';
   return `
     <div class="kpi-card ${b.total > 0 ? 'highlight' : ''}">
-      <div class="kpi-label">Bônus de Equipe — ${rotuloGrupo(unit)}</div>
+      <div class="kpi-label">Bônus de Equipe — ${escHtml(rotuloGrupo(unit))}</div>
       <div class="kpi-value">${valueHtml}</div>
       <div class="kpi-sub">${b.count} contrato${b.count!==1?'s':''} no mês${peopleTxt}
         ${b.nextGoal > 0 ? ` · faltam ${b.nextGoal} pra próxima faixa` : ' · faixa máxima'}${b.clubV3 ? `<br>R$ ${(b.steps || CLUB_V3_TEAM.steps.map((st, i) => [st, CLUB_V3_TEAM.amounts[i]])).map(([st, v]) => `${v} com ${st}`).join(' · ')}+ vendas (só matrícula nova e rematrícula; ${eq ? 'meia meta vale meio' : 'Black vale meio'})` : ''}</div>
@@ -2282,7 +2303,7 @@ function teamBonusCardV3(g = GRUPO_ACQUA) {
   const valor = b.trava === 'aberta' ? b.perPerson : b.previsto;
   return `
     <div class="kpi-card ${b.total > 0 ? 'highlight' : ''}">
-      <div class="kpi-label">Bônus de Equipe — ${rotuloGrupo(g)}</div>
+      <div class="kpi-label">Bônus de Equipe — ${escHtml(rotuloGrupo(g))}</div>
       <div class="kpi-value">R$ ${money(valor)} <span style="font-size:13px;font-weight:600">por consultora${b.trava === 'pendente' && valor ? ' (previsto)' : b.trava === 'fechada' && valor ? ' (travado)' : ''}</span></div>
       <div class="kpi-sub">${b.count} contrato${b.count!==1?'s':''} da equipe no mês · ${b.steps ? b.steps.map(([st, v]) => `R$ ${money(v)} com ${st}`).join(', ') : `R$ 200 com ${r.equipe_200}, R$ 300 com ${r.equipe_300}`}
         ${b.nextGoal > 0 ? ` · faltam ${b.nextGoal} pra próxima faixa` : ' · faixa máxima'}<br>Caixa d'água: ${caixa}</div>
@@ -2319,7 +2340,7 @@ function weekCardHtml(w, unit, name) {
       <div class="kpi-value">R$ ${money(w.earned)}</div>
       <div class="kpi-sub">${w.count} contrato${w.count!==1?'s':''}${breakdown} · ${w.label} (${pctLabel})
         ${w.toNext > 0 ? `<br>faltam ${w.toNext} pra próxima faixa` : ''}${centralLinha(w.central)}</div>
-      ${w.hasAny ? `<button class="btn-sm" style="margin-top:10px;background:#eef1f4;color:var(--navy)" onclick="openWeekDetailModal('${name}','${unit}',${w.wk})">Ver alunos</button>` : ''}
+      ${w.hasAny ? `<button class="btn-sm" style="margin-top:10px;background:#eef1f4;color:var(--navy)" onclick="openWeekDetailModal(${jsArg(name)},${jsArg(unit)},${w.wk})">Ver alunos</button>` : ''}
     </div>`;
 }
 
@@ -2391,9 +2412,9 @@ function openWeekDetailModal(name, unit, wk) {
     const p = weekPriced.find(x => x.line_id === s.line_id);
     const typeTxt = s.type === 'new' ? 'Novo' : s.kind === 'upgrade' ? 'Upgrade' : (s.source === 'filtro' ? 'Renovação' : 'Rematrícula');
     return `<tr>
-      <td>${s.student}${juntas ? `<div style="font-size:10px;color:var(--mid)">${UNIT_LABELS[s.unit] || s.unit}</div>` : ''}</td>
+      <td>${escHtml(s.student)}${juntas ? `<div style="font-size:10px;color:var(--mid)">${escHtml(UNIT_LABELS[s.unit] || s.unit)}</div>` : ''}</td>
       <td>${typeTxt}</td>
-      <td style="font-size:12px">${s.contract}</td>
+      <td style="font-size:12px">${escHtml(s.contract)}</td>
       <td>${roleLabel(s)}${!isMeta ? '<div style="font-size:10px;color:var(--mid)">não conta pra meta</div>' : pesoMeta(s) !== 1 ? `<div style="font-size:10px;color:var(--mid)">vale ${pesoMeta(s) === 0.5 ? 'meio contrato' : `${String(pesoMeta(s)).replace('.', ',')} contrato`} na meta</div>` : ''}</td>
       <td style="text-align:right">R$ ${money(p ? p.commission : s.commission)}</td>
     </tr>`;
@@ -2415,12 +2436,12 @@ function regrasSub(grupos) {
     const e = equipeCfg(g);
     if (!e) return '';
     const fx = BonusMotor.faixasSemana(e, reguaDe()).slice(0, -1).reverse();
-    const faixas = fx.map(([n, p, nome], i) => `${nome} ${n}${i === fx.length - 1 ? '+' : ''} contrato${n !== 1 ? 's' : ''} (${Math.round(p * 100)}%)`).join(' · ');
+    const faixas = fx.map(([n, p, nome], i) => `${escHtml(nome)} ${n}${i === fx.length - 1 ? '+' : ''} contrato${n !== 1 ? 's' : ''} (${Math.round(p * 100)}%)`).join(' · ');
     const saidas = e.meta?.modo === 'saidas' ? ` — saídas usadas na meta: ${money(reguaDe().saidas_base)} por mês, ${reguaDe().consultoras} consultoras` : '';
     const meias = (e.planos || []).filter(p => p.meta === 0.5);
     const meia = meias.length ? `; planos de meia meta (ex.: ${meias[0].texto}) valem meio contrato` : '';
     const ren = e.renovacao?.paga ? '; renovação, troca e upgrade pagam, mas não contam pra meta' : '';
-    const re = e.renda_extra?.faixas?.length ? `. ${e.renda_extra.nome || 'Renda extra'}: ${e.renda_extra.faixas.map((f, i, a) => `${f.pct}% (${a[i + 1] ? `${f.min} a ${a[i + 1].min - 1}` : `${f.min}+`})`).join(', ')} na semana, fora da meta` : '';
+    const re = e.renda_extra?.faixas?.length ? `. ${escHtml(e.renda_extra.nome || 'Renda extra')}: ${e.renda_extra.faixas.map((f, i, a) => `${f.pct}% (${a[i + 1] ? `${f.min} a ${a[i + 1].min - 1}` : `${f.min}+`})`).join(', ')} na semana, fora da meta` : '';
     return `<br>${rotuloGrupo(g)}: ${faixas} por semana${saidas}${meia}${ren}${re}.`;
   }).join('');
 }
@@ -2454,7 +2475,7 @@ function premioClubCard(weeks, g = 'club') {
   const regra = `R$ ${cfgP.faixas.slice().reverse().map(([n, v]) => `${v} com ${n}`).join(' · ')} semanas em ${topo}${cfgP.pisoTodas ? `, sem nenhuma semana abaixo do ${base}` : ''}`;
   const sub = p.perdeu ? `uma semana ficou abaixo do ${base} — sem prêmio este mês` : `${p.supers} de 4 semana${p.supers !== 1 ? 's' : ''} em ${topo}${p.aberto ? ' até agora' : ''}`;
   return `<div class="kpi-grid"><div class="kpi-card ${p.valor > 0 ? 'highlight' : ''}">
-    <div class="kpi-label">🎁 Prêmio do mês${cfgP.nome ? ` — ${cfgP.nome}` : ''}</div>
+    <div class="kpi-label">🎁 Prêmio do mês${cfgP.nome ? ` — ${escHtml(cfgP.nome)}` : ''}</div>
     <div class="kpi-value">R$ ${money(p.valor)}${p.valor > 0 && p.aberto ? ' <span style="font-size:13px;font-weight:600">garantido até agora</span>' : ''}</div>
     <div class="kpi-sub">${sub}<br>${regra}. Pago à parte, fora do Pix do bônus.</div>
   </div></div>`;
@@ -2500,7 +2521,7 @@ function renderWeekly(rawSales) {
     const sectionsHtml = myUnits.map(uk => {
       const myWeeks = personWeeklyRows(session.name, uk, rawSales, priced);
       return `
-        ${myUnits.length > 1 || unidadesDoGrupo(uk).length > 1 ? `<p class="page-title" style="font-size:17px;margin-top:20px">${rotuloGrupo(uk)}</p>` : ''}
+        ${myUnits.length > 1 || unidadesDoGrupo(uk).length > 1 ? `<p class="page-title" style="font-size:17px;margin-top:20px">${escHtml(rotuloGrupo(uk))}</p>` : ''}
         <div class="kpi-grid">${myWeeks.map(w => weekCardHtml(w, uk, session.name)).join('')}</div>
         ${temCentral(uk) ? centralResumoHtml(myWeeks) : ''}${temPremio(uk) ? premioClubCard(myWeeks, uk) : ''}`;
     }).join('');
@@ -2528,16 +2549,16 @@ function renderWeekly(rawSales) {
       const central = weeks.reduce((a,w) => a + (w.central ? w.central.valor : 0), 0);
       const previsto = weeks.reduce((a,w) => a + (w.central && w.central.pendente ? w.central.previsto : 0), 0);
       const weekCells = weeks.map(w => `
-        <td ${w.hasAny ? `style="cursor:pointer" onclick="openWeekDetailModal('${name}','${uk}',${w.wk})"` : ''}>
+        <td ${w.hasAny ? `style="cursor:pointer" onclick="openWeekDetailModal(${jsArg(name)},${jsArg(uk)},${w.wk})"` : ''}>
           <span class="tag" style="background:${w.pct>=1?'#e8f5e9':w.pct>0?'#fff3e0':'#ffebee'};color:${w.pct>=1?'#2e7d32':w.pct>0?'#e65100':'#c62828'}">
             ${w.count} · ${Math.round(w.pct*100)}%
-          </span>${weekStatusBadge(w.status)}${comCentral && w.central && w.central.semana ? `<div style="font-size:10px;color:${w.central.valor > 0 ? '#2e7d32' : 'var(--mid)'};margin-top:3px" title="${w.central.motivo || ''}">⭐ ${money(w.central.pontos)} pts${w.central.pct ? ` · ${w.central.nivel}` : ''}</div>` : ''}
+          </span>${weekStatusBadge(w.status)}${comCentral && w.central && w.central.semana ? `<div style="font-size:10px;color:${w.central.valor > 0 ? '#2e7d32' : 'var(--mid)'};margin-top:3px" title="${escHtml(w.central.motivo || '')}">⭐ ${money(w.central.pontos)} pts${w.central.pct ? ` · ${w.central.nivel}` : ''}</div>` : ''}
         </td>`).join('');
-      return `<tr><td>${shortName(name)}</td>${weekCells}<td><strong>R$ ${money(total)}</strong></td>${comCentral ? `<td>${central > 0 ? `<strong style="color:#2e7d32">+R$ ${money(central)}</strong>` : previsto > 0 ? `<span style="color:#e65100">+R$ ${money(previsto)} previsto</span>` : '—'}</td>` : ''}${comPremio ? (() => { const p = premioClub(weeks, uk); return `<td title="${p.supers} semana(s) em Super meta">${p.valor > 0 ? `<strong style="color:#2e7d32">R$ ${money(p.valor)}</strong>` : p.perdeu ? '<span style="color:#c62828">—</span>' : `<span style="color:var(--mid)">${p.supers}/4 Super</span>`}</td>`; })() : ''}</tr>`;
+      return `<tr><td>${escHtml(shortName(name))}</td>${weekCells}<td><strong>R$ ${money(total)}</strong></td>${comCentral ? `<td>${central > 0 ? `<strong style="color:#2e7d32">+R$ ${money(central)}</strong>` : previsto > 0 ? `<span style="color:#e65100">+R$ ${money(previsto)} previsto</span>` : '—'}</td>` : ''}${comPremio ? (() => { const p = premioClub(weeks, uk); return `<td title="${p.supers} semana(s) em Super meta">${p.valor > 0 ? `<strong style="color:#2e7d32">R$ ${money(p.valor)}</strong>` : p.perdeu ? '<span style="color:#c62828">—</span>' : `<span style="color:var(--mid)">${p.supers}/4 Super</span>`}</td>`; })() : ''}</tr>`;
     }).join('');
     return `
       <div class="table-card">
-        <h3>${rotuloGrupo(uk)}</h3>
+        <h3>${escHtml(rotuloGrupo(uk))}</h3>
         <p style="font-size:12px;color:var(--mid);margin-bottom:12px">Clique numa célula pra ver quem são os alunos daquela semana.${comCentral ? ` ⭐ = pontos da Central na semana (Bom a partir de ${money((CENTRAL[activeMonth] || {}).bom || 0)}, Ótimo a partir de ${money((CENTRAL[activeMonth] || {}).otimo || 0)}).` : ''}</p>
         <table class="data-table">
           <thead><tr><th>Consultor</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Total no mês</th>${comCentral ? '<th>Bônus da Central</th>' : ''}${comPremio ? '<th>Prêmio (vale)</th>' : ''}</tr></thead>
@@ -2571,7 +2592,7 @@ function renderSales(sales) {
   const unitFilterHtml = !isCoord ? `
     <select id="unit-filter" onchange="applyFilters()">
       <option value="">Todas as unidades</option>
-      ${UNIT_KEYS.map(u=>`<option value="${u}">${(UNIT_LABELS[u]||u).replace('Positiva ','').replace('Acqua ','')}</option>`).join('')}
+      ${UNIT_KEYS.map(u=>`<option value="${escHtml(u)}">${escHtml((UNIT_LABELS[u]||u).replace('Positiva ','').replace('Acqua ',''))}</option>`).join('')}
     </select>` : '';
 
   const reviewCount = allSales.filter(s => s.needs_review).length;
@@ -2597,7 +2618,7 @@ function renderSales(sales) {
           </select>
           ${isCoord ? `<select id="consultant-filter" onchange="applyFilters()">
             <option value="">Todos os consultores</option>
-            ${getConsultants(allSales).map(c=>`<option value="${c}">${shortName(c)}</option>`).join('')}
+            ${getConsultants(allSales).map(c=>`<option value="${escHtml(c)}">${escHtml(shortName(c))}</option>`).join('')}
           </select>` : ''}
           <input class="search-box" id="search-sales" placeholder="Buscar aluno, ID..." oninput="applyFilters()">
           ${isCoord && reviewCount > 0 ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#e65100;cursor:pointer">
@@ -2648,18 +2669,18 @@ function renderDeductionsPanel() {
         <tbody>
           ${monthDeductions.map(d => `
             <tr>
-              <td>${shortName(d.consultant)}</td>
-              <td>${d.unit_label}</td>
-              <td>${d.reason}</td>
-              <td>${d.createdAt}</td>
+              <td>${escHtml(shortName(d.consultant))}</td>
+              <td>${escHtml(d.unit_label)}</td>
+              <td>${escHtml(d.reason)}</td>
+              <td>${escHtml(d.createdAt)}</td>
               <td style="color:#c62828;font-weight:800">-R$ ${money(d.amount)}</td>
-              <td><button class="btn-del" onclick="removeDeduction('${d._localId}')">Remover</button></td>
+              <td><button class="btn-del" onclick="removeDeduction(${jsArg(d._localId)})">Remover</button></td>
             </tr>`).join('')}
         </tbody>
       </table>` : `<div class="empty-state" style="padding:16px 0"><p>Nenhum desconto lançado neste mês${unit?' nesta unidade':''}.</p></div>`}
       <div class="add-user-form">
-        <select id="ded-consultant">${names.map(c=>`<option value="${c}">${shortName(c)}</option>`).join('')}</select>
-        <select id="ded-unit">${UNIT_KEYS.map(u=>`<option value="${u}" ${u===unit?'selected':''}>${UNIT_LABELS[u]||u}</option>`).join('')}</select>
+        <select id="ded-consultant">${names.map(c=>`<option value="${escHtml(c)}">${escHtml(shortName(c))}</option>`).join('')}</select>
+        <select id="ded-unit">${UNIT_KEYS.map(u=>`<option value="${escHtml(u)}" ${u===unit?'selected':''}>${escHtml(UNIT_LABELS[u]||u)}</option>`).join('')}</select>
         <input id="ded-amount" placeholder="Valor (R$)" style="max-width:120px">
         <input id="ded-reason" placeholder="Motivo do desconto" style="flex:2;min-width:220px">
         <button class="btn-add" onclick="addDeduction()">− Descontar</button>
@@ -2749,18 +2770,18 @@ function renderSalesTable(sales) {
     else if (isRes) statusTag = ' <span class="tag tag-resolved" style="font-size:9px">Resolvida</span>';
 
     const isEditOfReport = isManual && RAW_SALES.some(r => r.line_id === s.line_id);
-    const editBtn = `<button class="btn-edit-pw" onclick="openEditSaleModal('${s.line_id}','${s.unit}')" style="font-size:11px;padding:3px 8px;margin-right:4px">Editar</button>`;
+    const editBtn = `<button class="btn-edit-pw" onclick="openEditSaleModal(${jsArg(s.line_id)},${jsArg(s.unit)})" style="font-size:11px;padding:3px 8px;margin-right:4px">Editar</button>`;
 
     let actionCell = '<td></td>';
     if (isCoord) {
       if (isEditOfReport) {
-        actionCell = `<td>${editBtn}<span class="tag" style="background:#ede7f6;color:#5e35b1;font-size:11px;margin-right:6px">Editada</span><button class="btn-del" onclick="deleteAddedSale('${s.line_id}')" style="font-size:11px;padding:3px 8px">Reverter</button></td>`;
+        actionCell = `<td>${editBtn}<span class="tag" style="background:#ede7f6;color:#5e35b1;font-size:11px;margin-right:6px">Editada</span><button class="btn-del" onclick="deleteAddedSale(${jsArg(s.line_id)})" style="font-size:11px;padding:3px 8px">Reverter</button></td>`;
       } else if (isManual) {
-        actionCell = `<td>${editBtn}<span class="tag" style="background:#e3f2fd;color:#1565c0;font-size:11px;margin-right:6px">Manual</span><button class="btn-del" onclick="deleteAddedSale('${s.line_id}')" style="font-size:11px;padding:3px 8px">Excluir</button></td>`;
+        actionCell = `<td>${editBtn}<span class="tag" style="background:#e3f2fd;color:#1565c0;font-size:11px;margin-right:6px">Manual</span><button class="btn-del" onclick="deleteAddedSale(${jsArg(s.line_id)})" style="font-size:11px;padding:3px 8px">Excluir</button></td>`;
       } else if (isAlreadyUnassigned) {
         // O coordenador removeu o dono manualmente antes (via "Remover Dono") — reatribuir
         // devolve ao consultor original do relatório.
-        actionCell = `<td>${editBtn}<button class="btn-sm btn-approve" onclick="reassignSale('${s.line_id}','${s.unit}')" style="font-size:11px">Reatribuir</button></td>`;
+        actionCell = `<td>${editBtn}<button class="btn-sm btn-approve" onclick="reassignSale(${jsArg(s.line_id)},${jsArg(s.unit)})" style="font-size:11px">Reatribuir</button></td>`;
       } else if (isUnassigned) {
         // Já veio sem consultor do próprio relatório (ex.: "Cadastrado por" em branco) —
         // não existe um "dono original" pra reatribuir, então só "Editar" (escolher alguém
@@ -2768,11 +2789,11 @@ function renderSalesTable(sales) {
         // clicar, o que parecia um botão quebrado.
         actionCell = `<td>${editBtn}</td>`;
       } else {
-        actionCell = `<td>${editBtn}<button class="btn-sm btn-reject" onclick="unassignSale('${s.line_id}','${s.unit}')" style="font-size:11px">Remover Dono</button></td>`;
+        actionCell = `<td>${editBtn}<button class="btn-sm btn-reject" onclick="unassignSale(${jsArg(s.line_id)},${jsArg(s.unit)})" style="font-size:11px">Remover Dono</button></td>`;
       }
     } else {
       if (!isMe && !isDisp && !isRes && !isUnassigned && contestacaoAberta(MONTH)) {
-        actionCell = `<td><button class="btn-dispute" onclick="openDisputeModal('${s.line_id}','${s.unit}')">Contestar</button></td>`;
+        actionCell = `<td><button class="btn-dispute" onclick="openDisputeModal(${jsArg(s.line_id)},${jsArg(s.unit)})">Contestar</button></td>`;
       } else if (isDisp && dispute.claimant === session.name) {
         actionCell = `<td><span style="font-size:12px;color:var(--warning);font-weight:700">Aguardando</span></td>`;
       } else if (isDisp && s.consultant === session.name && !dispute.defense) {
@@ -2788,7 +2809,7 @@ function renderSalesTable(sales) {
     const typeTagText  = s.type === 'new' ? 'Novo' : (isRecon ? 'Renovação' : 'Rematrícula');
     const consultantCell = isUnassigned
       ? '<span class="tag" style="background:#f5f5f5;color:#999;font-size:11px">Sem consultor</span>'
-      : `${shortName(s.consultant)} ${isMe?'<span class="tag" style="background:#e8f5e9;color:#2e7d32;font-size:10px">Você</span>':''}${statusTag}`;
+      : `${escHtml(shortName(s.consultant))} ${isMe?'<span class="tag" style="background:#e8f5e9;color:#2e7d32;font-size:10px">Você</span>':''}${statusTag}`;
     return {
       isMe, isUnassigned,
       front: `
@@ -2818,11 +2839,11 @@ function renderSalesTable(sales) {
 
     const firstCell = personCell(first);
     let html = `<tr class="${firstCell.isMe?'mine':''}${isSplit?' split-pair':''}"${firstCell.isUnassigned?' style="opacity:.6"':''}>
-      <td rowspan="${span}"><strong>#${first.id}</strong></td>
-      <td rowspan="${span}">${first.student}</td>
+      <td rowspan="${span}"><strong>#${escHtml(first.id)}</strong></td>
+      <td rowspan="${span}">${escHtml(first.student)}</td>
       ${firstCell.front}
-      <td rowspan="${span}">${first.date}</td>
-      <td rowspan="${span}" style="max-width:200px;font-size:12px;color:var(--mid)">${first.contract.slice(0,40)}${first.contract.length>40?'…':''}</td>
+      <td rowspan="${span}">${escHtml(first.date)}</td>
+      <td rowspan="${span}" style="max-width:200px;font-size:12px;color:var(--mid)">${escHtml(String(first.contract || '').slice(0,40))}${String(first.contract || '').length>40?'…':''}</td>
       ${firstCell.actionCell}
     </tr>`;
 
@@ -2878,7 +2899,7 @@ function renderRanking(sales) {
           <div class="ranking-row">
             <div class="rank-pos ${i<3?'top':''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
             <div style="flex:1">
-              <div class="rank-name" title="${r.name}">${shortName(r.name)}
+              <div class="rank-name" title="${escHtml(r.name)}">${escHtml(shortName(r.name))}
                 ${r.name===session.name?'<span class="tag" style="background:#e8f5e9;color:#2e7d32;font-size:10px">Você</span>':''}
               </div>
               <div class="rank-detail">${roleBreakdownText(r.breakdown)}</div>
@@ -2900,6 +2921,9 @@ function renderRanking(sales) {
 // ══════════════════════════════════════════════
 // Texto vindo da EVO/banco dentro do HTML (01/12/2026)
 function escHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+// Texto como argumento de função dentro de onclick="…" (02/12/2026): vira um texto do JavaScript entre aspas duplas e depois é
+// escapado para o atributo. O navegador desfaz o escape antes de rodar, então aspas do dado não fecham nem a aspa nem o atributo.
+function jsArg(v) { return escHtml(JSON.stringify(String(v ?? ''))); }
 
 // ── "Minha venda não apareceu" (Kaique, 01/12/2026): um bloco por aluno (código da EVO, nome completo, o que foi seu, o que
 // aconteceu); cada um é conferido na EVO pela função bonus-faltou, com as regras do Bônus, e a resposta aparece no bloco.
@@ -3003,8 +3027,8 @@ function painelFaltou() {
     ${f.obs ? `<div style="font-size:13px;margin:6px 0">"${escHtml(f.obs)}"</div>` : ''}
     <div style="font-size:13px;margin:6px 0">🤖 ${escHtml(f.explicacao)}</div>
     <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
-      <button class="btn-primary" onclick="incluirFaltou('${escHtml(f.id)}')">Incluir mesmo assim</button>
-      <button class="btn-cancel" onclick="recusarFaltou('${escHtml(f.id)}')">Não incluir</button></div></div>`;
+      <button class="btn-primary" onclick="incluirFaltou(${jsArg(f.id)})">Incluir mesmo assim</button>
+      <button class="btn-cancel" onclick="recusarFaltou(${jsArg(f.id)})">Não incluir</button></div></div>`;
   return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Vendas que faltaram (${pend.length} esperando)</h3>
     <p class="page-sub" style="margin-top:-6px">Avisos das consultoras ("minha venda não apareceu") conferidos na EVO com as regras do Bônus. Aqui ficam os que a regra deixou de fora: decida.</p>
     ${pend.map(card).join('')}
@@ -3073,8 +3097,8 @@ function painelZerados(sales) {
       <div style="font-size:13px;margin:6px 0">${escHtml(s.contract || '')} · ${escHtml(roleLabel(s) || '')} · ${escHtml(shortName(s.consultant || ''))}</div>
       <div style="font-size:12px;color:var(--mid)">Na EVO: preço ${brl(e.preco)} · desconto ${brl(e.desconto)} · cobrado na venda ${brl(e.cobrado)}${e.mensal != null ? ` · mensalidade seguinte ${brl(e.mensal)}` : ''}${s._zerado_obs ? ` · obs.: ${escHtml(s._zerado_obs)}` : ''}</div>
       <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
-        <button class="btn-primary" onclick="decidirZerado('${escHtml(s.line_id)}','${escHtml(s.unit)}','vale')">Vale</button>
-        <button class="btn-cancel" onclick="decidirZerado('${escHtml(s.line_id)}','${escHtml(s.unit)}','nao_vale')">Não vale</button>
+        <button class="btn-primary" onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'vale')">Vale</button>
+        <button class="btn-cancel" onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'nao_vale')">Não vale</button>
       </div></div>`;
   };
   return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Contratos com valor zerado (${zerados.length}${pend ? ` · ${pend} aguardando` : ''})</h3>
@@ -3125,24 +3149,24 @@ function renderDisputes(sales) {
       html += `<div class="dispute-card">
         <div class="dispute-meta">
           <span class="tag tag-disputed">Em Disputa</span>
-          <strong>#${d.displayId}</strong>
+          <strong>#${escHtml(d.displayId)}</strong>
           <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span>
-          <span style="color:var(--mid);font-size:13px">${d.unit_label}</span>
+          <span style="color:var(--mid);font-size:13px">${escHtml(d.unit_label)}</span>
         </div>
-        <p style="font-size:14px"><strong>Venda atual:</strong> ${shortName(d.originalConsultant)}</p>
-        <p style="font-size:14px"><strong>Contestado por:</strong> ${shortName(d.claimant)}</p>
+        <p style="font-size:14px"><strong>Venda atual:</strong> ${escHtml(shortName(d.originalConsultant))}</p>
+        <p style="font-size:14px"><strong>Contestado por:</strong> ${escHtml(shortName(d.claimant))}</p>
         <div style="background:#fff3e0;border-radius:8px;padding:10px 14px;margin:8px 0">
-          <p style="font-size:13px"><strong>Motivo da contestação:</strong> ${d.reason}</p>
+          <p style="font-size:13px"><strong>Motivo da contestação:</strong> ${escHtml(d.reason)}</p>
         </div>
         ${d.defense ? `
         <div style="background:#e8f5e9;border-radius:8px;padding:10px 14px;margin:8px 0">
-          <p style="font-size:13px"><strong>Defesa de ${shortName(d.originalConsultant)}:</strong> ${d.defense}</p>
+          <p style="font-size:13px"><strong>Defesa de ${escHtml(shortName(d.originalConsultant))}:</strong> ${escHtml(d.defense)}</p>
         </div>` : (session.name === d.originalConsultant && !isCoord ? `
         <div style="background:#fff8e1;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;color:#f57f17">
           ⚠️ Você ainda não se defendeu desta contestação.
         </div>` : `
         <div style="background:#f5f5f5;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;color:var(--mid)">
-          Aguardando defesa de ${shortName(d.originalConsultant)}...
+          Aguardando defesa de ${escHtml(shortName(d.originalConsultant))}...
         </div>`)}
         <p style="font-size:12px;color:var(--mid)">Enviado em ${d.createdAt}</p>
         <div class="dispute-actions">
@@ -3157,15 +3181,15 @@ function renderDisputes(sales) {
     html += `<h3 style="font-size:15px;font-weight:800;margin:20px 0 12px;color:var(--success)">Resolvidas (${resolved.length})</h3>`;
     resolved.forEach(d => {
       const transf = d.action === 'transfer';
-      const de = shortName(d.originalConsultant), para = shortName(d.claimant);
+      const de = escHtml(shortName(d.originalConsultant)), para = escHtml(shortName(d.claimant));   // só usados no HTML abaixo
       const chip = 'display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;';
       const cap  = 'font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mid);margin-bottom:4px';
       html += `<div class="dispute-card resolved">
         <div class="dispute-meta">
           <span class="tag" style="background:#e8f5e9;color:#2e7d32">Resolvida</span>
-          <strong>#${d.displayId}</strong>
+          <strong>#${escHtml(d.displayId)}</strong>
           <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span>
-          <span style="color:var(--mid);font-size:13px">${d.unit_label}</span>
+          <span style="color:var(--mid);font-size:13px">${escHtml(d.unit_label)}</span>
           ${isCoord ? `<button class="btn-sm btn-reject" style="margin-left:auto" onclick="reopenDispute(${disputes.indexOf(d)})" title="Desfaz a decisão e devolve a disputa para Em Aberto">↩ Reabrir</button>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 14px">
@@ -3179,9 +3203,9 @@ function renderDisputes(sales) {
             <span style="font-size:12px;color:var(--mid)">contestação de ${para} negada</span>`}
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 24px">
-          <div><div style="${cap}">Contestação de ${para}</div><div style="font-size:14px">${d.reason}</div></div>
-          <div><div style="${cap}">Decisão do coordenador</div><div style="font-size:14px">${d.resolution}</div>
-            <div style="font-size:11px;color:var(--mid);margin-top:2px">${d.resolvedBy} · ${d.resolvedAt}</div></div>
+          <div><div style="${cap}">Contestação de ${para}</div><div style="font-size:14px">${escHtml(d.reason)}</div></div>
+          <div><div style="${cap}">Decisão do coordenador</div><div style="font-size:14px">${escHtml(d.resolution)}</div>
+            <div style="font-size:11px;color:var(--mid);margin-top:2px">${escHtml(d.resolvedBy)} · ${escHtml(d.resolvedAt)}</div></div>
         </div>
       </div>`;
     });
@@ -3402,7 +3426,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261201222159'),
+      import('../shared/bonus-config-editor.js?v=20261202092158'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -3542,10 +3566,10 @@ function openAddSaleModal() {
   const consultants = getConsultants(allSales.filter(s => s.consultant));
   const sel = document.getElementById('add-consultant');
   sel.innerHTML = '<option value="">— Sem consultor —</option>' +
-    consultants.map(c => `<option value="${c}">${shortName(c)}</option>`).join('');
+    consultants.map(c => `<option value="${escHtml(c)}">${escHtml(shortName(c))}</option>`).join('');
 
   const unitSel = document.getElementById('add-unit');
-  unitSel.innerHTML = UNIT_KEYS.map(u => `<option value="${u}">${UNIT_LABELS[u]||u}</option>`).join('');
+  unitSel.innerHTML = UNIT_KEYS.map(u => `<option value="${escHtml(u)}">${escHtml(UNIT_LABELS[u]||u)}</option>`).join('');
   if (activeUnit) unitSel.value = activeUnit;
 
   document.getElementById('add-sale-title').textContent = 'Adicionar Venda Manualmente';
@@ -3570,11 +3594,11 @@ function openEditSaleModal(lineId, unit) {
   const consultants = getConsultants(allSales.filter(s => s.consultant));
   const sel = document.getElementById('add-consultant');
   sel.innerHTML = '<option value="">— Sem consultor —</option>' +
-    consultants.map(c => `<option value="${c}">${shortName(c)}</option>`).join('');
+    consultants.map(c => `<option value="${escHtml(c)}">${escHtml(shortName(c))}</option>`).join('');
   sel.value = sale.consultant || '';
 
   const unitSel = document.getElementById('add-unit');
-  unitSel.innerHTML = UNIT_KEYS.map(u => `<option value="${u}">${UNIT_LABELS[u]||u}</option>`).join('');
+  unitSel.innerHTML = UNIT_KEYS.map(u => `<option value="${escHtml(u)}">${escHtml(UNIT_LABELS[u]||u)}</option>`).join('');
   unitSel.value = sale.unit;
 
   document.getElementById('add-sale-title').textContent = 'Editar Venda';
@@ -3646,11 +3670,11 @@ function openDisputeModal(saleId, unit) {
   if (!sale) return;
   pendingDisputeSale = {saleId, unit};
   document.getElementById('dispute-sale-info').innerHTML = `
-    <strong>Aluno:</strong> ${sale.student} (#${sale.id})<br>
-    <strong>${sale.role==='conversao'?'Convertido por':sale.role==='consultor'?'Consultor':'Cadastrado por'}:</strong> ${sale.consultant}<br>
+    <strong>Aluno:</strong> ${escHtml(sale.student)} (#${escHtml(sale.id)})<br>
+    <strong>${sale.role==='conversao'?'Convertido por':sale.role==='consultor'?'Consultor':'Cadastrado por'}:</strong> ${escHtml(sale.consultant)}<br>
     <strong>Bônus contestado:</strong> R$ ${money(sale.commission)} (${roleLabel(sale)})<br>
-    <strong>Data:</strong> ${sale.date}<br>
-    <strong>Contrato:</strong> ${sale.contract}
+    <strong>Data:</strong> ${escHtml(sale.date)}<br>
+    <strong>Contrato:</strong> ${escHtml(sale.contract)}
   `;
   document.getElementById('dispute-reason').value = '';
   openModal('modal-dispute');
@@ -3695,10 +3719,10 @@ function openDefenseModal(idx) {
   const sales = getFilteredSales();
   const sale  = sales.find(s => s.line_id === d.saleId && s.unit === d.unit);
   document.getElementById('defense-sale-info').innerHTML = `
-    <strong>Aluno:</strong> ${sale ? sale.student : d.displayId} (#${d.displayId})<br>
+    <strong>Aluno:</strong> ${escHtml(sale ? sale.student : d.displayId)} (#${escHtml(d.displayId)})<br>
     <strong>Tipo:</strong> <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span><br>
-    <strong>Contestado por:</strong> ${shortName(d.claimant)}<br>
-    <strong>Data:</strong> ${sale ? sale.date : '—'}
+    <strong>Contestado por:</strong> ${escHtml(shortName(d.claimant))}<br>
+    <strong>Data:</strong> ${escHtml(sale ? sale.date : '—')}
   `;
   document.getElementById('defense-claim-reason').textContent = d.reason;
   document.getElementById('defense-reason').value = '';
@@ -3724,15 +3748,15 @@ function openResolveModal(idx) {
   pendingResolveIdx = idx;
   const d = disputes[idx];
   document.getElementById('resolve-info').innerHTML = `
-    <strong>Venda #${d.displayId}</strong> — ${d.unit_label}<br>
+    <strong>Venda #${escHtml(d.displayId)}</strong> — ${escHtml(d.unit_label)}<br>
     <strong>Tipo:</strong> <span class="tag tag-type" style="margin-top:4px">${disputeTypeLabel(d.saleId)}</span><br><br>
     <div style="background:#fff3e0;border-radius:8px;padding:10px 12px;margin-bottom:8px">
-      <strong>⚔️ Contestação de ${shortName(d.claimant)}:</strong><br>
-      <span style="font-size:13px">${d.reason}</span>
+      <strong>⚔️ Contestação de ${escHtml(shortName(d.claimant))}:</strong><br>
+      <span style="font-size:13px">${escHtml(d.reason)}</span>
     </div>
     <div style="background:${d.defense ? '#e8f5e9' : '#f5f5f5'};border-radius:8px;padding:10px 12px">
-      <strong>🛡️ Defesa de ${shortName(d.originalConsultant)}:</strong><br>
-      <span style="font-size:13px">${d.defense || '<em style="color:#999">Sem defesa registrada</em>'}</span>
+      <strong>🛡️ Defesa de ${escHtml(shortName(d.originalConsultant))}:</strong><br>
+      <span style="font-size:13px">${d.defense ? escHtml(d.defense) : '<em style="color:#999">Sem defesa registrada</em>'}</span>
     </div>
   `;
   document.getElementById('resolve-reason').value = '';
@@ -3815,7 +3839,9 @@ function exportSalesCSV() {
   if (!rows.length) { alert('Nenhuma venda para exportar.'); return; }
 
   const headers = Object.keys(rows[0]);
-  const escape  = v => `"${String(v).replace(/"/g, '""')}"`;
+  // célula que começa com = + - @ não vira fórmula ao abrir no Excel (02/12/2026); número e telefone ficam como estão
+  const semFormula = v => { const s = v == null ? '' : String(v); return /^[=+\-@\t\r\n]/.test(s) && !/^[+-]?\d[\d.,]*$/.test(s) ? `'${s}` : s; };
+  const escape  = v => `"${semFormula(v).replace(/"/g, '""')}"`;
   const csvContent = [
     headers.map(escape).join(';'),
     ...rows.map(r => headers.map(h => escape(r[h])).join(';'))

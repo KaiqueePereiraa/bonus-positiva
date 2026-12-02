@@ -3,9 +3,10 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261201222159';
-import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261201222159';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261201222159';
+import * as dados from '../dados.js?v=20261202092158';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261202092158';
+import { texto as regraTexto } from '../kanban-regras.js?v=20261202092158';
+import { semFormula } from '../planilha-segura.js?v=20261202092158';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -121,7 +122,7 @@ function listaEspera(e, campo, valor, rotulo) {
   modal(`Fila "${e?.tag || 'Em espera'}" — ${rotulo}`, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] })
     .then((v) => {
       if (v !== 'csv') return;
-      const cel = (t) => `"${String(t ?? '').replace(/"/g, '""')}"`;
+      const cel = (t) => `"${semFormula(t).replace(/"/g, '""')}"`;   // nome do contato vem do WhatsApp: não pode virar fórmula
       const linhas = [['Contato', 'Número', 'Unidade', 'Entrou na fila', 'Assumiu', 'Quem assumiu', 'Minutos'].map(cel).join(';'),
         ...lista.map((x) => [x.contato, x.numero, nomeUn(x.unidade), dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ',')].map(cel).join(';'))];
       const a = document.createElement('a');
