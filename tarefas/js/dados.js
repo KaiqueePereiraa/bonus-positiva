@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261202150419';
+import { sb } from '../../shared/sessao.js?v=20261202170735';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -330,7 +330,7 @@ export const removerFeriado = async (data) => ok(await sb.from('feriados').delet
 
 // ── Escala de fim de semana e feriados (migration 017) ──
 export const escalaPeriodo = (ini, fim) => rpc('escala_periodo', { p_ini: ini, p_fim: fim });
-export const escalaConfig = async () => ok(await sb.from('escala_config').select('*').eq('id', 1).maybeSingle());   // só admin
+export const escalaConfig = async () => ok(await sb.from('escala_config').select('*').maybeSingle());   // só admin; a regra de acesso devolve a linha da própria academia
 export const escalaCiclo = async () => ok(await sb.from('escala_ciclo').select('*'));                              // só admin
 export const salvarCicloEscala = (inicio, semanas, ciclo) => rpc('escala_salvar_ciclo', { p_inicio: inicio, p_semanas: semanas, p_ciclo: ciclo });
 // Escala: troca o nome de quem não tem cadastro, em toda a escala — por um cadastro (vincular) ou por outro nome.

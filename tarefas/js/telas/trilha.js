@@ -2,12 +2,12 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202150419';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202150419';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202150419';
-import { cartaoChaves } from './_evo-chave.js?v=20261202150419';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202150419';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202150419';
+import * as dados from '../dados.js?v=20261202170735';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202170735';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202170735';
+import { cartaoChaves } from './_evo-chave.js?v=20261202170735';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202170735';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202170735';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -190,7 +190,7 @@ export async function render(el, ctx, params = []) {
   async function passoBonus(box) {
     box.innerHTML = `<div class="cartao"><p style="margin-bottom:12px">Monte as regras do Bônus: valor de cada plano (como aparece na EVO), o que conta para a meta,
       a divisão entre quem cadastra e quem converte, as faixas da semana e os extras. Com as regras salvas, ligue o Bônus logo abaixo.
-      Dá para mudar quando quiser no Bônus → Configurações.</p><div id="tr-bonus">${carregando()}</div>
+      Dá para mudar quando quiser em Configurações → Bônus.</p><div id="tr-bonus">${carregando()}</div>
       <div id="tr-ligar" style="margin-top:14px"></div>
       <div class="linha-acoes" style="margin-top:14px"><button class="btn sec" data-pular="1">${feito('bonus') ? 'Continuar' : 'Pular por agora'}</button></div></div>`;
     const versoes = await dados.bonusConfigLer(true).catch(() => []);

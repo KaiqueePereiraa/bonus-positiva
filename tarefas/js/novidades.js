@@ -40,5 +40,6 @@ export const NOVIDADES = [
   { em: '2026-12-01', para: 'gestor', texto: 'Análises → Professores: botão "Ver alunos" em cada professor (e em "Sem professor responsável") mostra quem são os alunos do mês, quem saiu e quem está em risco, com planilha para baixar.' },
   { em: '2026-12-01', para: 'gestor', texto: 'Resumo do mês (dia 1º) mostra os professores do mês que fechou, a mensagem "Retorno do mês" só compara "com contato × sem contato" quando há os dois lados registrados, e o vigia das 7h passa a cuidar também das entradas e saídas do mês, da carteira dos professores e das turmas.' },
   { em: '2026-12-02', para: 'gestor', texto: 'Configurações → EVO: a chave da EVO de cada unidade agora é colocada por você, testada na hora e guardada no cofre. Unidade só liga as rotinas com a chave testada.' },
-  { em: '2026-12-02', para: 'gestor', texto: 'Bônus: quem liga agora é você, em Configurações → Bônus, depois de salvar as regras. A página do Bônus abre mesmo antes da primeira publicação, com o botão "Publicar agora".' },
+  { em: '2026-12-02', para: 'gestor', texto: 'Bônus: quem liga agora é você, em Configurações → Bônus, depois de salvar as regras (elas ficam ali, ligado ou não). A página do Bônus abre mesmo antes da primeira publicação, com o botão "Publicar agora", que lê uma unidade de cada vez e diz o que faltou em cada uma.' },
+  { em: '2026-12-02', para: 'gestor', texto: 'Escala de fim de semana: cada academia agora tem a sua (os nomes e o revezamento). A tela continua só para o gestor.' },
 ];

@@ -1,15 +1,15 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261202150419';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202150419';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202150419';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202150419';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202150419';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202150419';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202150419';
-import { cartaoChaves } from './_evo-chave.js?v=20261202150419';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261202150419';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202150419';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202150419';
+import * as dados from '../dados.js?v=20261202170735';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202170735';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202170735';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202170735';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202170735';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202170735';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202170735';
+import { cartaoChaves } from './_evo-chave.js?v=20261202170735';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261202170735';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202170735';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202170735';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -29,22 +29,24 @@ export async function render(el, ctx, [aba = 'usuarios']) {
 }
 
 // ── Bônus (plano B, 02/12/2026; só o administrador geral): quem liga o Bônus da academia é o gestor, depois de salvar as regras
-// (o banco confere: conta_ligar_bonus). Com o Bônus desligado, as regras são montadas aqui mesmo (bonus_config_ler/_salvar não
-// dependem de o Bônus estar ligado); ligado, elas ficam em Bônus → Configurações.
+// (o banco confere: conta_ligar_bonus). As regras são montadas aqui mesmo, ligado ou não (bonus_config_ler/_salvar não dependem
+// de o Bônus estar ligado); depois da 1ª publicação elas também aparecem no Bônus → Configurações (o mesmo editor).
 async function bonus(el, ctx) {
   const c = await dados.minhaConta();
   const ligado = !!c?.bonus_ativo;
   el.innerHTML = `<h2>Bônus</h2>
     <p class="dica">O Bônus calcula sozinho, com as vendas da EVO, quanto cada pessoa da equipe ganha na semana e no mês. Quem liga é você, depois de salvar as regras.</p>
     <div id="cfg-bonus-ligar" style="margin:14px 0"></div>
-    ${ligado ? '<p class="dica">As regras ficam em Bônus → Configurações.</p>' : '<div id="cfg-bonus-regras"></div>'}`;
+    ${ligado ? '<p class="dica">As mesmas regras também aparecem no Bônus → Configurações.</p>' : ''}
+    <div id="cfg-bonus-regras"></div>`;
   blocoLigarBonus(el.querySelector('#cfg-bonus-ligar'), { ligado, temRegras: !!c?.tem_regras_bonus, aoMudar: () => bonus(el, ctx) });
-  if (ligado) return;
+  // (revisão final, 02/12/2026) o editor fica aqui também com o Bônus ligado: antes da 1ª publicação o Bônus → Configurações
+  // não abre, e o gestor que ligou sem regra para o mês (ou com unidade fora das equipes) precisa de onde corrigir
   const versoes = await dados.bonusConfigLer(true).catch(() => []);
   montarEditorBonus(el.querySelector('#cfg-bonus-regras'), {
     versoes, unidades: ctx.unidades || [], hoje: ctx.hoje(), podeSalvar: true,
     salvar: (mes, regras) => dados.bonusConfigSalvar(mes, regras),
-    aoSalvar: async () => { toast('Regras do Bônus salvas. Agora você pode ligar o Bônus.'); await bonus(el, ctx); },
+    aoSalvar: async () => { toast(ligado ? 'Regras do Bônus salvas.' : 'Regras do Bônus salvas. Agora você pode ligar o Bônus.'); await bonus(el, ctx); },
   });
 }
 
@@ -164,7 +166,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202150419');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202170735');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);

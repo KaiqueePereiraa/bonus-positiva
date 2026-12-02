@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261202150419">
+<link rel="stylesheet" href="../shared/marca.css?v=20261202170735">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261202150419';
+import * as motor from '../shared/bonus-motor.js?v=20261202170735';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -971,24 +971,45 @@ function telaSemPublicacao() {
     + '<a href="../index.html" style="display:inline-block;margin-top:14px">Voltar</a>';
 }
 
+// (revisão final, 02/12/2026) uma chamada por unidade, como a publicação da madrugada: todas numa chamada só passavam do tempo
+// da função (150 s) e a tela dizia "não deu" mesmo tendo publicado. Antes de dizer que falhou, confere se já há mês publicado.
 async function publicarAgora(botao) {
   const aviso = document.getElementById('publicar-aviso');
   botao.disabled = true; botao.textContent = 'Lendo as vendas na EVO…';
   if (aviso) aviso.textContent = '';
-  let msg = 'Não deu para publicar agora. Tente de novo em instantes.';
-  try {
-    const { data, error } = await db.functions.invoke('evo-bonus', { body: { simular: false } });
-    if (error) {
-      const detalhe = await error.context?.json?.().catch(() => null);
-      if (detalhe?.erro) msg = detalhe.erro;
-    } else {
-      const res = (data && data.resultados) || [];
-      if (res.some(r => r.importado)) { location.reload(); return; }
-      // nada publicado (sem chave da EVO, sem regras para o mês…): mostra o motivo que a função deu, em vez de recarregar igual
-      const motivos = res.map(r => r.mensagem).filter(Boolean);
-      if (motivos.length) msg = motivos.join(' ');
-    }
-  } catch (_) { /* fica a frase padrão */ }
+  let unidades = [];
+  try { const { data } = await db.from('unidades').select('id, nome').order('ordem'); unidades = data || []; } catch (_) { /* segue com uma chamada só */ }
+  const alvos = unidades.length ? unidades : [null];
+  const naoTerminou = 'a leitura da EVO não terminou agora. A publicação da madrugada (3h30) tenta de novo.';
+  const motivos = [];   // { nome, texto }: o que cada unidade respondeu quando não publicou
+  let publicou = false;
+  for (let i = 0; i < alvos.length; i++) {
+    const u = alvos[i];
+    if (alvos.length > 1) botao.textContent = `Lendo as vendas na EVO (${i + 1} de ${alvos.length})…`;
+    const nome = u ? (u.nome || u.id) : '';
+    try {
+      const { data, error } = await db.functions.invoke('evo-bonus', { body: u ? { simular: false, unidade: u.id } : { simular: false } });
+      if (error) {
+        const detalhe = await error.context?.json?.().catch(() => null);
+        motivos.push({ nome, texto: detalhe?.erro || naoTerminou });
+      } else {
+        // nada publicado (sem chave da EVO, sem regras para o mês…): guarda o motivo que a função deu
+        for (const r of (data && data.resultados) || []) {
+          if (r.importado) publicou = true;
+          else if (r.mensagem) motivos.push({ nome, texto: r.mensagem });
+        }
+      }
+    } catch (_) { motivos.push({ nome, texto: naoTerminou }); }
+  }
+  if (!publicou) {
+    try { const { data } = await db.from('bonus_publicacoes').select('mes').limit(1); publicou = !!(data && data.length); } catch (_) { /* segue */ }
+  }
+  if (publicou) { location.reload(); return; }
+  // o mesmo motivo em todas as unidades aparece uma vez só; motivos diferentes vêm com o nome da unidade
+  const textos = [...new Set(motivos.map(m => m.texto))];
+  const msg = !motivos.length ? 'Não deu para publicar agora. Tente de novo em instantes.'
+    : textos.length === 1 ? textos[0]
+    : motivos.map(m => (m.nome ? m.nome + ': ' : '') + m.texto).join(' ');
   if (aviso) aviso.innerHTML = escHtml(msg);
   botao.disabled = false; botao.textContent = 'Publicar agora';
 }
@@ -3462,7 +3483,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261202150419'),
+      import('../shared/bonus-config-editor.js?v=20261202170735'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
