@@ -1,7 +1,7 @@
 // Histórico — tudo o que as pessoas fizeram na plataforma (Central e Bônus): quem, quando, o quê e em qual unidade.
 // O banco já devolve só as unidades que o coordenador pode ver; o administrador geral vê tudo.
-import * as dados from '../dados.js?v=20261202143629';
-import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261202143629';
+import * as dados from '../dados.js?v=20261202145753';
+import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261202145753';
 
 const TABELAS = {
   profiles: 'Cadastro', config_central: 'Configuração', controles: 'Configuração das listas', motivos: 'Motivo',
@@ -21,6 +21,7 @@ const ACOES = {
   trocada_pela_automatica: 'Lista trocada pela automática da EVO', definir_dia: 'Mudou um dia da escala', salvar_ciclo: 'Salvou o ciclo da escala',
   substituir_nome: 'Trocou um nome na escala', convidar: 'Convidou uma pessoa', tirado_recorrente: 'Saiu da renovação (contrato recorrente)', criar: 'Criou', editar: 'Alterou', apagar: 'Apagou',
   evo_chave_instalar: 'Salvou a chave da EVO', evo_chave_remover: 'Removeu a chave da EVO',
+  ligar_bonus: 'Ligou o Bônus', desligar_bonus: 'Desligou o Bônus',
 };
 // campos que mudam sozinhos ou não dizem nada para quem lê (automacao_desde: a data muda sozinha quando as rotinas são ligadas)
 const IGNORAR = new Set(['inserted_at', 'updated_at', 'criado_em', 'criada_em', 'atualizado_em', 'em', 'id', 'local_id', 'automacao_desde']);

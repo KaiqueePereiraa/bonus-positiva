@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261202143629">
+<link rel="stylesheet" href="../shared/marca.css?v=20261202145753">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261202143629';
+import * as motor from '../shared/bonus-motor.js?v=20261202145753';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -931,7 +931,8 @@ const unidadePermitida = (u) => !UNIDADES_PERMITIDAS || UNIDADES_PERMITIDAS.incl
 let PUBLICACOES = [];
 async function carregarPublicacao() {
   const { data: pubs, error } = await db.from('bonus_publicacoes').select('*').order('publicado_em', { ascending: false });
-  if (error || !pubs || !pubs.length) return false;
+  if (error || !pubs) return false;
+  if (!pubs.length) return 'vazio';   // (02/12/2026) academia que acabou de ligar o Bônus: telaSemPublicacao()
   const pedido = new URLSearchParams(location.search).get('mes');
   // (01/12/2026) do dia 1º ao 10 a consultora abre no mês que fechou, o da contestação: o mês novo é publicado vazio às
   // 03h30 do dia 1º e, aberto nele, ela não via a aba "Vendas" ("virou o mês e não aparece a lista para contestar")
@@ -955,6 +956,41 @@ async function carregarPublicacao() {
   OVERRIDES_KEY = 'positiva_overrides_' + MONTH.replace('/','_');
   activeMonth = ALL_MONTHS[ALL_MONTHS.length - 1] || MONTH;
   return true;
+}
+
+// (02/12/2026, plano B) Bônus recém-ligado pelo gestor: ainda não há nenhum mês publicado. A página explica em vez de dar erro;
+// quem coordena pode publicar na hora (a função evo-bonus lê as vendas da EVO agora). Só texto fixo aqui; o que vem da função é escapado.
+function telaSemPublicacao() {
+  const coord = !!session && session.role === 'coordinator';
+  document.getElementById('carregando-msg').innerHTML =
+    '<strong style="display:block;margin-bottom:6px">O Bônus ainda não tem nenhum mês publicado.</strong>'
+    + '<span style="display:block">A primeira publicação sai sozinha na próxima madrugada (3h30), com as vendas lidas da EVO.</span>'
+    + (coord ? '<button type="button" class="btn-primary" style="margin-top:14px" onclick="publicarAgora(this)">Publicar agora</button>'
+      + '<small style="display:block;margin-top:6px">Lê as vendas na EVO agora. Pode levar alguns minutos.</small>'
+      + '<span id="publicar-aviso" style="display:block;margin-top:8px;color:var(--texto-perigo,#b42318)"></span>' : '')
+    + '<a href="../index.html" style="display:inline-block;margin-top:14px">Voltar</a>';
+}
+
+async function publicarAgora(botao) {
+  const aviso = document.getElementById('publicar-aviso');
+  botao.disabled = true; botao.textContent = 'Lendo as vendas na EVO…';
+  if (aviso) aviso.textContent = '';
+  let msg = 'Não deu para publicar agora. Tente de novo em instantes.';
+  try {
+    const { data, error } = await db.functions.invoke('evo-bonus', { body: { simular: false } });
+    if (error) {
+      const detalhe = await error.context?.json?.().catch(() => null);
+      if (detalhe?.erro) msg = detalhe.erro;
+    } else {
+      const res = (data && data.resultados) || [];
+      if (res.some(r => r.importado)) { location.reload(); return; }
+      // nada publicado (sem chave da EVO, sem regras para o mês…): mostra o motivo que a função deu, em vez de recarregar igual
+      const motivos = res.map(r => r.mensagem).filter(Boolean);
+      if (motivos.length) msg = motivos.join(' ');
+    }
+  } catch (_) { /* fica a frase padrão */ }
+  if (aviso) aviso.innerHTML = escHtml(msg);
+  botao.disabled = false; botao.textContent = 'Publicar agora';
 }
 
 // ══════════════════════════════════════════════
@@ -3426,7 +3462,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261202143629'),
+      import('../shared/bonus-config-editor.js?v=20261202145753'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -4060,7 +4096,9 @@ function destroyCharts() {
   if (session.role === 'coordinator' && !p.super_admin) UNIDADES_PERMITIDAS = p.unidades_coord || [];
   CONTA_ATUAL = (p.master_admin && p.conta_ativa) || p.conta_id || p.conta_ativa || null;   // como _minha_conta()
   document.getElementById('btn-trocar').hidden = !(p.acesso_tarefas && p.papel_tarefas);
-  if (!(await carregarPublicacao())) {
+  const pub = await carregarPublicacao();
+  if (pub === 'vazio') { telaSemPublicacao(); return; }
+  if (!pub) {
     document.getElementById('carregando-msg').textContent = 'Não foi possível carregar o bônus. Atualize a página.';
     return;
   }

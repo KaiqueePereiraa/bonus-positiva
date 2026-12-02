@@ -2,10 +2,11 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202143629';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202143629';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202143629';
-import { cartaoChaves } from './_evo-chave.js?v=20261202143629';
+import * as dados from '../dados.js?v=20261202145753';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202145753';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202145753';
+import { cartaoChaves } from './_evo-chave.js?v=20261202145753';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202145753';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -178,15 +179,19 @@ export async function render(el, ctx, params = []) {
   // ── 5. Bônus ──
   async function passoBonus(box) {
     box.innerHTML = `<div class="cartao"><p style="margin-bottom:12px">Monte as regras do Bônus: valor de cada plano (como aparece na EVO), o que conta para a meta,
-      a divisão entre quem cadastra e quem converte, as faixas da semana e os extras. ${t.conta?.bonus_ativo ? '' : '<b>O Bônus é ligado pela WasFit</b> depois da ativação; as regras já ficam salvas.'}
+      a divisão entre quem cadastra e quem converte, as faixas da semana e os extras. Com as regras salvas, ligue o Bônus logo abaixo.
       Dá para mudar quando quiser no Bônus → Configurações.</p><div id="tr-bonus">${carregando()}</div>
+      <div id="tr-ligar" style="margin-top:14px"></div>
       <div class="linha-acoes" style="margin-top:14px"><button class="btn sec" data-pular="1">${feito('bonus') ? 'Continuar' : 'Pular por agora'}</button></div></div>`;
     const versoes = await dados.bonusConfigLer(true).catch(() => []);
     montarEditorBonus(box.querySelector('#tr-bonus'), {
       versoes, unidades: t.unidades || [], hoje: hojeSP(), podeSalvar: true,
       salvar: (mes, regras) => dados.bonusConfigSalvar(mes, regras),
-      aoSalvar: async (_v, mes) => { toast('Regras do Bônus salvas.'); try { await concluir({ salvo: mes }); } catch (err) { erro(err); } },
+      // (02/12/2026, plano B) fica no passo depois de salvar, para o gestor ligar o Bônus ali mesmo (antes ia direto ao próximo)
+      aoSalvar: async (_v, mes) => { toast('Regras do Bônus salvas.'); try { t = await dados.trilhaSalvar('bonus', { salvo: mes }, true); await desenhar(); } catch (err) { erro(err); } },
     });
+    blocoLigarBonus(box.querySelector('#tr-ligar'), { ligado: !!t.conta?.bonus_ativo, temRegras: !!t.tem_bonus_config,
+      aoMudar: async () => { t = await dados.trilhaEstado(); passoBonus(box); } });
     box.querySelector('[data-pular]').onclick = async () => { try { if (feito('bonus')) proximo(); else { t = await dados.trilhaSalvar('bonus', { pulado: true }, false); proximo(); } } catch (err) { erro(err); } };
   }
 
@@ -215,7 +220,7 @@ export async function render(el, ctx, params = []) {
       equipe: `${t.equipe?.pessoas || 0} pessoa(s): ${t.equipe?.consultoras || 0} consultora(s) e ${t.equipe?.coordenadores || 0} coordenador(es)`,
       evo: `${(t.chaves || []).filter((c) => c.ok).length} de ${(t.unidades || []).length} unidade(s) conectada(s)`,
       listas: `${Object.values(t.listas || {}).filter(Boolean).length} lista(s) automática(s) ligada(s)`,
-      bonus: t.tem_bonus_config ? 'regras salvas' : 'regras ainda não salvas',
+      bonus: t.conta?.bonus_ativo ? 'ligado' : t.tem_bonus_config ? 'regras salvas, Bônus desligado' : 'regras ainda não salvas',
       kanban: d.kanban?.colado ? 'endereços colados no kanban' : 'endereços ainda não colados',
     };
     box.innerHTML = `<div class="cartao">

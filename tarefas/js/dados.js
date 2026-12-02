@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261202143629';
+import { sb } from '../../shared/sessao.js?v=20261202145753';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -360,6 +360,8 @@ export const marcarAvisosVistos = async (userId) => {
 // ── Bônus configurável e trilha do 1º acesso (migrações 400 e 401, 27/11/2026) ──
 export const bonusConfigLer = (planos = true) => rpc('bonus_config_ler', { p_planos: planos });
 export const bonusConfigSalvar = (mes, regras) => rpc('bonus_config_salvar', { p_vale_de: mes, p_regras: regras });
+// (02/12/2026, plano B) o gestor liga/desliga o Bônus da própria academia; ligar exige regras salvas (o banco confere)
+export const contaLigarBonus = (ligar) => rpc('conta_ligar_bonus', { p_ligar: !!ligar });
 export const trilhaEstado = () => rpc('trilha_estado', {});
 export const trilhaSalvar = (passo, d = {}, feito = true) => rpc('trilha_salvar', { p_passo: passo, p_dados: d, p_feito: feito });
 export const trilhaAcademia = (nome, logoClaro, logoEscuro) => rpc('trilha_academia', { p_nome: nome, p_logo_claro: logoClaro || null, p_logo_escuro: logoEscuro || null });

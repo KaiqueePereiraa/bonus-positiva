@@ -1,16 +1,18 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261202143629';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202143629';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202143629';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202143629';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202143629';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202143629';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202143629';
-import { cartaoChaves } from './_evo-chave.js?v=20261202143629';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261202143629';
+import * as dados from '../dados.js?v=20261202145753';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202145753';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202145753';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202145753';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202145753';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202145753';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202145753';
+import { cartaoChaves } from './_evo-chave.js?v=20261202145753';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261202145753';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202145753';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202145753';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
-const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
+const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
 
 // coordenador de unidade: só a equipe e as unidades dele (o resto vale para todas e fica com o administrador geral)
 const ABAS_COORD = ['usuarios', 'rodizio', 'kanban'];
@@ -22,8 +24,28 @@ export async function render(el, ctx, [aba = 'usuarios']) {
   el.innerHTML = `<div class="cartao"><div class="abas">${abas.map(([id, r]) => `<button data-aba="${id}" class="${id === aba ? 'ativo' : ''}">${r}</button>`).join('')}</div><div id="aba"></div></div>`;
   el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/configuracoes/${b.dataset.aba}`; }));
   const alvo = el.querySelector('#aba');
-  const fn = { conta, usuarios, rodizio, kanban, feriados, motivos, mensagens, whatsapp, professores, evo, privacidade }[aba] || usuarios;
+  const fn = { conta, usuarios, rodizio, kanban, feriados, motivos, mensagens, whatsapp, professores, evo, privacidade, bonus }[aba] || usuarios;
   await fn(alvo, ctx);
+}
+
+// ── Bônus (plano B, 02/12/2026; só o administrador geral): quem liga o Bônus da academia é o gestor, depois de salvar as regras
+// (o banco confere: conta_ligar_bonus). Com o Bônus desligado, as regras são montadas aqui mesmo (bonus_config_ler/_salvar não
+// dependem de o Bônus estar ligado); ligado, elas ficam em Bônus → Configurações.
+async function bonus(el, ctx) {
+  const c = await dados.minhaConta();
+  const ligado = !!c?.bonus_ativo;
+  el.innerHTML = `<h2>Bônus</h2>
+    <p class="dica">O Bônus calcula sozinho, com as vendas da EVO, quanto cada pessoa da equipe ganha na semana e no mês. Quem liga é você, depois de salvar as regras.</p>
+    <div id="cfg-bonus-ligar" style="margin:14px 0"></div>
+    ${ligado ? '<p class="dica">As regras ficam em Bônus → Configurações.</p>' : '<div id="cfg-bonus-regras"></div>'}`;
+  blocoLigarBonus(el.querySelector('#cfg-bonus-ligar'), { ligado, temRegras: !!c?.tem_regras_bonus, aoMudar: () => bonus(el, ctx) });
+  if (ligado) return;
+  const versoes = await dados.bonusConfigLer(true).catch(() => []);
+  montarEditorBonus(el.querySelector('#cfg-bonus-regras'), {
+    versoes, unidades: ctx.unidades || [], hoje: ctx.hoje(), podeSalvar: true,
+    salvar: (mes, regras) => dados.bonusConfigSalvar(mes, regras),
+    aoSalvar: async () => { toast('Regras do Bônus salvas. Agora você pode ligar o Bônus.'); await bonus(el, ctx); },
+  });
 }
 
 // ── Conta e licença (só o administrador da WasFit): academia, plano e vencimento da licença (aparece no topo para o gestor) ──
@@ -142,7 +164,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202143629');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202145753');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
