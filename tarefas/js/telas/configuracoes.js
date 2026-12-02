@@ -1,9 +1,10 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261201195422';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201195422';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201195422';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201195422';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201195422';
+import * as dados from '../dados.js?v=20261201211517';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261201211517';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261201211517';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261201211517';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261201211517';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261201211517';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -138,7 +139,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201195422');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261201211517');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -453,6 +454,8 @@ async function evo(el, ctx) {
   const idDe = (u) => ligadas.find((l) => l.unidade === u)?.id_branch ?? '';
   const palavras = Array.isArray(cfg.risco_contratos_excluidos) ? cfg.risco_contratos_excluidos : [];
   const palavrasRenov = Array.isArray(cfg.renovacao_contratos_excluidos) ? cfg.renovacao_contratos_excluidos : [];
+  // planos especiais da academia (01/12/2026): sem a lista salva, mostra a padrão da plataforma (e avisa que ainda não está em uso)
+  const planosSalvos = Array.isArray(cfg.planos_especiais) ? cfg.planos_especiais : null;
   const nomeUni = (id) => ctx.nomeUnidade(id);
 
   el.innerHTML = `
@@ -497,6 +500,15 @@ async function evo(el, ctx) {
       Saem os que não têm fim ou renovam sozinhos mês a mês: <b>recorrência mensal</b> (prazo 0 — ex.: "Natação Anual Recorrente", "PM 12 meses - DCC", que são 12 cobranças que se renovam)
       e <b>renovação automática</b> (prazo 1 mês). Quem sai continua no risco de abandono e no relacionamento, e aparece no Histórico como "Saiu da renovação".
       As palavras acima tiram contratos pelo nome, além disso.</p>
+
+    <h2 style="font-size:14px;margin:26px 0 10px">5. Planos que não contam como aluno nem como venda</h2>
+    <label class="campo" style="max-width:640px">Palavras do nome do plano, separadas por vírgula
+      <textarea id="planos-especiais" rows="3">${esc((planosSalvos ?? PLANOS_ESPECIAIS_PADRAO).join(', '))}</textarea></label>
+    <div class="linha-acoes" style="margin-top:8px"><button class="btn sec peq" id="salvar-planos-especiais">Salvar lista</button></div>
+    <p class="dica" style="margin-top:6px">Plano com qualquer uma dessas palavras no nome (sem diferença de acento ou maiúscula) não conta nas entradas e saídas
+      de alunos — que a meta pela saída do Bônus usa —, nas vendas, no desempenho nem nos professores. Contrato com categoria na EVO diferente de "Nenhuma" fica de fora sempre.
+      A lista começa com a padrão da plataforma: apague ou acrescente o que quiser. ${planosSalvos ? '' : '<b>Ainda não está em uso:</b> enquanto você não salvar, vale a regra anterior.'}
+      Os contratos que ficam fora do Bônus têm uma lista própria, nas regras do Bônus.</p>
 
     <h2 style="font-size:14px;margin:26px 0 10px">4. Últimas execuções</h2>
     ${execs.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Rotina</th><th>Unidade</th><th>Origem</th><th>Resultado</th></tr></thead><tbody>
@@ -580,6 +592,10 @@ async function evo(el, ctx) {
   el.querySelector('#salvar-palavras').onclick = async () => {
     const lista = el.querySelector('#palavras').value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
     try { await dados.salvarConfig('risco_contratos_excluidos', lista); toast('Palavras salvas.'); } catch (err) { erro(err); }
+  };
+  el.querySelector('#salvar-planos-especiais').onclick = async () => {
+    const lista = el.querySelector('#planos-especiais').value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    try { await dados.salvarConfig('planos_especiais', lista); toast('Lista salva — entradas, saídas e vendas passam a usar a lista nova na próxima leitura.'); evo(el, ctx); } catch (err) { erro(err); }
   };
   el.querySelector('#salvar-palavras-renov').onclick = async () => {
     const lista = el.querySelector('#palavras-renov').value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);

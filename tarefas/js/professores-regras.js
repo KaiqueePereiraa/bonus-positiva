@@ -8,6 +8,21 @@ export const MIN_EXPERIMENTAIS = 5;
 const pct = (a, b) => (b > 0 ? Math.round((1000 * a) / b) / 10 : null);
 const br = (n) => String(n).replace('.', ',');
 
+// Como a academia acompanha os professores (Kaique, 01/12/2026) — Configurações → "Como acompanhar os professores"
+// (config_central professores_modo; sem configuração = carteira, a academia tradicional)
+export const SEM_PROFESSOR = 'SEM PROFESSOR RESPONSÁVEL';
+export const MODOS_PROFESSORES = [
+  { id: 'grade', nome: 'Pela grade de aulas',
+    descricao: 'Seus alunos ficam matriculados em turmas com horário fixo e só frequentam dentro da grade (ex.: natação). O professor do aluno é o da turma.' },
+  { id: 'carteira', nome: 'Pela carteira do professor',
+    descricao: 'Academia tradicional: tem aulas na grade, mas o aluno agenda quando quer, e a maioria faz musculação sem horário. O professor do aluno é o professor responsável do cadastro na EVO (aba Conexões).' },
+];
+export function textoModo(modo) {
+  return modo === 'grade'
+    ? 'Alunos do professor = quem esteve nas aulas dele nos 30 dias antes do mês e no mês (aluno com dois professores conta para os dois).'
+    : 'Alunos do professor = a carteira dele: os alunos que têm ele como professor responsável no cadastro da EVO (aba Conexões), no mês. Quem saiu no mês conta para o professor que estava na ficha.';
+}
+
 export function avaliarUnidade(u, antes) {
   const media = pct(u.sairam, u.alunos);
   const ant = new Map((antes?.professores || []).map((p) => [p.professor, p]));
@@ -17,6 +32,10 @@ export function avaliarUnidade(u, antes) {
     const taxaAnt = a ? pct(a.sairam, a.alunos) : null;
     const conversao = pct(p.viraram_cliente, p.experimentais);
     let status = 'poucos';
+    if (p.professor === SEM_PROFESSOR) {
+      return { ...p, taxa, taxaAnt, conversao, status: 'sem_professor',
+        leitura: `${p.alunos} aluno${p.alunos === 1 ? '' : 's'} sem professor responsável na EVO: defina o professor no cadastro (aba Conexões) para entrarem na carteira de alguém.` };
+    }
     if (p.alunos >= MIN_ALUNOS && taxa != null && media != null) {
       status = taxa > media + FOLGA ? 'perde_mais' : taxa < media - FOLGA ? 'perde_menos' : 'na_media';
     }

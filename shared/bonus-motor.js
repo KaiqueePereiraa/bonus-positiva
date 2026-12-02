@@ -146,13 +146,30 @@ export function exemplo(equipe, plano, n, regua = null) {
 }
 
 // Configuração de partida para uma academia nova (a trilha do 1º acesso parte daqui)
+// Planos especiais (Kaique, 01/12/2026): lista padrão da plataforma — a academia edita a sua (Central → Configurações → EVO,
+// "planos que não contam como aluno nem como venda"; e o campo "contratos que ficam fora do Bônus"). Igual à de
+// supabase/functions/evo-saldo/entradas.ts e à do banco (_planos_especiais_padrao) — testado em tests/planos-especiais.test.js.
+export const PLANOS_ESPECIAIS_PADRAO = ['gympass', 'wellhub', 'totalpass', 'classpass', 'gurupass', 'gogood', 'convênio', 'permuta', 'influencer', 'bolsa',
+  'colaborador', 'diária', 'convidado', 'cortesia', 'presente de aniv', 'avulso', 'kids', 'personal', 'semanal', 'recreio', 'transfer', 'vip'];
+// sem acento e sem maiúscula; a palavra pode estar em qualquer parte do nome do plano (semAcentoMin, acima)
+export function planoEspecial(nome, lista) {
+  const n = semAcentoMin(nome);
+  return !!n && (lista || []).some((p) => { const w = semAcentoMin(p); return !!w && n.includes(w); });
+}
+
+// Meta pela saída (padrão de academia nova, Kaique 01/12/2026): Básico = média das saídas dos 3 meses antes do mês passado ÷
+// consultoras ÷ semanas; Entrada = Básico − 1 (30%), Básico (60%), Meta real = Básico + 1 (100%). Quem não quiser a automática
+// escolhe "Fixa" no editor e digita quantas vendas por semana.
+export const META_SAIDAS_PADRAO = { modo: 'saidas', abaixo: 'Abaixo da entrada', semanas: 4, base_padrao: 0, consultoras_padrao: 1,
+  faixas: [{ nome: 'Entrada', chave: 'entrada', delta: -1, pct: 30 }, { nome: 'Básico', chave: 'basico', delta: 0, pct: 60 }, { nome: 'Meta real', chave: 'meta_real', delta: 1, pct: 100 }] };
+
 export function padraoNovo(unidades, nomeEquipe = 'Equipe') {
   return {
-    especiais: ['gympass', 'wellhub', 'totalpass', 'permuta', 'bolsa', 'colaborador', 'cortesia', 'convidado', 'diaria'],
+    especiais: [...PLANOS_ESPECIAIS_PADRAO],
     equipes: [{
       id: 'equipe', nome: nomeEquipe, unidades,
       divisao: { cadastro: 70 },
-      meta: { modo: 'fixa', abaixo: 'Abaixo do básico', faixas: [{ nome: 'Básico', vendas: 2, pct: 50 }, { nome: 'Meta real', vendas: 3, pct: 70 }, { nome: 'Super meta', vendas: 4, pct: 100 }] },
+      meta: JSON.parse(JSON.stringify(META_SAIDAS_PADRAO)),
       planos: [], plano_sem_regra: 'nao_conta',
       renovacao: { paga: false }, rematricula: { paga: true, dias: 15 },
       bonus_equipe: null, premio: null, renda_extra: null, central: null,

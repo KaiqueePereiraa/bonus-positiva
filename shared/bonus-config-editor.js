@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261201195422';
+import * as M from './bonus-motor.js?v=20261201211517';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -88,8 +88,8 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       <td><button class="bt x" data-acao="tirar-faixa" data-j="${j}" title="Tirar esta faixa">✕</button></td></tr>`).join('');
     return `<div class="caixa"><h4>Meta da semana (por consultora)</h4>
       <div class="linha"><label>Como é a meta<select data-k="equipes.${i}.meta.modo" data-re="1">
-        <option value="fixa" ${!saidas ? 'selected' : ''}>Fixa: número de vendas na semana</option>
-        <option value="saidas" ${saidas ? 'selected' : ''}>Automática pelas saídas de alunos (EVO)</option></select></label>
+        <option value="saidas" ${saidas ? 'selected' : ''}>Pela saída (automática)</option>
+        <option value="fixa" ${!saidas ? 'selected' : ''}>Fixa (eu escolho quantas vendas por semana)</option></select></label>
         <label>Abaixo da 1ª faixa<input type="text" data-k="equipes.${i}.meta.abaixo" value="${esc(m.abaixo || 'Abaixo do básico')}"></label></div>
       ${saidas ? `<p class="dica" style="margin-top:8px">Básico = média das saídas dos 3 meses antes do mês passado (meses completos) ÷ consultoras ÷ ${m.semanas || 4} semanas. Cada faixa é o Básico mais ou menos alguns contratos (ex.: −1, 0, +1).</p>` : ''}
       <table style="margin-top:8px"><thead><tr><th>Faixa</th><th>${saidas ? 'Diferença do Básico' : 'Vendas na semana'}</th><th>Paga da comissão</th><th></th></tr></thead><tbody>${linhas}</tbody></table>
@@ -266,7 +266,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
     if (t.dataset.acaoSel === 'premio') { e.premio = t.checked ? { nome: '', piso_todas: true, faixas: [{ semanas: 2, valor: 100 }, { semanas: 4, valor: 200 }] } : null; render(); return; }
     if (t.dataset.k && t.dataset.k.endsWith('meta.modo')) {
       e.meta = t.value === 'saidas'
-        ? { modo: 'saidas', abaixo: 'Abaixo da entrada', semanas: 4, base_padrao: 0, consultoras_padrao: 1, faixas: [{ nome: 'Entrada', chave: 'entrada', delta: -1, pct: 30 }, { nome: 'Básico', chave: 'basico', delta: 0, pct: 60 }, { nome: 'Meta real', chave: 'meta_real', delta: 1, pct: 100 }] }
+        ? clonar(M.META_SAIDAS_PADRAO)
         : { modo: 'fixa', abaixo: 'Abaixo do básico', faixas: [{ nome: 'Básico', vendas: 2, pct: 50 }, { nome: 'Meta real', vendas: 3, pct: 70 }, { nome: 'Super meta', vendas: 4, pct: 100 }] };
       if (t.value !== 'saidas' && e.bonus_equipe?.modo === 'regua') e.bonus_equipe = null;
     }
