@@ -1,12 +1,12 @@
 // Histórico — tudo o que as pessoas fizeram na plataforma (Central e Bônus): quem, quando, o quê e em qual unidade.
 // O banco já devolve só as unidades que o coordenador pode ver; o administrador geral vê tudo.
-import * as dados from '../dados.js?v=20261202092158';
-import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261202092158';
+import * as dados from '../dados.js?v=20261202143629';
+import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261202143629';
 
 const TABELAS = {
   profiles: 'Cadastro', config_central: 'Configuração', controles: 'Configuração das listas', motivos: 'Motivo',
   unidades: 'Unidade', feriados: 'Feriado', listas_fazer: 'Lista a fazer', escala_trocas: 'Troca de escala',
-  dias_consultora: 'Dia da consultora', ausencias: 'Folga/atestado', palmas: 'Palmas', evo_unidades: 'Conexão EVO', escala: 'Escala',
+  dias_consultora: 'Dia da consultora', ausencias: 'Folga/atestado', palmas: 'Palmas', evo_unidades: 'Conexão EVO', evo_chaves: 'Chave da EVO', escala: 'Escala',
   disputes: 'Bônus · contestação', deductions: 'Bônus · desconto', manual_sales: 'Bônus · venda manual',
   unassigned_sales: 'Bônus · venda sem dono', app_settings: 'Bônus · configuração',
 };
@@ -20,9 +20,10 @@ const ACOES = {
   importar: 'Subiu uma lista', desfazer_importacao: 'Desfez uma lista', dividir_sem_responsavel: 'Dividiu interessados sem responsável',
   trocada_pela_automatica: 'Lista trocada pela automática da EVO', definir_dia: 'Mudou um dia da escala', salvar_ciclo: 'Salvou o ciclo da escala',
   substituir_nome: 'Trocou um nome na escala', convidar: 'Convidou uma pessoa', tirado_recorrente: 'Saiu da renovação (contrato recorrente)', criar: 'Criou', editar: 'Alterou', apagar: 'Apagou',
+  evo_chave_instalar: 'Salvou a chave da EVO', evo_chave_remover: 'Removeu a chave da EVO',
 };
-// campos que mudam sozinhos ou não dizem nada para quem lê
-const IGNORAR = new Set(['inserted_at', 'updated_at', 'criado_em', 'criada_em', 'atualizado_em', 'em', 'id', 'local_id']);
+// campos que mudam sozinhos ou não dizem nada para quem lê (automacao_desde: a data muda sozinha quando as rotinas são ligadas)
+const IGNORAR = new Set(['inserted_at', 'updated_at', 'criado_em', 'criada_em', 'atualizado_em', 'em', 'id', 'local_id', 'automacao_desde']);
 const ROTULO_CAMPO = {
   nome: 'nome', nome_evo: 'nome no EVO', whatsapp: 'WhatsApp', unidade: 'unidade', papel_tarefas: 'Central', papel_bonus: 'Bônus',
   ordem_rodizio: 'rodízio', ativo: 'ativo', unidades_coord: 'unidades que coordena', nome_bonus: 'nome no bônus', valor: 'valor',

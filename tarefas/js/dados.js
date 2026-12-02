@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261202092158';
+import { sb } from '../../shared/sessao.js?v=20261202143629';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -191,6 +191,19 @@ export async function evoAcao(acao, extra = {}) {
   return data;
 }
 export const testarEvo = () => evoAcao('ping');
+// Chave da EVO de cada unidade (plano A, 02/12/2026): vai daqui direto para a função `evo-chave`, que testa na EVO e guarda no
+// cofre do banco; nunca volta. Resposta 200 devolve o corpo como veio (ok verdadeiro ou falso, precisa_filial, rotinas);
+// só os outros status viram erro, com a frase da função.
+export async function evoChave(acao, extra = {}) {
+  const { data, error } = await sb.functions.invoke('evo-chave', { body: { acao, ...extra } });
+  if (error) {
+    const detalhe = await error.context?.json?.().catch(() => null);
+    throw new Error(detalhe?.erro || 'Não foi possível falar com a plataforma agora. Tente de novo em instantes.');
+  }
+  return data;
+}
+// estado da chave de cada unidade (nunca a chave): o banco só mostra ao administrador geral, e só as unidades da academia dele
+export const evoChaves = async () => ok(await sb.from('evo_chaves').select('unidade, origem, instalada_em, testada_em, teste_ok, teste_erro'));
 // Painel do gestor e Retorno do mês (números agregados, só admin)
 export const painelGestor = () => rpc('painel_gestor', {});
 // pendências do Bônus (vendas que faltaram e contratos com valor zerado esperando o coordenador) — 01/12/2026

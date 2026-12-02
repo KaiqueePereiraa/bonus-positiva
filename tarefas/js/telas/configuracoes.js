@@ -1,11 +1,13 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261202092158';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202092158';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202092158';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202092158';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202092158';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202092158';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202092158';
+import * as dados from '../dados.js?v=20261202143629';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202143629';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202143629';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202143629';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202143629';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202143629';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202143629';
+import { cartaoChaves } from './_evo-chave.js?v=20261202143629';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261202143629';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['conta', 'Conta e licença']];
@@ -140,7 +142,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202092158');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202143629');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -451,7 +453,7 @@ function blocoResultado(nomeUnidade, r) {
 }
 
 async function evo(el, ctx) {
-  const [cfg, ligadas, execs] = await Promise.all([dados.config(), dados.evoUnidades(), dados.evoExecucoes(25)]);
+  const [cfg, ligadas, execs, linhasChaves] = await Promise.all([dados.config(), dados.evoUnidades(), dados.evoExecucoes(25), dados.evoChaves()]);
   const idDe = (u) => ligadas.find((l) => l.unidade === u)?.id_branch ?? '';
   const palavras = Array.isArray(cfg.risco_contratos_excluidos) ? cfg.risco_contratos_excluidos : [];
   const palavrasRenov = Array.isArray(cfg.renovacao_contratos_excluidos) ? cfg.renovacao_contratos_excluidos : [];
@@ -460,12 +462,10 @@ async function evo(el, ctx) {
   const nomeUni = (id) => ctx.nomeUnidade(id);
 
   el.innerHTML = `
-    <p class="dica" style="margin-bottom:14px">A chave da EVO (DNS e token) fica guardada só no Supabase, em uma função privada: não aparece no site, no GitHub nem para as consultoras, e só o administrador logado (ou o agendador do banco) consegue acioná-la. A Central só <b>lê</b> da EVO.</p>
+    <p class="dica" style="margin-bottom:14px">A chave da EVO de cada unidade fica guardada no cofre da plataforma: não aparece no site nem para a equipe, e a Central só <b>lê</b> da EVO.</p>
 
     <h2 style="font-size:14px;margin:6px 0 10px">1. Conexão de cada unidade</h2>
-    <p class="dica" style="margin-bottom:12px">Cada unidade usa a própria chave da EVO, guardada no Supabase em dois segredos:
-      <b>EVO_DNS_&lt;UNIDADE&gt;</b> e <b>EVO_TOKEN_&lt;UNIDADE&gt;</b> (Laranjeiras: <b>EVO_DNS</b> e <b>EVO_TOKEN</b>). Nomes certos:
-      ${ctx.unidades.map((u) => { const n = u.id === 'laranjeiras' ? ['EVO_DNS', 'EVO_TOKEN'] : [`EVO_DNS_${u.id.toUpperCase()}`, `EVO_TOKEN_${u.id.toUpperCase()}`]; return `${esc(u.nome.replace('Positiva ', ''))}: <b>${n[0]}</b> e <b>${n[1]}</b>`; }).join(' · ')}.</p>
+    <div id="cfg-chaves" style="margin-bottom:12px"></div>
     <div class="linha-acoes"><button class="btn" id="testar-evo">Testar conexão das unidades</button><button class="btn sec" id="achar-filiais">Buscar filiais</button></div>
     <div id="res-conexao" style="margin:12px 0"></div>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade da Central</th><th>Filial na EVO</th><th>Rotinas automáticas</th></tr></thead><tbody>
@@ -517,6 +517,17 @@ async function evo(el, ctx) {
         <td>${e.unidade ? esc(nomeUni(e.unidade)) : '—'}</td><td>${esc(e.origem)}</td>
         <td><span class="selo ${SELO_EXEC[e.status] || 'cinza'}">${esc(e.status)}</span><span class="sub">${esc(e.erro || e.resumo?.mensagem || (e.tipo === 'ia_classificar' && e.resumo ? `${e.resumo.classificados ?? 0} classificados, ${e.resumo.motivo_novo ?? 0} com sugestão de motivo novo` : ''))}</span></td></tr>`).join('')}</tbody></table></div>`
       : vazio('Nenhuma execução ainda.')}`;
+
+  // chave de cada unidade (plano A, 02/12/2026): salvar, testar, trocar, remover e ligar as rotinas. Depois de qualquer mudança,
+  // relê as unidades (ligar/remover/primeira chave mexem em automacao_ativa, que a tabela abaixo mostra) e redesenha a aba
+  cartaoChaves(el.querySelector('#cfg-chaves'), {
+    unidades: ctx.unidades, chaves: juntarChaves(ctx.unidades, linhasChaves, ligadas), ativada: true,
+    aoMudar: async () => {
+      const frescas = await dados.unidades().catch(() => null);
+      for (const u of ctx.unidades) { const f = frescas?.find((x) => x.id === u.id); if (f) u.automacao_ativa = f.automacao_ativa; }
+      await evo(el, ctx);
+    },
+  });
 
   const rodar = async (fn, alvo, rotulo) => {
     alvo.disabled = true;

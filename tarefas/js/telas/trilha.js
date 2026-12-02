@@ -2,14 +2,15 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202092158';
-import { esc, toast, erro, carregando, confirmar } from '../ui.js?v=20261202092158';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202092158';
+import * as dados from '../dados.js?v=20261202143629';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202143629';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202143629';
+import { cartaoChaves } from './_evo-chave.js?v=20261202143629';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
   { id: 'equipe', titulo: 'Equipe', frase: 'Convide as consultoras e os coordenadores. Cada pessoa recebe um e-mail para criar a senha.' },
-  { id: 'evo', titulo: 'EVO', frase: 'Peça as chaves da EVO. Você só registra o pedido: a WasFit coloca as chaves com segurança.' },
+  { id: 'evo', titulo: 'EVO', frase: 'Coloque a chave da EVO de cada unidade. Ela é testada na hora e guardada com segurança.' },
   { id: 'listas', titulo: 'Listas automáticas', frase: 'Escolha quais listas a Central monta sozinha com os dados da EVO.' },
   { id: 'bonus', titulo: 'Bônus', frase: 'Valor de cada plano, metas da semana, divisão e extras.' },
   { id: 'kanban', titulo: 'Kanban da WasFit', frase: 'Ligue o kanban da WasFit à Central pelo endereço (webhook) de cada unidade.' },
@@ -140,28 +141,18 @@ export async function render(el, ctx, params = []) {
     ligarRodape(box, () => concluir({ pessoas: perfis.length }));
   }
 
-  // ── 3. EVO ──
+  // ── 3. EVO (plano A, 02/12/2026: o gestor coloca a chave de cada unidade; ela é testada na hora e vai para o cofre) ──
   function passoEvo(box) {
-    const ped = t.dados?.evo || {};
-    const un = t.unidades || [];
     box.innerHTML = `<div class="cartao">
-      <p>Para a Central ler as vendas, os alunos e as listas, cada unidade precisa de uma <b>chave de integração (API) da EVO</b>.
-        Peça ao suporte da EVO a chave da integração de cada unidade e marque abaixo. <b>Não coloque a chave aqui:</b> a WasFit recebe o pedido,
-        fala com você e coloca as chaves com segurança.</p>
-      <div class="tabela-wrap" style="margin-top:12px"><table class="tabela"><thead><tr><th>Unidade</th><th>Nome da filial na EVO</th><th>Já pedi a chave à EVO</th></tr></thead><tbody>
-        ${un.map((u) => { const p = (ped.unidades || []).find((x) => x.id === u.id) || {}; return `<tr data-u="${esc(u.id)}"><td class="nome">${esc(u.nome)}</td>
-          <td><input class="ctrl" data-campo="filial" value="${esc(p.filial || '')}" placeholder="como aparece na EVO"></td>
-          <td><input type="checkbox" data-campo="pedida" ${p.pedida ? 'checked' : ''}></td></tr>`; }).join('')}</tbody></table></div>
-      <div class="linha-acoes" style="flex-wrap:wrap;align-items:flex-end;margin-top:10px">
-        <label class="campo">Quem a WasFit procura para isso<input class="ctrl" id="ev-contato" value="${esc(ped.contato || '')}" placeholder="nome e WhatsApp"></label>
-        <label class="campo">Observação<input class="ctrl" id="ev-obs" value="${esc(ped.obs || '')}" placeholder="opcional"></label></div>
-      ${ped.pedido_em ? `<p class="dica" style="margin-top:8px">Pedido registrado em ${esc(ped.pedido_em.split('-').reverse().join('/'))}.</p>` : ''}
-      ${rodape('Registrar o pedido e continuar', true)}</div>`;
-    ligarRodape(box, () => {
-      const unidades = [...box.querySelectorAll('tr[data-u]')].map((tr) => ({ id: tr.dataset.u,
-        filial: tr.querySelector('[data-campo="filial"]').value.trim(), pedida: tr.querySelector('[data-campo="pedida"]').checked }));
-      return concluir({ pedido_em: hojeSP(), unidades, contato: box.querySelector('#ev-contato').value.trim(), obs: box.querySelector('#ev-obs').value.trim() });
+      <p>Para a Central ler as vendas, os alunos e as listas, cada unidade precisa da <b>chave de integração (API) da EVO</b>.
+        Coloque abaixo a chave de cada unidade: ela é testada na hora e fica guardada no cofre da plataforma.</p>
+      <div id="tr-chaves" style="margin-top:12px"></div>
+      ${rodape('Salvar e continuar', true)}</div>`;
+    cartaoChaves(box.querySelector('#tr-chaves'), {
+      unidades: t.unidades || [], chaves: t.chaves || [], ativada: !!t.configurada,
+      aoMudar: async () => { t = await dados.trilhaEstado(); passoEvo(box); },
     });
+    ligarRodape(box, () => concluir({ com_chave: (t.chaves || []).filter((c) => c.ok).length }));
   }
 
   // ── 4. Listas automáticas ──
@@ -222,7 +213,7 @@ export async function render(el, ctx, params = []) {
     const resumo = {
       academia: `${esc(t.conta?.nome || '—')} · ${(t.unidades || []).length} unidade(s): ${(t.unidades || []).map((u) => `${esc(u.nome)}${u.grupo ? ` (${nomeGrupo(u.grupo)})` : ''}`).join(', ') || '—'}`,
       equipe: `${t.equipe?.pessoas || 0} pessoa(s): ${t.equipe?.consultoras || 0} consultora(s) e ${t.equipe?.coordenadores || 0} coordenador(es)`,
-      evo: d.evo?.pedido_em ? `pedido registrado em ${esc(d.evo.pedido_em.split('-').reverse().join('/'))} (${(d.evo.unidades || []).filter((u) => u.pedida).length} unidade(s) já pediram a chave)` : 'pedido ainda não registrado',
+      evo: `${(t.chaves || []).filter((c) => c.ok).length} de ${(t.unidades || []).length} unidade(s) conectada(s)`,
       listas: `${Object.values(t.listas || {}).filter(Boolean).length} lista(s) automática(s) ligada(s)`,
       bonus: t.tem_bonus_config ? 'regras salvas' : 'regras ainda não salvas',
       kanban: d.kanban?.colado ? 'endereços colados no kanban' : 'endereços ainda não colados',
@@ -236,12 +227,18 @@ export async function render(el, ctx, params = []) {
            <div class="linha-acoes" style="margin-top:12px"><button class="btn verde" id="tr-ativar">Ativar a academia</button></div>`}</div>`;
     box.querySelector('#tr-ativar')?.addEventListener('click', async (e) => {
       const pend = PASSOS.filter((p) => p.id !== 'revisao' && !feito(p.id)).map((p) => p.titulo);
-      if (pend.length && !(await confirmar('Ativar com passos pendentes?', `Ainda falta: ${pend.join(', ')}. Dá para fazer depois em Configurações. Ativar mesmo assim?`, 'Ativar'))) return;
+      // unidade sem chave testada não liga as rotinas ao ativar (plano A, 02/12/2026): o gestor fica sabendo antes
+      const semChave = (t.unidades || []).filter((u) => !(t.chaves || []).some((c) => c.unidade === u.id && c.ok)).map((u) => u.nome);
+      const falta = [pend.length ? `Ainda falta: ${pend.join(', ')}. Dá para fazer depois em Configurações.` : '',
+        semChave.length ? `Sem chave: ${semChave.join(', ')}. As listas automáticas não rodam nessas unidades até a chave entrar.` : ''].filter(Boolean).join(' ');
+      if (falta && !(await confirmar(pend.length ? 'Ativar com passos pendentes?' : 'Ativar sem todas as chaves?', `${falta} Ativar mesmo assim?`, 'Ativar'))) return;
       e.target.disabled = true;
       try {
-        await dados.trilhaAtivar();
+        const r = await dados.trilhaAtivar();
         try { sessionStorage.removeItem('trilha_depois'); } catch { /* segue */ }
-        toast('Academia ativada!');
+        const n = (r?.chaves || []).filter((c) => c.rotinas).length;
+        // a página recarrega em seguida: o aviso fica numa janela até o gestor ler (um toast sumiria no recarregar)
+        await modal('Academia ativada!', `<p>Rotinas ligadas em ${n} unidade(s).</p>`, { acoes: [{ rotulo: 'Ir para o painel', valor: true }] });
         history.replaceState(null, '', '#/painel');
         location.reload();
       } catch (err) { erro(err); e.target.disabled = false; }
