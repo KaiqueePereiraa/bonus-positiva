@@ -29,6 +29,14 @@ export function semCarteiraNoMes(u, mes) {
   return u?.modo === 'carteira' && (!u.carteira_desde || String(mes).slice(0, 10) < String(u.carteira_desde).slice(0, 10));
 }
 
+// "Ver alunos" (01/12/2026): linhas da lista do professor — código, nome, situação no mês e se está em risco (tela e planilha)
+export function linhasAlunos(alunos) {
+  const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : null);
+  const sit = (a) => (a.situacao === 'cancelou' ? `Cancelou ${dm(a.data_saida) ? `em ${dm(a.data_saida)}` : 'no mês'}`
+    : a.situacao === 'venceu' ? `Venceu ${dm(a.data_saida) ? `em ${dm(a.data_saida)}` : 'no mês'}` : 'Ativo');
+  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a), a.em_risco ? 'Sim' : '']);
+}
+
 export function avaliarUnidade(u, antes) {
   const media = pct(u.sairam, u.alunos);
   const ant = new Map((antes?.professores || []).map((p) => [p.professor, p]));

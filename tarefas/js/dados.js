@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261201213804';
+import { sb } from '../../shared/sessao.js?v=20261201215503';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -237,6 +237,15 @@ export const desempenhoComercial = (mes) => rpc('desempenho_comercial', { p_mes:
 export const kanbanWasfit = () => rpc('kanban_wasfit', {});
 // Aba Professores: retenção dos alunos das turmas e conversão da aula experimental, por professor
 export const professoresPainel = (mes) => rpc('professores_painel', { p_mes: mes });
+// "Ver alunos" de um professor (Edge Function professores-alunos, só o gestor): códigos do banco + nomes da EVO na hora (não guardados)
+export async function professoresAlunos(mes, unidade, professor) {
+  const { data, error } = await sb.functions.invoke('professores-alunos', { body: { mes, unidade, professor } });
+  if (error) {
+    const detalhe = await error.context?.json?.().catch(() => null);
+    throw new Error(detalhe?.erro || 'Não foi possível buscar a lista de alunos.');
+  }
+  return data;
+}
 // LGPD: pedido do titular (admin geral da academia)
 export const lgpdBuscar = (termo) => rpc('lgpd_buscar_titular', { p_termo: termo });
 export const lgpdExportar = (evoId, celular) => rpc('lgpd_exportar_titular', { p_evo_id: evoId || null, p_celular: celular || null });

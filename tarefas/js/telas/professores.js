@@ -3,9 +3,9 @@
 //    unidade e com o mesmo período do mês anterior; quantos entraram na lista de risco de abandono;
 //  • aula experimental: quantos interessados fizeram a experimental com ele e quantos viraram cliente em até 30 dias.
 // Turmas vêm da agenda da EVO (lida todo dia; histórico desde 01/08/2026); saídas, da leitura de saldo do mês.
-import * as dados from '../dados.js?v=20261201213804';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261201213804';
-import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes } from '../professores-regras.js?v=20261201213804';
+import * as dados from '../dados.js?v=20261201215503';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261201215503';
+import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos } from '../professores-regras.js?v=20261201215503';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -37,6 +37,7 @@ export async function render(el, ctx) {
         Para mudar entre grade e carteira: Configurações → Professores.</p></div>
     ${unidades.length ? unidades.map((u) => cartaoUnidade(u, ctx, rotuloAnt)).join('') : `<div class="cartao">${vazio(modo === 'grade' ? 'Ainda não há turmas lidas da EVO para este mês. A leitura roda sozinha; volte em algumas horas.' : 'Sem dados da carteira neste mês: a carteira dos professores começa no mês antes da 1ª leitura da EVO (lida toda madrugada).')}</div>`}`;
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
+  el.querySelectorAll('[data-ver-alunos]').forEach((b) => b.addEventListener('click', () => verAlunos(r.mes, b.dataset.unidade, b.dataset.professor, ctx)));
 }
 
 function cartaoUnidade(u, ctx, rotuloAnt) {
@@ -47,7 +48,8 @@ function cartaoUnidade(u, ctx, rotuloAnt) {
   }
   return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${u.alunos} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${u.sairam} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
-    ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}</td>
+    ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}${p.alunos
+      ? `<span class="sub"><button class="btn sec peq" data-ver-alunos data-unidade="${esc(u.unidade)}" data-professor="${esc(p.professor)}">Ver alunos</button></span>` : ''}</td>
       <td>${p.alunos || '—'}</td>
       <td>${p.alunos ? `<b>${p.sairam}</b><span class="sub">${p.cancelaram} cancelaram · ${p.venceram} venceram</span>` : '—'}</td>
       <td><b>${pc(p.taxa)}</b></td>
@@ -58,4 +60,32 @@ function cartaoUnidade(u, ctx, rotuloAnt) {
       <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
     </tbody></table></div>
     <p class="dica">Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. ${u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula), com histórico desde 01/08/2026.</p></div>`;
+}
+
+// "Ver alunos" (Kaique, 01/12/2026): a lista do professor no mês — códigos do banco, nomes da EVO na hora (não ficam guardados)
+async function verAlunos(mes, unidade, professor, ctx) {
+  const titulo = `${nomeProf(professor)} — ${ctx.nomeUnidade(unidade).replace('Positiva ', '')}`;
+  let fechou = false;
+  modal(titulo, '<p class="dica">Buscando os alunos na EVO…</p>', { acoes: [{ rotulo: 'Fechar', valor: 'fechar' }] }).then(() => { fechou = true; });
+  const fecharEspera = () => { if (!fechou) document.querySelector('.modal-fundo .modal-acoes [data-i="0"]')?.click(); };
+  let r;
+  try { r = await dados.professoresAlunos(mes, unidade, professor); } catch (e) { fecharEspera(); erro(e); return; }
+  if (fechou) return;   // a pessoa fechou antes de chegar
+  fecharEspera();
+  const linhas = linhasAlunos(r.alunos);
+  const sairam = (r.alunos || []).filter((a) => a.situacao !== 'ativo').length;
+  const corpo = `<p class="dica" style="margin-bottom:8px">${linhas.length} aluno(s) no mês · ${sairam} saíram${r.aviso ? ` · ${esc(r.aviso)}` : ''}.
+      Os nomes vêm da EVO agora e não ficam guardados na plataforma.</p>
+    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Código EVO</th><th>Aluno</th><th>No mês</th><th>Em risco</th></tr></thead><tbody>
+    ${linhas.map(([cod, nome, sit, risco]) => `<tr><td>${esc(cod)}</td><td class="nome">${esc(nome)}</td><td>${sit === 'Ativo' ? esc(sit) : `<b>${esc(sit)}</b>`}</td><td>${esc(risco)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="dica">Nenhum aluno neste mês.</td></tr>'}
+    </tbody></table></div>`;
+  const v = await modal(titulo, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] });
+  if (v !== 'csv') return;
+  const cel = (t) => `"${String(t ?? '').replace(/"/g, '""')}"`;
+  const csv = [['Código EVO', 'Aluno', 'No mês', 'Em risco'].map(cel).join(';'), ...linhas.map((l) => l.map(cel).join(';'))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `alunos-${String(nomeProf(professor)).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}-${String(mes).slice(0, 7)}.csv`;
+  a.click();
 }
