@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261203014115">
+<link rel="stylesheet" href="../shared/marca.css?v=20261203092430">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261203014115';
+import * as motor from '../shared/bonus-motor.js?v=20261203092430';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -712,7 +712,7 @@ async function syncFromSupabase() {
       db.from('unassigned_sales').select('*').eq('month', MONTH),
       db.from('manual_sales').select('*').eq('month', MONTH),
     ]);
-    disputes = (dbD || []).filter(r => unidadePermitida(r.unit)).map(dbRowToDispute);
+    disputes = (dbD || []).map(dbRowToDispute).filter(disputaVisivel);
     const overrides = {
       unassigned: (dbU || []).filter(r => unidadePermitida(r.unit)).map(r => ({ id: r.sale_id, unit: r.unit })),
       added: (dbM || []).filter(r => unidadePermitida(r.unit)).map(dbRowToManual),
@@ -1045,9 +1045,13 @@ async function loadUsers() { return {}; }
 
 function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
 
+// (03/12/2026, "as meninas não estão conseguindo fazer a defesa") Coordenadora de uma unidade que também vende em outra: vê as
+// contestações em que é parte (dona da venda ou quem contestou) mesmo fora das unidades dela, para poder se defender. Decidir e
+// reabrir continuam só nas unidades dela (renderDisputes).
+const disputaVisivel = (d) => unidadePermitida(d.unit) || (!!session && (d.originalConsultant === session.name || d.claimant === session.name));
 function loadDisputes() {
   const saved = localStorage.getItem(DISPUTES_KEY);
-  return saved ? JSON.parse(saved).filter(d => unidadePermitida(d.unit)) : [];
+  return saved ? JSON.parse(saved).filter(disputaVisivel) : [];
 }
 function saveDisputesLocal(d) { localStorage.setItem(DISPUTES_KEY, JSON.stringify(d)); }
 
@@ -3191,8 +3195,9 @@ function renderDisputes(sales) {
   if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true})) + painelFaltou();
   else html += meusAvisosHtml();   // a consultora vê a resposta do coordenador aqui também (a aba Vendas some depois do dia 10)
 
-  if (isCoord && open.length > 0) {
-    html += `<div class="coordinator-notice">Você tem ${open.length} disputa${open.length!==1?'s':''} aguardando decisão.</div>`;
+  const paraDecidir = open.filter(d => unidadePermitida(d.unit)).length;   // as de fora das unidades dela (é parte) não são dela para decidir
+  if (isCoord && paraDecidir > 0) {
+    html += `<div class="coordinator-notice">Você tem ${paraDecidir} disputa${paraDecidir!==1?'s':''} aguardando decisão.</div>`;
   }
 
   if (!relevantDisputes.length) {
@@ -3220,7 +3225,7 @@ function renderDisputes(sales) {
         ${d.defense ? `
         <div style="background:#e8f5e9;border-radius:8px;padding:10px 14px;margin:8px 0">
           <p style="font-size:13px"><strong>Defesa de ${escHtml(shortName(d.originalConsultant))}:</strong> ${escHtml(d.defense)}</p>
-        </div>` : (session.name === d.originalConsultant && !isCoord ? `
+        </div>` : (session.name === d.originalConsultant ? `
         <div style="background:#fff8e1;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;color:#f57f17">
           ⚠️ Você ainda não se defendeu desta contestação.
         </div>` : `
@@ -3229,8 +3234,8 @@ function renderDisputes(sales) {
         </div>`)}
         <p style="font-size:12px;color:var(--mid)">Enviado em ${d.createdAt}</p>
         <div class="dispute-actions">
-          ${isCoord ? `<button class="btn-sm btn-transfer" onclick="openResolveModal(${disputes.indexOf(d)})">Analisar e Decidir</button>` : ''}
-          ${!isCoord && session.name === d.originalConsultant && !d.defense ? `<button class="btn-sm btn-approve" onclick="openDefenseModal(${disputes.indexOf(d)})">⚔️ Me Defender</button>` : ''}
+          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-transfer" onclick="openResolveModal(${disputes.indexOf(d)})">Analisar e Decidir</button>` : ''}
+          ${session.name === d.originalConsultant && !d.defense ? `<button class="btn-sm btn-approve" onclick="openDefenseModal(${disputes.indexOf(d)})">⚔️ Me Defender</button>` : ''}
         </div>
       </div>`;
     });
@@ -3249,7 +3254,7 @@ function renderDisputes(sales) {
           <strong>#${escHtml(d.displayId)}</strong>
           <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span>
           <span style="color:var(--mid);font-size:13px">${escHtml(d.unit_label)}</span>
-          ${isCoord ? `<button class="btn-sm btn-reject" style="margin-left:auto" onclick="reopenDispute(${disputes.indexOf(d)})" title="Desfaz a decisão e devolve a disputa para Em Aberto">↩ Reabrir</button>` : ''}
+          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-reject" style="margin-left:auto" onclick="reopenDispute(${disputes.indexOf(d)})" title="Desfaz a decisão e devolve a disputa para Em Aberto">↩ Reabrir</button>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 14px">
           ${transf ? `
@@ -3485,7 +3490,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261203014115'),
+      import('../shared/bonus-config-editor.js?v=20261203092430'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
