@@ -8,12 +8,12 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203105947';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203105947';
+import * as dados from '../dados.js?v=20261203111444';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203111444';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
-  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao } from '../professores-regras.js?v=20261203105947';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203105947';
+  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor } from '../professores-regras.js?v=20261203111444';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203111444';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -24,18 +24,22 @@ const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
 const nomeProf = nomeProfessor;
 const nomeUni = (ctx, id) => ctx.nomeUnidade(id).replace('Positiva ', '').replace('Acqua ', '');
 const mesMinusculo = (mes) => nomeMesCap(+String(mes).slice(0, 4), +String(mes).slice(5, 7)).replace(/\/\d{4}$/, '').toLowerCase();
-// lista do "Ver alunos" de cada professor, guardada só enquanto a tela está aberta: os números da mesma linha (alunos, saíram,
-// cancelaram…) abrem partes dela sem buscar na EVO de novo. Resposta com aviso (nomes faltando) não fica guardada.
+// listas guardadas só enquanto a tela está aberta: os números da mesma linha (alunos, saíram, cancelaram…) abrem partes da lista do
+// professor sem buscar na EVO de novo, e o total do cartão aberto duas vezes também. Resposta com aviso (nomes faltando) não fica.
 let listas = new Map();
-function alunosDoProfessor(mes, unidade, professor, modo) {
-  const chave = [mes, unidade, professor, modo].join('|');
+function guardada(chave, buscar) {
   if (!listas.has(chave)) {
-    const p = dados.professoresAlunos(mes, unidade, professor, { modo });
+    const p = buscar();
     listas.set(chave, p);
     p.then((r) => { if (r?.aviso) listas.delete(chave); }, () => listas.delete(chave));
   }
   return listas.get(chave);
 }
+const alunosDoProfessor = (mes, unidade, professor, modo) => guardada([mes, unidade, professor, modo].join('|'), () => dados.professoresAlunos(mes, unidade, professor, { modo }));
+// a unidade inteira (235): o total do topo do cartão; 'sairam' vem filtrado do banco (não busca 700 nomes para mostrar 14)
+const alunosDaUnidade = (mes, unidade, modo, lista) => guardada([mes, unidade, '*', modo, lista].join('|'),
+  () => dados.professoresAlunos(mes, unidade, null, { modo, lista, todos: true }));
+const ESPERA_UNIDADE = 'Buscando os alunos na EVO… A unidade inteira pode levar até 1 minuto.';
 
 export async function render(el, ctx) {
   const hoje = ctx.hoje();
@@ -77,7 +81,7 @@ export async function render(el, ctx) {
   el.querySelectorAll('[data-ver-alunos]').forEach((b) => b.addEventListener('click', () => verAlunos(r.mes, b.dataset.unidade, b.dataset.professor, ctx, b.dataset.modo)));
   el.querySelectorAll('[data-ret]').forEach((b) => b.addEventListener('click', () => verRetencao(r.mes, b.dataset, ctx)));
   el.querySelectorAll('[data-ver-treino]').forEach((b) => b.addEventListener('click', () => verAlunosTreino(tr.mes, b.dataset.unidade, b.dataset.professor, ctx)));
-  el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx)));
+  el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx, !!b.dataset.todos)));
 }
 
 // mês sem carteira lida (o cartão Treinos fica sozinho, ex.: Club antes de novembro): diz por que a retenção não aparece
@@ -95,7 +99,8 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
   }
   // números clicáveis (03/12/2026): cada número da linha abre a parte da lista do professor que forma ele
   const nr = (n, lista, p) => numLista(n, { ret: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
-  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${u.alunos} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${u.sairam} saíram · média ${pc(u.media)}</span></h2>
+  // 235: os totais do topo abrem a lista da unidade inteira
+  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${numLista(u.alunos, { ret: 'alunos', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${numLista(u.sairam, { ret: 'sairam', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
     ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}${p.alunos
       ? `<span class="sub"><button class="btn sec peq" data-ver-alunos data-unidade="${esc(u.unidade)}" data-modo="${esc(u.modo || 'carteira')}" data-professor="${esc(p.professor)}">Ver alunos</button></span>` : ''}</td>
@@ -125,6 +130,7 @@ function cartaoTreinos(t, ctx, tr) {
   const aviso = av.incompleto ? `<p class="dica" style="margin-top:6px">⚠️ Leitura dos treinos ainda incompleta: ${av.meses_lidos ?? 0} de 12 meses lidos da EVO${desde}. Até completar (a leitura continua sozinha toda madrugada), "sem treino" pode estar maior que o real: o aluno pode ter um treino mais antigo.</p>` : '';
   // 233: cada número abre a lista de quem está nele (zero não abre nada)
   const nl = (n, lista, prof, conteudo = n) => numLista(n, { lista, unidade: t.unidade, professor: prof }, conteudo);
+  const nt = (n, lista) => numLista(n, { lista, unidade: t.unidade, todos: 1 });   // 235: total do topo = a unidade inteira
   const verBtn = (prof) => `<span class="sub"><button class="btn sec peq" data-ver-treino data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}">Ver alunos</button></span>`;
   const linha = (p) => { const [cor, rot] = SIT_TREINO[p.status]; return `<tr><td>${p.posicao ? `${p.posicao}º` : '—'}</td>
       <td class="nome">${esc(nomeProf(p.professor))}${p.vencido + p.sem_treino ? verBtn(p.professor) : ''}</td>
@@ -140,7 +146,7 @@ function cartaoTreinos(t, ctx, tr) {
       <td>—</td><td>—</td><td>—</td><td>—</td><td>${nl(av.semProfessor.alunos, 'sem_professor', SEM_PROFESSOR)}</td><td colspan="3" class="dica">sem professor na ficha</td>
       <td><span class="selo ${SIT_TREINO.sem_professor[0]}">${SIT_TREINO.sem_professor[1]}</span></td></tr>
       <tr><td colspan="11" class="dica" style="padding-top:0">💡 ${esc(av.semProfessor.leitura)}</td></tr>` : '';
-  return `<div class="cartao"><h2>Treinos — ${esc(nome)} <span class="selo cinza">${av.alunos_ativos} alunos ativos · ${av.montados_mes} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${av.acima} de ${av.montados_mes} treinos acima de ${av.limite} dias` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
+  return `<div class="cartao"><h2>Treinos — ${esc(nome)} <span class="selo cinza">${nt(av.alunos_ativos, 'carteira')} alunos ativos · ${nt(av.montados_mes, 'montados_mes')} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${nt(av.acima, 'acima')} de ${nt(av.montados_mes, 'montados_mes')} treinos acima de ${av.limite} dias` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
     ${leitura}${aviso}
     <p class="dica" style="margin:10px 0 4px">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Acima de ${av.limite} dias</th><th>Metade dos treinos</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino (12 meses)</th><th>Situação</th></tr></thead><tbody>
@@ -151,39 +157,51 @@ function cartaoTreinos(t, ctx, tr) {
 
 // 233 (Kaique, 03/12/2026: "cada item desse com números tem que ser clicável para mostrar a lista de quem são as pessoas que estão
 // ali"): a lista de um número da tabela Treinos — exatamente quem (ou qual treino) forma o número, com planilha para auditar
-function verLista(tr, unidade, professor, lista, ctx) {
+// todos (235): o total do topo do cartão — a unidade inteira, com a coluna Professor
+function verLista(tr, unidade, professor, lista, ctx, todos = false) {
   const L = LISTAS_TREINO[lista];
   if (!L) return;
   const sem = professor === SEM_PROFESSOR;
-  const titulo = `${L.titulo}${sem ? '' : ` — ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
+  const titulo = `${todos && L.tituloUnidade ? L.tituloUnidade : L.titulo}${todos || sem ? '' : ` — ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
   return abrirLista(titulo, async () => {
-    const r = await dados.professoresAlunos(tr.mes, unidade, professor, { lista });
+    const r = await (todos ? guardada([tr.mes, unidade, '*', 'treinos', lista].join('|'), () => dados.professoresAlunos(tr.mes, unidade, null, { lista, todos: true }))
+      : dados.professoresAlunos(tr.mes, unidade, professor, { lista }));
     const itens = r.alunos || [];
     const treino = L.tipo === 'treino';
+    const cab = treino ? ['Código EVO', 'Aluno', 'Montado em', 'Prazo', 'Vale até', ...(lista === 'prazos' ? ['Metade do meio'] : [])] : ['Código EVO', 'Aluno', 'Treino'];
+    const linhas = treino ? linhasTreinosMontados(itens, { metade: lista === 'prazos' }) : linhasTreinoAlunos(itens);
     return {
-      resumo: resumoLista(lista, itens.length, { mesNome: mesMinusculo(tr.mes), semana_de: tr.semana_de, ate: tr.ate, limite: r.limite }),
+      resumo: resumoLista(lista, itens.length, { mesNome: mesMinusculo(tr.mes), semana_de: tr.semana_de, ate: tr.ate, limite: r.limite, unidade: todos }),
       aviso: r.aviso,
-      cab: treino ? ['Código EVO', 'Aluno', 'Montado em', 'Prazo', 'Vale até', ...(lista === 'prazos' ? ['Metade do meio'] : [])] : ['Código EVO', 'Aluno', 'Treino'],
-      linhas: treino ? linhasTreinosMontados(itens, { metade: lista === 'prazos' }) : linhasTreinoAlunos(itens),
-      arquivo: `${lista.replace(/_/g, '-')}-${sem ? 'sem-professor' : nomeArquivo(nomeProf(professor))}-${String(tr.mes).slice(0, 7)}.csv`,
+      cab: todos ? [cab[0], cab[1], 'Professor', ...cab.slice(2)] : cab,
+      linhas: todos ? linhasComProfessor(linhas, itens) : linhas,
+      arquivo: `${lista.replace(/_/g, '-')}-${todos ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : sem ? 'sem-professor' : nomeArquivo(nomeProf(professor))}-${String(tr.mes).slice(0, 7)}.csv`,
     };
-  });
+  }, todos && L.tipo !== 'treino' ? ESPERA_UNIDADE : undefined);
 }
 
 // Números da retenção (03/12/2026, números clicáveis): Alunos, Saíram, cancelaram, venceram e Em risco de um professor abrem a parte
 // da lista dele que forma o número (a mesma lista do "Ver alunos", filtrada aqui)
-function verRetencao(mes, { ret, unidade, professor, modo }, ctx) {
+// todos (235): o total do topo do cartão (alunos, saíram) — a unidade inteira, com a coluna Professor
+function verRetencao(mes, { ret, unidade, professor, modo, todos }, ctx) {
   const L = LISTAS_RETENCAO[ret];
-  if (!L) return;
-  return abrirLista(`${L.titulo} — ${nomeProf(professor)} — ${nomeUni(ctx, unidade)}`, async () => {
-    const r = await alunosDoProfessor(mes, unidade, professor, modo);
+  const daUnidade = !!todos;
+  if (!L || (daUnidade && !L.tituloUnidade)) return;
+  const titulo = daUnidade ? `${L.tituloUnidade} — ${nomeUni(ctx, unidade)}` : `${L.titulo} — ${nomeProf(professor)} — ${nomeUni(ctx, unidade)}`;
+  return abrirLista(titulo, async () => {
+    const r = await (daUnidade ? alunosDaUnidade(mes, unidade, modo, ret === 'sairam' ? 'sairam' : null) : alunosDoProfessor(mes, unidade, professor, modo));
     const itens = filtrarRetencao(r.alunos, ret);
+    const linhas = linhasAlunos(itens);
+    // "As duas": o cartão soma por professor, então o aluno com dois professores aparece uma vez para cada um
+    const repetido = daUnidade && new Set(itens.map((a) => a.id_member)).size < itens.length;
     return {
-      resumo: resumoRetencao(ret, itens.length, { mesNome: mesMinusculo(mes), modo: r.modo || modo }),
-      aviso: r.aviso, cab: ['Código EVO', 'Aluno', 'No mês', 'Em risco'], linhas: linhasAlunos(itens), negrito: (c, i) => i === 2 && c !== 'Ativo',
-      arquivo: `${ret.replace(/_/g, '-')}-${nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
+      resumo: `${resumoRetencao(ret, itens.length, { mesNome: mesMinusculo(mes), modo: r.modo || modo, unidade: daUnidade })}${repetido ? ' O aluno com dois professores aparece uma vez para cada um, como no número do cartão.' : ''}`,
+      aviso: r.aviso,
+      cab: daUnidade ? ['Código EVO', 'Aluno', 'Professor', 'No mês', 'Em risco'] : ['Código EVO', 'Aluno', 'No mês', 'Em risco'],
+      linhas: daUnidade ? linhasComProfessor(linhas, itens) : linhas, negrito: (c, i) => i === (daUnidade ? 3 : 2) && c !== 'Ativo',
+      arquivo: `${ret.replace(/_/g, '-')}-${daUnidade ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
     };
-  });
+  }, daUnidade && ret === 'alunos' ? ESPERA_UNIDADE : undefined);
 }
 
 // "Ver alunos" (Kaique, 01/12/2026): a lista do professor no mês — códigos do banco, nomes da EVO na hora (não ficam guardados).

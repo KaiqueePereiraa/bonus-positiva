@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261203105947';
+import { sb } from '../../shared/sessao.js?v=20261203111444';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -258,8 +258,9 @@ export const professoresTreinos = (mes) => rpc('professores_treinos', { p_mes: m
 export const professoresTipos = () => rpc('professores_tipos', {});
 // "Ver alunos" de um professor (Edge Function professores-alunos, só o gestor): códigos do banco + nomes da EVO na hora (não guardados).
 // modo: 'grade' | 'carteira' (academia "As duas"); lista: 'treino_vencido' | 'sem_treino' | 'sem_professor' (cartão Treinos)
-export async function professoresAlunos(mes, unidade, professor, { modo, lista } = {}) {
-  const { data, error } = await sb.functions.invoke('professores-alunos', { body: { mes, unidade, professor, ...(modo ? { modo } : {}), ...(lista ? { lista } : {}) } });
+// todos (235, números clicáveis): a unidade inteira — os totais do topo do cartão (o professor não vai)
+export async function professoresAlunos(mes, unidade, professor, { modo, lista, todos } = {}) {
+  const { data, error } = await sb.functions.invoke('professores-alunos', { body: { mes, unidade, professor, ...(modo ? { modo } : {}), ...(lista ? { lista } : {}), ...(todos ? { todos: true } : {}) } });
   if (error) {
     const detalhe = await error.context?.json?.().catch(() => null);
     throw new Error(detalhe?.erro || 'Não foi possível buscar a lista de alunos.');

@@ -65,4 +65,6 @@ export const NOVIDADES = [
   { em: '2026-12-03', para: 'todos', texto: 'Bônus → Disputas: a defesa e a decisão vão sempre para a contestação certa, mesmo se a lista se atualizar com a janela aberta, e uma não apaga a outra. O aviso "Aguardando a defesa" diz quem pode se defender e que é com o próprio login.' },
   { em: '2026-12-03', para: 'todos', texto: 'Bônus → Disputas: o número ao lado de "Disputas" conta só o que pede algo a você. Para o coordenador, o que ele decide e a venda dele ainda sem defesa; para a consultora, nos meses anteriores, só as contestações dela.' },
   { em: '2026-12-03', para: 'gestor', texto: 'Professores e treinos: os números de cada professor (alunos, saíram, cancelaram, venceram e em risco) agora abrem a lista de quem está neles, com código e nome da EVO e planilha para baixar. No cartão Treinos, o "de N" dos treinos acima do prazo também abre.' },
+  { em: '2026-12-03', para: 'todos', texto: 'Bônus do Club: todo contrato Black passou a pagar R$ 7,50 (antes R$ 5), já nas vendas de novembro. Continua valendo meio contrato na meta, e o upgrade saindo do Black segue em R$ 20.' },
+  { em: '2026-12-03', para: 'gestor', texto: 'Professores e treinos: os totais do topo de cada cartão (alunos, saíram, alunos ativos, treinos montados e acima do prazo) também abrem a lista da unidade inteira, com o professor de cada um.' },
 ];

@@ -88,18 +88,20 @@ export function linhasAlunos(alunos) {
 // cada número da linha do professor abre a parte da lista do "Ver alunos" que forma ele. A lista vem do banco (professores_alunos),
 // com a mesma base e as mesmas saídas e riscos que contam os números (_professores_mes_grade/_carteira): N linhas para o número N.
 export const LISTAS_RETENCAO = {
-  alunos: { titulo: 'Alunos do professor no mês', filtro: () => true },
-  sairam: { titulo: 'Saíram no mês', filtro: (a) => a.situacao !== 'ativo' },
+  alunos: { titulo: 'Alunos do professor no mês', tituloUnidade: 'Alunos da unidade no mês', filtro: () => true },
+  sairam: { titulo: 'Saíram no mês', tituloUnidade: 'Saíram no mês', filtro: (a) => a.situacao !== 'ativo' },
   cancelaram: { titulo: 'Cancelaram no mês', filtro: (a) => a.situacao === 'cancelou' },
   venceram: { titulo: 'Venceram sem renovar no mês', filtro: (a) => a.situacao === 'venceu' },
   em_risco: { titulo: 'Entraram no Risco de abandono no mês', filtro: (a) => !!a.em_risco },
 };
 export const filtrarRetencao = (alunos, lista) => (LISTAS_RETENCAO[lista] ? (alunos || []).filter(LISTAS_RETENCAO[lista].filtro) : []);
-export function resumoRetencao(lista, n, { mesNome = '', modo = 'carteira' } = {}) {
+// unidade: a lista da unidade inteira (o total do topo do cartão, 235)
+export function resumoRetencao(lista, n, { mesNome = '', modo = 'carteira', unidade = false } = {}) {
   const um = n === 1;
+  const da = unidade ? ' da unidade' : '';
   switch (lista) {
-    case 'alunos': return `${n} ${um ? 'aluno' : 'alunos'} ${modo === 'grade' ? 'nas turmas' : 'na carteira'} em ${mesNome} (os ativos e quem saiu no mês).`;
-    case 'sairam': return `${n} ${um ? 'aluno saiu' : 'alunos saíram'} em ${mesNome}: ${um ? 'cancelou' : 'cancelaram'} ou o contrato venceu sem renovar.`;
+    case 'alunos': return `${n} ${um ? 'aluno' : 'alunos'} ${modo === 'grade' ? 'nas turmas' : 'na carteira'}${da} em ${mesNome} (os ativos e quem saiu no mês).`;
+    case 'sairam': return `${n} ${um ? 'aluno' : 'alunos'}${da} ${um ? 'saiu' : 'saíram'} em ${mesNome}: ${um ? 'cancelou' : 'cancelaram'} ou o contrato venceu sem renovar.`;
     case 'cancelaram': return `${n} ${um ? 'aluno cancelou' : 'alunos cancelaram'} em ${mesNome}.`;
     case 'venceram': return `${n} ${um ? 'aluno' : 'alunos'} com o contrato vencido sem renovar em ${mesNome}.`;
     case 'em_risco': return `${n} ${um ? 'aluno entrou' : 'alunos entraram'} na lista de Risco de abandono em ${mesNome}.`;
@@ -258,7 +260,7 @@ export const LISTAS_TREINO = {
   montados_mes: { tipo: 'treino', titulo: 'Treinos montados no mês' },
   acima: { tipo: 'treino', titulo: 'Treinos com prazo acima do limite' },
   prazos: { tipo: 'treino', titulo: 'Treinos do mês por prazo' },
-  carteira: { tipo: 'aluno', titulo: 'Alunos na carteira' },
+  carteira: { tipo: 'aluno', titulo: 'Alunos na carteira', tituloUnidade: 'Alunos ativos da unidade' },
   em_dia: { tipo: 'aluno', titulo: 'Alunos com treino em dia' },
   treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
   sem_treino: { tipo: 'aluno', titulo: 'Alunos sem treino nos últimos 12 meses' },
@@ -283,9 +285,14 @@ export function linhasTreinosMontados(treinos, { metade = false } = {}) {
     return [...linha, t.prazo != null && faixa && pos >= faixa.de && pos <= faixa.ate ? '✓' : ''];
   });
 }
-// a frase no topo de cada lista: o que o número conta
-export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite } = {}) {
+// a frase no topo de cada lista: o que o número conta (unidade: a lista da unidade inteira, o total do topo do cartão, 235)
+export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, unidade = false } = {}) {
   const meio = metadeDoMeio(n);
+  if (unidade) {
+    if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável).`;
+    if (lista === 'montados_mes') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade.`;
+    if (lista === 'acima') return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias na unidade, do maior prazo para o menor.`;
+  }
   switch (lista) {
     case 'montados_semana': return `${pl(n, 'treino montado', 'treinos montados')} de ${ddmm(semana_de)} a ${ddmm(ate)}.`;
     case 'montados_mes': return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome}.`;
@@ -298,6 +305,11 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite } =
     case 'sem_professor': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`;
     default: return '';
   }
+}
+
+// lista da unidade inteira (235): a coluna Professor logo depois do nome (cada item traz o professor do banco)
+export function linhasComProfessor(linhas, itens) {
+  return (linhas || []).map((l, i) => [l[0], l[1], nomeProfessor(itens?.[i]?.professor), ...l.slice(2)]);
 }
 
 // "Ver alunos" dos treinos: código, nome e a situação do treino (tela e planilha)
