@@ -2,14 +2,14 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202220517';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202220517';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202220517';
-import { cartaoChaves } from './_evo-chave.js?v=20261202220517';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202220517';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202220517';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202220517';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202220517';
+import * as dados from '../dados.js?v=20261202224916';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202224916';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202224916';
+import { cartaoChaves } from './_evo-chave.js?v=20261202224916';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202224916';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202224916';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202224916';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202224916';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },

@@ -1,11 +1,11 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261202220517';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261202220517';
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261202220517';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261202220517';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261202220517';
-import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261202220517';
-import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261202220517';
+import * as dados from '../dados.js?v=20261202224916';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261202224916';
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261202224916';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261202224916';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261202224916';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261202224916';
+import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261202224916';
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {

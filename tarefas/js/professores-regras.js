@@ -102,6 +102,15 @@ export function avaliarUnidade(u, antes) {
 }
 
 // Alerta para o Painel: professor que perde bem mais que a média (com alunos suficientes)
+// Rodapé da aula experimental (227, auditoria professores × EVO): dia em que a agenda da EVO veio vazia e nenhuma experimental foi
+// lida (professores_painel → agenda) pode ter experimental faltando — avisa em vez de prometer "histórico desde 01/08".
+export function avisoAgenda(agenda) {
+  const sem = agenda?.dias_sem_agenda ?? 0;
+  if (!(sem > 0)) return '';
+  const lidos = agenda.dias_lidos ?? sem;
+  return `Atenção: em ${sem} de ${lidos} dia${lidos === 1 ? '' : 's'} lido${lidos === 1 ? '' : 's'} do mês a agenda da EVO veio vazia — as experimentais desses dias podem não aparecer aqui.`;
+}
+
 export function alertasProfessores(unidades) {
   return unidades.flatMap((u) => u.linhas.filter((p) => p.status === 'perde_mais')
     .map((p) => ({ unidade: u.unidade, modo: u.modo, professor: p.professor, taxa: p.taxa, media: u.media })));
@@ -112,6 +121,10 @@ export function alertasProfessores(unidades) {
 // Situação do professor pela mesma régua da retenção: só avalia quem tem MIN_ALUNOS+ alunos na carteira, folga de FOLGA pontos
 // em relação à média da unidade (vencidos ÷ alunos ativos com professor).
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// Prazo longo só para quem montou MIN_TREINOS_PRAZO+ treinos no mês (228, revisão final): com 2 ou 3 treinos o prazo do meio é um
+// treino só, e no começo do mês todo mundo viraria "prazo longo". A mesma regra na leitura, na lista do Painel e no vermelho da tabela.
+export const MIN_TREINOS_PRAZO = 5;
+export const temPrazoLongo = (p, limite) => p.prazo_meio != null && (p.mes ?? 0) >= MIN_TREINOS_PRAZO && p.prazo_meio > limite;
 export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
   const media = pct(u.vencidos, u.com_professor);
   const ordem = [...(u.professores || [])].sort((a, b) => b.mes - a.mes || b.alunos - a.alunos || String(a.professor).localeCompare(String(b.professor)));
@@ -128,16 +141,16 @@ export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
     else leitura = p.alunos ? `Poucos alunos na carteira para avaliar (${p.alunos}).` : 'Sem alunos na carteira.';
     if (p.sem_treino) leitura += ` ${p.sem_treino} sem treino nos meses lidos.`;
     if (!p.mes) leitura += ' Não montou treino neste mês.';
-    if (p.prazo_meio != null && p.prazo_meio > limite) leitura += ` Prazo do meio de ${p.prazo_meio} dias, acima do limite de ${limite}: pergunte o motivo.`;
+    if (temPrazoLongo(p, limite)) leitura += ` Prazo do meio de ${p.prazo_meio} dias, acima do limite de ${limite}: pergunte o motivo.`;
     return { ...p, posicao: p.mes ? i + 1 : null, pctVencido, status, leitura };
   });
   const semProfessor = u.sem_professor > 0 ? { professor: SEM_PROFESSOR, alunos: u.sem_professor, status: 'sem_professor',
     leitura: `${u.sem_professor} aluno${u.sem_professor === 1 ? ' ativo' : 's ativos'} sem professor responsável na EVO: coloque o professor na ficha (aba Conexões). A lista está em "Ver alunos".` } : null;
   return {
-    unidade: u.unidade, limite, media, incompleto: (u.meses_lidos ?? 0) < 12, meses_lidos: u.meses_lidos, lidos_desde: u.lidos_desde,
+    unidade: u.unidade, limite, media, incompleto: (u.meses_lidos ?? 0) < 12, meses_lidos: u.meses_lidos, lidos_desde: u.lidos_desde, lido_em: u.lido_em,
     alunos_ativos: u.alunos_ativos, sem_professor: u.sem_professor, montados_mes: u.montados_mes, montados_semana: u.montados_semana,
     prazo_meio: u.prazo_meio, acima: u.acima, linhas, semProfessor,
-    prazoLongo: linhas.filter((p) => p.prazo_meio != null && p.prazo_meio > limite).sort((a, b) => b.acima - a.acima),
+    prazoLongo: linhas.filter((p) => temPrazoLongo(p, limite)).sort((a, b) => b.acima - a.acima),
     venceMais: linhas.filter((p) => p.status === 'vence_mais').sort((a, b) => b.vencido - a.vencido),
   };
 }
@@ -167,9 +180,9 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
     }
     if (av.prazoLongo.length) {
       const l = av.prazoLongo;
-      const lista = l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (${p.acima}, o do meio é ${p.prazo_meio} dias)`).join(', ');
+      const lista = l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (o do meio é ${p.prazo_meio} dias; ${p.acima} de ${p.mes} treinos acima de ${av.limite})`).join(', ');
       itens.push({ ...base, chave: `treinos_prazo:${u.unidade}`, periodo: 'mes', valor: l.length,
-        texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} treinos com prazo acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
+        texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} treinos com prazo do meio acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
         acao: `${l.length === 1 ? 'Pergunte ao professor' : 'Pergunte a cada um'} o motivo do prazo longo e combine treinos de até ${av.limite} dias ainda neste mês.` });
     }
     return itens;

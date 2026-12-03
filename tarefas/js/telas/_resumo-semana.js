@@ -3,16 +3,16 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261202220517';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261202220517';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261202220517';
-import { celebrar } from '../jogo-visual.js?v=20261202220517';
-import { agruparVitorias } from './_vitorias.js?v=20261202220517';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261202220517';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta, mesDosProfessores } from '../resumo-regras.js?v=20261202220517';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261202220517';
-import { NOVIDADES } from '../novidades.js?v=20261202220517';
-import { somarDias, semanaDe } from '../regras.js?v=20261202220517';
+import * as dados from '../dados.js?v=20261202224916';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261202224916';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261202224916';
+import { celebrar } from '../jogo-visual.js?v=20261202224916';
+import { agruparVitorias } from './_vitorias.js?v=20261202224916';
+import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261202224916';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta, mesDosProfessores } from '../resumo-regras.js?v=20261202224916';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261202224916';
+import { NOVIDADES } from '../novidades.js?v=20261202224916';
+import { somarDias, semanaDe } from '../regras.js?v=20261202224916';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
@@ -149,7 +149,7 @@ async function cartoesGestor(ctx, p, ultimoVisto) {
   }
   const fracas = lista.filter((c) => c.pct != null && c.dias >= 2 && c.pct < 50);
   if (fracas.length) at.push(linha('📉', 'Abaixo da metade do mínimo', esc(fracas.map((c) => `${nomeCurto(c.nome, todosNomes)} (${c.pct}%)`).join(', '))));
-  const novas = novidadesPara(NOVIDADES, 'gestor', ultimoVisto, hoje, await contaCriadaEm());
+  const novas = novidadesPara(NOVIDADES, ctx.ehSuper ? 'gestor_geral' : 'gestor', ultimoVisto, hoje, await contaCriadaEm());
   const c3 = { icone: '⚠️', titulo: 'O que pede atenção',
     corpo: `${at.length ? at.join('') : '<p>Nada pedindo atenção agora. 👏</p>'}${novas.map((n) => linha('🆕', 'Novidade na Central', esc(n.texto), '', 'novidade')).join('')}` };
 
