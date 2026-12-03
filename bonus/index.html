@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261203100645">
+<link rel="stylesheet" href="../shared/marca.css?v=20261203104822">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261203100645';
+import * as motor from '../shared/bonus-motor.js?v=20261203104822';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -724,10 +724,11 @@ async function syncFromSupabase() {
   // (03/12/2026, Kaique: "eu como coordenador estou entrando nas abas de disputa e não estou vendo nenhuma") cada contestação fica no
   // mês da venda e o coordenador abre no mês mais recente: conta as abertas dos outros meses (as que esta pessoa veria) para avisar
   try {
-    const { data: dbO } = await db.from('disputes').select('month, unit, original_consultant, claimant').eq('status', 'open').neq('month', MONTH);
+    const { data: dbO } = await db.from('disputes').select('month, unit, original_consultant, claimant, defense').eq('status', 'open').neq('month', MONTH);
     const porMes = {};
-    (dbO || []).map(r => ({ month: r.month, unit: r.unit, originalConsultant: r.original_consultant, claimant: r.claimant }))
-      .filter(disputaVisivel).forEach(d => { porMes[d.month] = (porMes[d.month] || 0) + 1; });
+    const publicado = (m) => !PUBLICACOES.length || PUBLICACOES.some(p => p.mes === m);   // mês sem publicação: o botão não teria o que abrir
+    (dbO || []).map(r => ({ month: r.month, unit: r.unit, originalConsultant: r.original_consultant, claimant: r.claimant, defense: r.defense }))
+      .filter(d => disputaVisivel(d) && disputaPedeAtencao(d, true) && publicado(d.month)).forEach(d => { porMes[d.month] = (porMes[d.month] || 0) + 1; });
     const ordem = (m) => { const p = parseMonthLabel(m); return p ? p.year * 100 + p.month : 0; };
     DISPUTAS_OUTROS_MESES = Object.entries(porMes).map(([mes, n]) => ({ mes, n })).sort((a, b) => ordem(b.mes) - ordem(a.mes));
   } catch(e) { console.warn('disputas de outros meses', e); }
@@ -798,12 +799,13 @@ async function sbAddDispute(d) {
   });
   return checkSbResult(res, 'contestação');
 }
-async function sbUpdateDispute(d) {
-  const res = await db.from('disputes').update({
-    defense: d.defense, defended_at: d.defendedAt,
-    status: d.status, action: d.action, resolution: d.resolution,
-    resolved_by: d.resolvedBy, resolved_at: d.resolvedAt,
-  }).eq('local_id', d._localId);
+// (03/12/2026) cada ação grava só os campos dela: a defesa não mexe na decisão e a decisão não apaga uma defesa que chegou depois
+// que a tela abriu (antes ia tudo da cópia da tela, e uma cópia desatualizada desfazia o que outra pessoa tinha acabado de gravar)
+async function sbUpdateDispute(d, parte) {
+  const campos = parte === 'defesa'
+    ? { defense: d.defense, defended_at: d.defendedAt }
+    : { status: d.status, action: d.action, resolution: d.resolution, resolved_by: d.resolvedBy, resolved_at: d.resolvedAt };
+  const res = await db.from('disputes').update(campos).eq('local_id', d._localId);
   return checkSbResult(res, 'disputa');
 }
 
@@ -1065,6 +1067,15 @@ function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
 // contestações em que é parte (dona da venda ou quem contestou) mesmo fora das unidades dela, para poder se defender. Decidir e
 // reabrir continuam só nas unidades dela (renderDisputes).
 const disputaVisivel = (d) => unidadePermitida(d.unit) || (!!session && (d.originalConsultant === session.name || d.claimant === session.name));
+// (03/12/2026, auditoria) O número ao lado de "Disputas", o cartão "Disputas abertas" e o aviso de outros meses só contam o que pede
+// algo a quem está na tela: o coordenador conta o que decide (unidades dele) e a venda dele ainda sem defesa; a consultora conta, no
+// mês aberto, todas (como sempre) e, nos outros meses, só as dela (dona da venda ou quem contestou). Contador que não pede nada vira ruído.
+function disputaPedeAtencao(d, outroMes = false) {
+  if (!session) return false;
+  const eu = session.name;
+  if (session.role === 'coordinator') return unidadePermitida(d.unit) || (d.originalConsultant === eu && !d.defense);
+  return !outroMes || d.originalConsultant === eu || d.claimant === eu;
+}
 function loadDisputes() {
   const saved = localStorage.getItem(DISPUTES_KEY);
   return saved ? JSON.parse(saved).filter(disputaVisivel) : [];
@@ -1106,8 +1117,11 @@ let activeMonth = '';     // definido em carregarPublicacao()
 function abaInicial(busca = location.search) { return new URLSearchParams(busca).get('aba') === 'disputes' ? 'disputes' : 'overview'; }
 let activeSection = abaInicial();
 let pendingDisputeSale = null;
-let pendingResolveIdx  = null;
-let pendingDefenseIdx  = null;
+// (03/12/2026) a janela aberta guarda o CÓDIGO da contestação (local_id), não a posição na lista: o tempo real pode reordenar a lista
+let pendingResolveId  = null;
+let pendingDefenseId  = null;
+const disputaPorId = (id) => disputes.find(d => d._localId === id) || null;
+const AVISO_DISPUTA_SUMIU = 'Esta contestação não está mais nesta tela (foi apagada ou é de outro mês). Abra a aba Disputas de novo.';
 let pendingPwLogin     = null;
 let chartRanking = null;
 let chartCompare = null;
@@ -1252,7 +1266,7 @@ function switchUnit(uk, btn) {
 // ══════════════════════════════════════════════
 // Disputas: contestações abertas e, para o coordenador, também vendas que faltaram e contratos zerados esperando decisão (01/12/2026)
 function contadorDisputas() {
-  const abertas = disputes.filter(d => d.status === 'open').length + DISPUTAS_OUTROS_MESES.reduce((s, x) => s + x.n, 0);
+  const abertas = disputes.filter(d => d.status === 'open' && disputaPedeAtencao(d)).length + DISPUTAS_OUTROS_MESES.reduce((s, x) => s + x.n, 0);
   if (session.role !== 'coordinator') return abertas;
   const faltou = FALTOU.filter(f => f.mes === MONTH && f.situacao === 'coordenador').length;
   const zerados = getFilteredSales(null, { includeUnassigned: true }).filter(x => x._zerado === 'pendente').length;
@@ -1308,6 +1322,10 @@ function sectionLabel(id) {
 
 function switchSection(id) {
   activeSection = id;
+  if (typeof history !== 'undefined' && /[?&]aba=/.test(location.search)) {   // veio do aviso "Abrir <mês>": tira o ?aba= ao trocar de aba
+    const p = new URLSearchParams(location.search); p.delete('aba');
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+  }
   const lbl = sectionLabel(id);
   document.querySelectorAll('.sec-btn').forEach(b => {
     b.classList.toggle('active', b.textContent.startsWith(lbl));
@@ -2221,7 +2239,7 @@ function renderOverview(allSales) {
   const totalRen     = uniqueTypeCount(sales, 'renewal', 'relatorio');
   const totalRenF    = uniqueTypeCount(sales, 'renewal', 'filtro');
   const totalComm    = calcCommission(sales) - allDeductionsTotal(activeUnit);
-  const openDisputes = disputes.filter(d=>d.status==='open' && (!activeUnit||d.unit===activeUnit)).length;
+  const openDisputes = disputes.filter(d=>d.status==='open' && disputaPedeAtencao(d) && (!activeUnit||d.unit===activeUnit)).length;
   const unitTitle    = activeUnit ? UNIT_LABELS[activeUnit] : 'Todas as Unidades';
 
   // Cards por unidade (só na visão "Todas as Unidades")
@@ -2879,7 +2897,7 @@ function renderSalesTable(sales) {
       } else if (isDisp && dispute.claimant === session.name) {
         actionCell = `<td><span style="font-size:12px;color:var(--warning);font-weight:700">Aguardando</span></td>`;
       } else if (isDisp && s.consultant === session.name && !dispute.defense) {
-        actionCell = `<td><button class="btn-sm btn-approve" onclick="openDefenseModal(${disputes.indexOf(dispute)})" style="font-size:11px">⚔️ Me Defender</button></td>`;
+        actionCell = `<td><button class="btn-sm btn-approve" onclick="openDefenseModal(${jsArg(dispute._localId)})" style="font-size:11px">⚔️ Me Defender</button></td>`;
       } else if (isDisp && s.consultant === session.name && dispute.defense) {
         actionCell = `<td><span style="font-size:12px;color:var(--success);font-weight:700">✓ Defesa enviada</span></td>`;
       }
@@ -3253,12 +3271,12 @@ function renderDisputes(sales) {
           ⚠️ Você ainda não se defendeu desta contestação.
         </div>` : `
         <div style="background:#f5f5f5;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;color:var(--mid)">
-          Aguardando defesa de ${escHtml(shortName(d.originalConsultant))}...
+          Aguardando a defesa de ${escHtml(shortName(d.originalConsultant))}. Só ${escHtml(shortName(d.originalConsultant))} pode se defender, entrando com o próprio login (você está como ${escHtml(shortName(session.name))}).
         </div>`)}
         <p style="font-size:12px;color:var(--mid)">Enviado em ${d.createdAt}</p>
         <div class="dispute-actions">
-          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-transfer" onclick="openResolveModal(${disputes.indexOf(d)})">Analisar e Decidir</button>` : ''}
-          ${session.name === d.originalConsultant && !d.defense ? `<button class="btn-sm btn-approve" onclick="openDefenseModal(${disputes.indexOf(d)})">⚔️ Me Defender</button>` : ''}
+          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-transfer" onclick="openResolveModal(${jsArg(d._localId)})">Analisar e Decidir</button>` : ''}
+          ${session.name === d.originalConsultant && !d.defense ? `<button class="btn-sm btn-approve" onclick="openDefenseModal(${jsArg(d._localId)})">⚔️ Me Defender</button>` : ''}
         </div>
       </div>`;
     });
@@ -3277,7 +3295,7 @@ function renderDisputes(sales) {
           <strong>#${escHtml(d.displayId)}</strong>
           <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span>
           <span style="color:var(--mid);font-size:13px">${escHtml(d.unit_label)}</span>
-          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-reject" style="margin-left:auto" onclick="reopenDispute(${disputes.indexOf(d)})" title="Desfaz a decisão e devolve a disputa para Em Aberto">↩ Reabrir</button>` : ''}
+          ${isCoord && unidadePermitida(d.unit) ? `<button class="btn-sm btn-reject" style="margin-left:auto" onclick="reopenDispute(${jsArg(d._localId)})" title="Desfaz a decisão e devolve a disputa para Em Aberto">↩ Reabrir</button>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 14px">
           ${transf ? `
@@ -3513,7 +3531,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261203100645'),
+      import('../shared/bonus-config-editor.js?v=20261203104822'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -3800,11 +3818,13 @@ async function submitDispute() {
 // ══════════════════════════════════════════════
 //  DEFENSE MODAL
 // ══════════════════════════════════════════════
-function openDefenseModal(idx) {
-  pendingDefenseIdx = idx;
-  const d = disputes[idx];
+function openDefenseModal(id) {
+  const d = disputaPorId(id);
+  if (!d) { alert(AVISO_DISPUTA_SUMIU); return; }
+  pendingDefenseId = id;
   const sales = getFilteredSales();
-  const sale  = sales.find(s => s.line_id === d.saleId && s.unit === d.unit);
+  // venda de outra unidade (coordenadora que vende fora das unidades dela): procura em todas as vendas do mês
+  const sale  = sales.find(s => s.line_id === d.saleId && s.unit === d.unit) || RAW_SALES_TODAS.find(s => s.line_id === d.saleId && s.unit === d.unit);
   document.getElementById('defense-sale-info').innerHTML = `
     <strong>Aluno:</strong> ${escHtml(sale ? sale.student : d.displayId)} (#${escHtml(d.displayId)})<br>
     <strong>Tipo:</strong> <span class="tag tag-type">${disputeTypeLabel(d.saleId)}</span><br>
@@ -3819,21 +3839,24 @@ function openDefenseModal(idx) {
 async function submitDefense() {
   const defense = document.getElementById('defense-reason').value.trim();
   if (!defense) { alert('Escreva sua defesa antes de enviar.'); return; }
-  disputes[pendingDefenseIdx].defense = defense;
-  disputes[pendingDefenseIdx].defendedAt = new Date().toLocaleDateString('pt-BR');
+  const d = disputaPorId(pendingDefenseId);   // procura de novo: a lista pode ter sido recarregada com a janela aberta
+  if (!d) { closeModal('modal-defense'); alert(AVISO_DISPUTA_SUMIU); return; }
+  d.defense = defense;
+  d.defendedAt = new Date().toLocaleDateString('pt-BR');
   saveDisputesLocal(disputes);
   closeModal('modal-defense');
   buildSectionNav();
   renderSection('disputes');
-  await sbUpdateDispute(disputes[pendingDefenseIdx]);
+  await sbUpdateDispute(d, 'defesa');
 }
 
 // ══════════════════════════════════════════════
 //  RESOLVE MODAL
 // ══════════════════════════════════════════════
-function openResolveModal(idx) {
-  pendingResolveIdx = idx;
-  const d = disputes[idx];
+function openResolveModal(id) {
+  const d = disputaPorId(id);
+  if (!d) { alert(AVISO_DISPUTA_SUMIU); return; }
+  pendingResolveId = id;
   document.getElementById('resolve-info').innerHTML = `
     <strong>Venda #${escHtml(d.displayId)}</strong> — ${escHtml(d.unit_label)}<br>
     <strong>Tipo:</strong> <span class="tag tag-type" style="margin-top:4px">${disputeTypeLabel(d.saleId)}</span><br><br>
@@ -3853,7 +3876,8 @@ function openResolveModal(idx) {
 async function resolveDispute(action) {
   const res = document.getElementById('resolve-reason').value.trim();
   if (!res) { alert('Informe a justificativa da decisão.'); return; }
-  const d = disputes[pendingResolveIdx];
+  const d = disputaPorId(pendingResolveId);   // procura de novo: a lista pode ter sido recarregada com a janela aberta
+  if (!d) { closeModal('modal-resolve'); alert(AVISO_DISPUTA_SUMIU); return; }
   d.status     = 'resolved';
   d.action     = action;
   d.resolution = res;
@@ -3863,14 +3887,14 @@ async function resolveDispute(action) {
   closeModal('modal-resolve');
   buildSectionNav();
   renderSection('disputes');
-  await sbUpdateDispute(d);
+  await sbUpdateDispute(d, 'decisao');
 }
 
 // Desfaz a decisão (ex.: coordenador decidiu errado): a disputa volta para "Em Aberto".
 // Mantém contestação e defesa; limpa decisão e responsável. Se a decisão era "transferir",
 // a venda volta sozinha para o consultor original (a transferência só vale para disputa resolvida).
-async function reopenDispute(idx) {
-  const d = disputes[idx];
+async function reopenDispute(id) {
+  const d = disputaPorId(id);
   if (!d || d.status !== 'resolved') return;
   const decisao = d.action === 'transfer' ? `A venda #${d.displayId} volta para ${shortName(d.originalConsultant)}.` : 'A venda continua com o consultor atual.';
   if (!confirm(`Reabrir a disputa #${d.displayId}?
@@ -3886,7 +3910,7 @@ A decisão anterior será apagada e a disputa volta para "Em Aberto".`)) return;
   destroyCharts();
   buildSectionNav();
   renderSection('disputes');
-  await sbUpdateDispute(d);
+  await sbUpdateDispute(d, 'decisao');
 }
 
 // ══════════════════════════════════════════════

@@ -1,11 +1,13 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261203100645';
+import { sb } from '../../shared/sessao.js?v=20261203104822';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
-let comoId = null;
-export const verComo = (id) => { comoId = id || null; };
+// (03/12/2026) A trava fica também na página (globalThis): depois de uma publicação, uma aba aberta antes carrega uma 2ª cópia deste
+// arquivo (endereço com a versão nova) para cada tela ainda não aberta; essa cópia começa travada se a página está no "ver como".
+let comoId = globalThis.__centralVerComo || null;
+export const verComo = (id) => { comoId = id || null; globalThis.__centralVerComo = comoId; };
 export const vendoComo = () => comoId;
 export const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo e o WhatsApp não abre.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias']);
