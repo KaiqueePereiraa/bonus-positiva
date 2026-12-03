@@ -8,13 +8,13 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203120642';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203120642';
+import * as dados from '../dados.js?v=20261203123052';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203123052';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
   faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor,
-  LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261203120642';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203120642';
+  LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261203123052';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203123052';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],

@@ -1,6 +1,6 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261203120642';
+import { semanaDe } from './regras.js?v=20261203123052';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -140,9 +140,10 @@ export function textosPainel(d, nomeLista = (c) => c) {
 }
 
 // a frase de cima da lista: quantos, e o aviso quando o número da tela já mudou (a página abriu antes de alguém marcar um contato)
-export function resumoContatos(n, esperado, um, varios) {
+// repete: false nas listas de pessoas (cada pessoa uma vez), sem a nota de "uma linha por contato"
+export function resumoContatos(n, esperado, um, varios, { repete = true } = {}) {
   let t = `${n} ${n === 1 ? um : varios}.`;
-  if (n > 1) t += ' Uma linha por contato: a mesma pessoa pode aparecer em mais de uma lista.';
+  if (repete && n > 1) t += ' Uma linha por contato: a mesma pessoa pode aparecer em mais de uma lista.';
   if (esperado != null && n !== esperado) t += ` O número na tela era ${esperado}: a lista mudou desde que a página abriu.`;
   return t;
 }

@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261203120642';
+import { sb } from '../../shared/sessao.js?v=20261203123052';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -10,7 +10,8 @@ let comoId = globalThis.__centralVerComo || null;
 export const verComo = (id) => { comoId = id || null; globalThis.__centralVerComo = comoId; };
 export const vendoComo = () => comoId;
 export const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo e o WhatsApp não abre.';
-const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias']);
+const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
+  'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas']);   // 237/238: listas dos números clicáveis (só leitura)
 const travar = () => { if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
   if (comoId && !SO_LEITURA.has(nome)) travar();
@@ -253,6 +254,18 @@ export const meusDias = async (userId) => ok(await sb.from('dias_consultora').se
 export const desempenhoComercial = (mes) => rpc('desempenho_comercial', { p_mes: mes, p_como: comoId || null });
 // Kanban da WasFit espelhado e conversão por professor (gestor)
 export const kanbanWasfit = () => rpc('kanban_wasfit', {});
+// (238, números clicáveis) todos os contatos do kanban (sem o celular), para o "N no kanban" de cada consultora
+export const kanbanContatos = () => rpc('kanban_contatos', {});
+// (238) quem forma um número que vem da EVO (comercial: oportunidades/vendas; saldo: quem entrou/saiu): códigos do banco + nomes da EVO
+// na hora, pela Edge Function pessoas-evo (não ficam guardados). pedido = { tipo, mes, unidades|unidade, lista, periodo?, dono? }
+export async function pessoasEvo(pedido) {
+  const { data, error } = await sb.functions.invoke('pessoas-evo', { body: pedido });
+  if (error) {
+    const detalhe = await error.context?.json?.().catch(() => null);
+    throw new Error(detalhe?.erro || 'Não foi possível buscar a lista.');
+  }
+  return data;
+}
 // Aba Professores: retenção dos alunos das turmas e conversão da aula experimental, por professor
 export const professoresPainel = (mes) => rpc('professores_painel', { p_mes: mes });
 // Treinos por professor (plano E, 02/12/2026): unidades de academia com treinos lidos da EVO (só o gestor)

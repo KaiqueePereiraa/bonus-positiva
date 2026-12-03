@@ -1,20 +1,21 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203120642';
-import * as dados from '../dados.js?v=20261203120642';
-import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203120642';
-import { somarDias, semanaDe } from '../regras.js?v=20261203120642';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203123052';
+import * as dados from '../dados.js?v=20261203123052';
+import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203123052';
+import { somarDias, semanaDe } from '../regras.js?v=20261203123052';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261203120642';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203120642';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203120642';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203120642';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN } from '../painel-comercial.js?v=20261203120642';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261203120642';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203120642';
+import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261203123052';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203123052';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203123052';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203123052';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos } from '../painel-comercial.js?v=20261203123052';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261203123052';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203123052';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -62,6 +63,8 @@ export async function render(el, ctx) {
   // (03/12/2026) números clicáveis: cada número de pessoas abre os contatos que formam ele (painel_pessoas; kanban do que já carregou)
   const unAtivas = ativas.map((u) => u.id).join(',');
   const cards = sinais(unidades, (n, chave) => numLista(n, { pp: chave, un: unAtivas }));
+  // números da EVO (238): oportunidades/vendas (unidades da linha; dono = a chave da consultora no Comercial)
+  const nc = (n, com, per, un, dono) => numLista(n, { com, per, un: (un || []).join(','), ...(dono ? { dono } : {}) });
   const todas = ativas.flatMap((u) => u.consultoras.map((c) => ({ ...c, unidade: u.nome })));
 
   el.innerHTML = `
@@ -76,8 +79,8 @@ export async function render(el, ctx) {
     ${mes.length ? `<div class="cartao"><h2>Como está o mês <span class="selo cinza">vs mês anterior até o mesmo dia</span></h2>
       <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Situação</th></tr></thead><tbody>
       ${mes.map((u) => { const [cor, rot] = SIT[u.situacao]; return `<tr><td class="nome">${esc(u.nome)}</td>
-        <td>${u.atual?.oportunidades ?? 0}<span class="sub">antes ${u.anterior?.oportunidades ?? 0}</span></td>
-        <td>${u.atual?.vendas ?? 0}<span class="sub">antes ${u.anterior?.vendas ?? 0}</span></td>
+        <td>${nc(u.atual?.oportunidades ?? 0, 'oportunidades', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.oportunidades ?? 0, 'oportunidades', 'anterior', u.unidades)}</span></td>
+        <td>${nc(u.atual?.vendas ?? 0, 'vendas', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.vendas ?? 0, 'vendas', 'anterior', u.unidades)}</span></td>
         <td><b>${pc(u.taxa)}</b><span class="sub">antes ${pc(u.taxaAnt)}</span></td>
         <td><span class="selo ${cor}">${rot}</span><span class="sub">${esc(u.diagnostico)}</span></td></tr>`; }).join('')}
       </tbody></table></div>
@@ -98,8 +101,8 @@ export async function render(el, ctx) {
             <td>${c.atrasados ? `<b style="color:var(--danger)">${numLista(c.atrasados, { pp: 'atrasados', cons: c.id })}</b>` : '—'}</td>
             <td>${ult ? dataHora(ult).slice(-5) : '<span class="dica">nenhum hoje</span>'}</td>
             <td>${sem?.pct != null ? `${sem.pct}% <span class="sub">mínimo em ${sem.dias_bateu} de ${sem.dias === 1 ? '1 dia' : `${sem.dias} dias`}</span>` : '<span class="dica">—</span>'}</td>
-            ${(() => { const ca = carteiraDe(com, c.nome); return `<td>${ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${ca.vendas} de ${ca.contatos} viraram cliente</span>` : '<span class="dica">—</span>'}</td>`; })()}
-            ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${numLista(k.critico, { kb: 'critico', dona: c.nome })} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${numLista(k.atrasado, { kb: 'urgente', dona: c.nome })} atras.</span> ` : ''}<span class="sub">${k.contatos} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
+            ${(() => { const ca = carteiraDe(com, c.nome); return `<td>${ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${nc(ca.vendas, 'vendas', 'atual', ca.unidades, ca.evo)} de ${nc(ca.contatos, 'oportunidades', 'atual', ca.unidades, ca.evo)} viraram cliente</span>` : '<span class="dica">—</span>'}</td>`; })()}
+            ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${numLista(k.critico, { kb: 'critico', dona: c.nome })} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${numLista(k.atrasado, { kb: 'urgente', dona: c.nome })} atras.</span> ` : ''}<span class="sub">${numLista(k.contatos, { kb: 'todos', dona: c.nome })} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
             <td class="acoes"><button class="btn sec peq" data-ver-como="${c.id}" title="Ver a Central como ${esc(c.nome)} vê (só para olhar)">👁 Ver tela</button></td></tr>`;
         }).join('')}</tbody></table></div>
         <details class="como-ler"><summary>Como ler esta tabela</summary><p class="dica">Pendentes = contatos em aberto em todas as listas dela. "Livre" = zerou as listas: dá para passar uma Lista a fazer. Semana = mínimo cumprido nos dias já fechados desta semana. Carteira do mês = o que ela cadastrou + o que assumiu da IA, quantos viraram cliente (comparado com a equipe). Kanban = contatos dela na WasFit, críticos e atrasados.</p></details>
@@ -122,7 +125,7 @@ export async function render(el, ctx) {
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
   ligarAtencao(el.querySelector('#atencao'), lista, feitos, hojeIso, ctx);
   // números clicáveis: ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia a cada visita)
-  el.querySelectorAll('[data-pp],[data-kb]').forEach((b) => b.addEventListener('click', (e) => {
+  el.querySelectorAll('[data-pp],[data-kb],[data-com],[data-sd]').forEach((b) => b.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx });
   }));
@@ -144,6 +147,32 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
   const esperado = Number(b.textContent) || null;
   const nomeLista = (c) => NOMES_CONTROLE[c] || c;
   const pnome = (n) => String(n || '').split(' ')[0];
+  const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+  if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
+    const un = String(d.un || '').split(',').filter(Boolean);
+    const quem = d.dono ? pnome(cap(d.dono)) : un.map(nomeU).join(' + ');
+    const mes = d.sd ? d.mes : `${hoje.slice(0, 8)}01`;
+    const tx = d.com ? textosComercial(d, { quem, mes, hoje }) : textosSaldo(d, { quem: nomeU(d.un), mes });
+    const pedido = d.com ? { tipo: 'comercial', mes, unidades: un, lista: d.com, periodo: d.per, dono: d.dono || null }
+      : { tipo: 'saldo', mes: `${String(d.mes).slice(0, 7)}-01`, unidade: d.un, lista: d.sd };
+    abrirLista(tx.titulo, async () => {
+      const r = await dados.pessoasEvo(pedido);
+      const ps = r?.pessoas || [];
+      const semTipo = d.sd === 'entradas' && ps.some((x) => !x.tipo) ? 'Neste mês a leitura guardou só quem entrou, sem dizer se foi matrícula ou rematrícula nem a data.' : '';
+      return { resumo: resumoContatos(ps.length, esperado, tx.um, tx.varios, { repete: false }), aviso: [r?.aviso, semTipo].filter(Boolean).join(' '),
+        cab: d.com ? CAB_COMERCIAL : CAB_SALDO, linhas: d.com ? linhasComercial(ps, nomeU) : linhasSaldoPessoas(ps, nomeU), arquivo: `${nomeArquivo(tx.titulo)}.csv` };
+    }, 'Buscando os nomes na EVO…');
+    return;
+  }
+  if (d.kb === 'todos') {   // todos os contatos dela no kanban (lidos na hora; o número é de quando a página abriu)
+    const titulo = `Kanban — contatos de ${pnome(d.dona)}`;
+    abrirLista(titulo, async () => {
+      const ls = contatosKanbanDe(await dados.kanbanContatos(), d.dona);
+      return { resumo: resumoContatos(ls.length, esperado, 'contato no kanban da WasFit', 'contatos no kanban da WasFit', { repete: false }),
+        cab: CAB_KANBAN_TODOS, linhas: linhasKanbanTodos(ls, nomeU), daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` };
+    }, 'Buscando os contatos do kanban…');
+    return;
+  }
   if (d.kb) {
     const al = alertasDe(kb, d.dona, d.kb);
     const [um, varios, tit] = d.kb === 'critico' ? ['contato crítico', 'contatos críticos', 'críticos'] : ['contato atrasado', 'contatos atrasados', 'atrasados'];
@@ -234,16 +263,18 @@ function listasDaSemana(tarefas, hoje) {
 // Entradas × saídas de alunos (EVO, pessoas): este mês até hoje e o saldo dos 3 meses fechados
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function quadroSaldo(linhas, ctx) {
+  // (238) quem entrou e quem saiu abre a lista (códigos guardados na leitura + nomes da EVO na hora); o saldo é diferença: não abre
+  const ns = (n, sd, un, mes) => numLista(n, { sd, un, mes });
   const sinal = (n) => (n == null ? '—' : n > 0 ? `+${n}` : String(n));
   const cor = (n) => (n == null ? '' : n < 0 ? 'vermelho' : n > 0 ? 'verde' : 'cinza');
   const meses = [...new Set(linhas.flatMap((l) => l.antes.map((a) => a.mes)))].sort().reverse().slice(0, 3);
   return `<div class="cartao"><h2>Entradas × saídas de alunos <span class="selo cinza">EVO · pessoas</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Entraram este mês</th><th>Saíram este mês</th><th>Saldo do mês</th>${meses.map((m) => `<th>${MESES_CURTOS[+m.slice(5, 7) - 1]}</th>`).join('')}</tr></thead><tbody>
     ${linhas.map((l) => `<tr><td class="nome">${esc(ctx.nomeUnidade(l.unidade).replace('Positiva ', '').replace('Acqua ', ''))}${l.aviso ? `<span class="sub">⚠️ ${esc(l.aviso)}</span>` : ''}</td>
-      <td>${l.atual ? `<b>${l.atual.entradas}</b><span class="sub">${l.atual.matriculas} matrículas · ${l.atual.rematriculas} rematrículas</span>` : '—'}</td>
-      <td>${l.atual ? `<b>${l.atual.saidas}</b><span class="sub">${l.atual.cancelados} cancelaram · ${l.atual.vencidos} venceram sem renovar</span>` : '—'}</td>
+      <td>${l.atual ? `<b>${ns(l.atual.entradas, 'entradas', l.unidade, l.atual.mes)}</b><span class="sub">${ns(l.atual.matriculas, 'matriculas', l.unidade, l.atual.mes)} matrículas · ${ns(l.atual.rematriculas, 'rematriculas', l.unidade, l.atual.mes)} rematrículas</span>` : '—'}</td>
+      <td>${l.atual ? `<b>${ns(l.atual.saidas, 'saidas', l.unidade, l.atual.mes)}</b><span class="sub">${ns(l.atual.cancelados, 'cancelados', l.unidade, l.atual.mes)} cancelaram · ${ns(l.atual.vencidos, 'vencidos', l.unidade, l.atual.mes)} venceram sem renovar</span>` : '—'}</td>
       <td>${l.atual ? `<span class="selo ${cor(l.saldo)}">${sinal(l.saldo)}</span>` : '—'}</td>
-      ${meses.map((m) => { const a = l.antes.find((x) => x.mes === m); return `<td>${a ? `<span class="selo ${cor(a.saldo)}">${sinal(a.saldo)}</span><span class="sub">${a.entradas} entraram · ${a.saidas} saíram</span>` : '—'}</td>`; }).join('')}</tr>`).join('')}
+      ${meses.map((m) => { const a = l.antes.find((x) => x.mes === m); return `<td>${a ? `<span class="selo ${cor(a.saldo)}">${sinal(a.saldo)}</span><span class="sub">${ns(a.entradas, 'entradas', l.unidade, a.mes)} entraram · ${ns(a.saidas, 'saidas', l.unidade, a.mes)} saíram</span>` : '—'}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div>
     <details class="como-ler"><summary>Como é contado</summary><p class="dica">Conta pessoas, lidas da EVO todo dia cedo, pelos contratos de cada ficha. Entrou = começou um contrato no mês: aluno novo ou ex-aluno que voltou (renovação e troca de plano não contam; quem já foi Gympass entra quando compra um plano da academia e está ativo). Saiu = cancelou ou o contrato venceu sem renovar e não voltou em até 15 dias. Ficam fora os planos da lista "Planos que não contam como aluno nem como venda" (Configurações → EVO) e os planos com categoria na EVO diferente de "Nenhuma" (VIP, colaborador e semelhantes). No mês atual, quem venceu e ainda vai renovar conta como saída até renovar; o mês que acabou de fechar pode mudar até o dia 16, quando a EVO é relida com os 15 dias completos.</p></details></div>`;
 }

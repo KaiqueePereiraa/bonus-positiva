@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203120642';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203123052';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -18,7 +18,9 @@ export function timesDaUnidade(comercial, unidade) {
 export function linhasMes(comercial, unidade) {
   const linhas = [];
   for (const t of timesDaUnidade(comercial, unidade)) {
-    const us = t.por_unidade?.length > 1 ? t.por_unidade : [{ id: t.id, nome: t.nome, atual: t.atual, anterior: t.anterior }];
+    // unidades: as que formam os números da linha (03/12/2026, números clicáveis: a lista pede as mesmas)
+    const us = t.por_unidade?.length > 1 ? t.por_unidade.map((u) => ({ ...u, unidades: [u.id] }))
+      : [{ id: t.id, nome: t.nome, atual: t.atual, anterior: t.anterior, unidades: t.unidades || [t.id] }];
     linhas.push(...avaliarUnidades(us).map((u) => ({ ...u, nome: String(u.nome).replace('Positiva ', '').replace('Acqua ', '') })));
   }
   return unidade ? linhas.filter((l) => l.id === unidade || !(comercial?.times || []).some((t) => t.por_unidade?.some((u) => u.id === l.id))) : linhas;
@@ -57,7 +59,8 @@ export function itensComercial(comercial, kanban, unidade) {
 export function carteiraDe(comercial, nome) {
   for (const t of comercial?.times || []) {
     const p = avaliarTime(t).find((x) => x.nome === nome);
-    if (p) return { contatos: p.atual.cadastros, vendas: p.atual.vendas, taxa: p.taxa ?? pct(p.atual.vendas, p.atual.cadastros), status: p.status };
+    if (p) return { contatos: p.atual.cadastros, vendas: p.atual.vendas, taxa: p.taxa ?? pct(p.atual.vendas, p.atual.cadastros), status: p.status,
+      evo: p.evo, unidades: t.unidades || [t.id] };   // a chave dela no Comercial e as unidades do time (a lista pede as mesmas)
   }
   return null;
 }
@@ -79,6 +82,55 @@ export const CAB_KANBAN = ['Contato', 'Coluna', 'Sem ação há', 'Na coluna há
 const tempoKanban = (h) => (h == null ? '—' : h < 1 ? 'menos de 1 h' : h < 48 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} dias`);
 export const linhasKanban = (alertas, nomeUnidade = (u) => u) =>
   (alertas || []).map((a) => [a.contato || '—', a.coluna || '—', tempoKanban(a.horas_sem_acao), tempoKanban(a.horas_na_coluna), a.unidade ? nomeUnidade(a.unidade) : '—']);
+
+// ── (03/12/2026, migração 238) as listas dos números que vêm da EVO e do kanban inteiro ──
+const ddmm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '—');
+const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const somaDias = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ultimoDia = (ini) => { const d = new Date(`${ini}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1, 0); return d.toISOString().slice(0, 10); };
+const mesAntes = (ini) => { const d = new Date(`${ini}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1, 1); return d.toISOString().slice(0, 10); };
+const dias = (a, b) => Math.round((new Date(`${b}T12:00:00Z`) - new Date(`${a}T12:00:00Z`)) / 864e5);
+
+// o período de cada número do comercial, como desempenho_comercial: o mês até hoje; o anterior até o mesmo dia (mês fechado: inteiro)
+export function janelaComercial(mes, per, hoje) {
+  const ini = `${mes.slice(0, 7)}-01`, fim = ultimoDia(ini), corte = hoje < fim ? hoje : fim;
+  if (per !== 'anterior') return { de: ini, ate: corte };
+  const ini2 = mesAntes(ini), fim2 = ultimoDia(ini2);
+  const corte2 = corte < fim ? [fim2, somaDias(ini2, dias(ini, corte))].sort()[0] : fim2;
+  return { de: ini2, ate: corte2 };
+}
+export const CAB_COMERCIAL = ['Código EVO', 'Nome', 'Unidade', 'Cadastro', 'Virou cliente', 'Consultora', 'Como conheceu'];
+export const linhasComercial = (pessoas, nomeUnidade = (u) => u) => (pessoas || []).map((x) => [String(x.id_prospect ?? '—'), x.nome || '—',
+  x.unidade ? nomeUnidade(x.unidade) : '—', ddmm(x.data_cadastro), ddmm(x.virou_em), x.dono ? cap(x.dono) : x.ia ? 'IA (sem dona)' : '—', x.canal || '—']);
+// d = { com: oportunidades|vendas, per: atual|anterior }; quem = a unidade ou a consultora
+export function textosComercial(d, { quem, mes, hoje }) {
+  const j = janelaComercial(mes, d.per, hoje), per = `entre ${ddmm(j.de)} e ${ddmm(j.ate)}`;
+  const titulo = `${d.com === 'vendas' ? 'Vendas' : 'Oportunidades'} — ${quem} (${d.per === 'anterior' ? 'mês anterior até o mesmo dia' : 'este mês'})`;
+  return d.com === 'vendas'
+    ? { titulo, um: `venda: cadastrou ${per} e virou cliente no mesmo período`, varios: `vendas: cadastraram ${per} e viraram cliente no mesmo período` }
+    : { titulo, um: `oportunidade: cadastro ${per}`, varios: `oportunidades: cadastros ${per}` };
+}
+
+const TIPO_SALDO = { enrollment: 'Matrícula', 're-enrollment': 'Rematrícula', cancelou: 'Cancelou', venceu: 'Venceu sem renovar' };
+export const CAB_SALDO = ['Código EVO', 'Nome', 'Unidade', 'Tipo', 'Data'];
+export const linhasSaldoPessoas = (pessoas, nomeUnidade = (u) => u) => (pessoas || []).map((x) => [String(x.id_member ?? '—'), x.nome || '—',
+  x.unidade ? nomeUnidade(x.unidade) : '—', TIPO_SALDO[x.tipo] || 'Entrou', ddmm(x.data)]);
+const SALDO = { entradas: ['Entraram', 'pessoa entrou', 'pessoas entraram'], matriculas: ['Matrículas', 'matrícula (aluno novo)', 'matrículas (alunos novos)'],
+  rematriculas: ['Rematrículas', 'rematrícula (ex-aluno que voltou)', 'rematrículas (ex-alunos que voltaram)'], saidas: ['Saíram', 'pessoa saiu', 'pessoas saíram'],
+  cancelados: ['Cancelaram', 'pessoa cancelou', 'pessoas cancelaram'], vencidos: ['Venceram sem renovar', 'pessoa venceu sem renovar', 'pessoas venceram sem renovar'] };
+export function textosSaldo(d, { quem, mes }) {
+  const [t, um, varios] = SALDO[d.sd] || ['Pessoas', 'pessoa', 'pessoas'];
+  const m = `em ${MESES[+String(mes).slice(5, 7) - 1]}`;
+  return { titulo: `${t} ${m} — ${quem}`, um: `${um} ${m}`, varios: `${varios} ${m}` };
+}
+
+// todos os contatos de uma consultora no kanban (a mesma dona pelo primeiro nome, como kanbanDe), sem o celular
+export const contatosKanbanDe = (lista, nome) => { const pn = primeiro(nome); return pn ? (lista || []).filter((a) => primeiro(a.dona) === pn) : []; };
+const NIVEL = { critico: 'Crítico', urgente: 'Atrasado', normal: 'Normal', espera: 'Na fila de espera', fora: 'Coluna não monitorada' };
+export const CAB_KANBAN_TODOS = ['Contato', 'Coluna', 'Situação', 'Sem ação há', 'Na coluna há', 'Unidade'];
+export const linhasKanbanTodos = (lista, nomeUnidade = (u) => u) => (lista || []).map((a) => [a.contato || '—', a.coluna || '—', NIVEL[a.nivel] || a.nivel || '—',
+  tempoKanban(a.horas_sem_acao), tempoKanban(a.horas_na_coluna), a.unidade ? nomeUnidade(a.unidade) : '—']);
 
 // Entradas × saídas de alunos por unidade (EVO, contando pessoas): o mês atual até hoje e o saldo dos 3 meses fechados.
 // Saldo negativo = a "caixa d'água" está esvaziando (saiu mais gente do que entrou).
