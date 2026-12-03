@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203123052';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203124315';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -37,12 +37,15 @@ export function itensComercial(comercial, kanban, unidade) {
     if (a) itens.push({ texto: `${a.pior.nome} converte ${br(a.pior.taxa)}% da carteira e ${a.melhor.nome} ${br(a.melhor.taxa)}% (${br(a.gap)} pontos de diferença${(t.unidades || []).length > 1 ? `; equipe ${t.nome}` : ''}).`, acao: `Acompanhe o kanban de ${a.pior.nome} e veja o que ${a.melhor.nome} faz diferente.`, rota: '#/comercial', chave: `carteiras:${t.id}`, periodo: 'semana', valor: a.gap });
     const pu = unidade ? (t.por_unidade || []).find((u) => u.id === unidade) : null;   // com unidade escolhida, o funil é o dela (146)
     const sd = (pu?.funil_ia ?? t.funil_ia)?.atual?.sem_dona || 0;
-    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/comercial', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd });
+    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/comercial', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd,
+      // (239) abre os cadastros da IA sem dona do mês (comercial_pessoas sem dono, só os da IA — igual a funil_ia.atual.sem_dona no mês atual)
+      num: { n: sd, dados: { com: 'oportunidades', per: 'atual', un: (pu ? [pu.id] : t.unidades || [t.id]).join(','), dono: '__sem_dono__', ia: '1' } } });
   }
   const cr = kanban?.niveis?.critico || 0;
   if (cr > 0) {
     const quem = (kanban.pessoas || []).filter((p) => p.critico).sort((a, b) => b.critico - a.critico).slice(0, 3).map((p) => `${p.dona} (${p.critico})`).join(', ');
-    itens.push({ texto: `${cr} contato${cr > 1 ? 's' : ''} crítico${cr > 1 ? 's' : ''} no kanban da WasFit${quem ? `: ${quem}` : ''}.`, acao: 'Cobre um retorno hoje.', rota: '#/kanban', chave: `kanban-critico:${unidade || 'todas'}`, valor: cr });
+    itens.push({ texto: `${cr} contato${cr > 1 ? 's' : ''} crítico${cr > 1 ? 's' : ''} no kanban da WasFit${quem ? `: ${quem}` : ''}.`, acao: 'Cobre um retorno hoje.', rota: '#/kanban', chave: `kanban-critico:${unidade || 'todas'}`, valor: cr,
+      num: { n: cr, dados: { kb: 'critico' } } });   // só o total do começo abre (todos os críticos, com os sem dona)
   }
   // com uma unidade escolhida no topo, só a fila dela (30/11: o Club mostrava a fila da Laranjeiras)
   const esTotal = kanban?.espera;
@@ -50,7 +53,8 @@ export function itensComercial(comercial, kanban, unidade) {
   const es = unidade ? (esUn ? { ...esTotal, aguardando: esUn.aguardando, mais_antigo_min: esUn.mais_antigo_min, por_unidade: [] } : null) : esTotal;
   if (es?.aguardando && (es.mais_antigo_min || 0) >= 30) {
     const un = (es.por_unidade || []).filter((x) => x.aguardando).map((x) => `${x.nome} ${x.aguardando}`).join(' · ');
-    itens.push({ texto: `${es.aguardando} contato${es.aguardando > 1 ? 's' : ''} esperando na fila "${es.tag || 'Em espera'}" — o mais antigo há ${tempo(es.mais_antigo_min)}${un ? ` (${un})` : ''}.`, acao: 'Alguém precisa assumir agora.', rota: '#/kanban', chave: `fila-espera:${unidade || 'todas'}`, valor: es.aguardando });
+    itens.push({ texto: `${es.aguardando} contato${es.aguardando > 1 ? 's' : ''} esperando na fila "${es.tag || 'Em espera'}" — o mais antigo há ${tempo(es.mais_antigo_min)}${un ? ` (${un})` : ''}.`, acao: 'Alguém precisa assumir agora.', rota: '#/kanban', chave: `fila-espera:${unidade || 'todas'}`, valor: es.aguardando,
+      num: { n: es.aguardando, dados: { kb: 'espera', ...(unidade ? { un: unidade } : {}) } } });   // a fila inteira (239: kanban_espera_contatos)
   }
   return itens;
 }
@@ -79,6 +83,12 @@ export function alertasDe(kanban, nome, nivel) {
   return pn ? (kanban?.alertas || []).filter((a) => a.nivel === nivel && primeiro(a.dona) === pn) : [];
 }
 export const CAB_KANBAN = ['Contato', 'Coluna', 'Sem ação há', 'Na coluna há', 'Unidade'];
+// (239) todos os alertas de um nível, de todas as donas (inclusive "Sem dona (IA)"): o total da frase de "Precisa da sua atenção"
+export const alertasTodos = (kanban, nivel) => (kanban?.alertas || []).filter((a) => a.nivel === nivel);
+// (239) quem está na fila de espera (kanban_espera_contatos: a lista inteira, sem o celular)
+export const CAB_ESPERA = ['Contato', 'Unidade', 'Esperando há', 'Quem colocou na fila'];
+export const linhasEspera = (lista, nomeUnidade = (u) => u) =>
+  (lista || []).map((x) => [x.contato || '—', x.unidade ? nomeUnidade(x.unidade) : '—', tempo(x.minutos) || '—', x.colocou || '—']);
 const tempoKanban = (h) => (h == null ? '—' : h < 1 ? 'menos de 1 h' : h < 48 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} dias`);
 export const linhasKanban = (alertas, nomeUnidade = (u) => u) =>
   (alertas || []).map((a) => [a.contato || '—', a.coluna || '—', tempoKanban(a.horas_sem_acao), tempoKanban(a.horas_na_coluna), a.unidade ? nomeUnidade(a.unidade) : '—']);
@@ -106,7 +116,8 @@ export const linhasComercial = (pessoas, nomeUnidade = (u) => u) => (pessoas || 
 // d = { com: oportunidades|vendas, per: atual|anterior }; quem = a unidade ou a consultora
 export function textosComercial(d, { quem, mes, hoje }) {
   const j = janelaComercial(mes, d.per, hoje), per = `entre ${ddmm(j.de)} e ${ddmm(j.ate)}`;
-  const titulo = `${d.com === 'vendas' ? 'Vendas' : 'Oportunidades'} — ${quem} (${d.per === 'anterior' ? 'mês anterior até o mesmo dia' : 'este mês'})`;
+  const titulo = `${d.ia ? 'Cadastros da IA sem dona' : d.com === 'vendas' ? 'Vendas' : 'Oportunidades'} — ${quem} (${d.per === 'anterior' ? 'mês anterior até o mesmo dia' : 'este mês'})`;
+  if (d.ia) return { titulo, um: `cadastro da IA sem dona: cadastro ${per}`, varios: `cadastros da IA sem dona: cadastros ${per}` };
   return d.com === 'vendas'
     ? { titulo, um: `venda: cadastrou ${per} e virou cliente no mesmo período`, varios: `vendas: cadastraram ${per} e viraram cliente no mesmo período` }
     : { titulo, um: `oportunidade: cadastro ${per}`, varios: `oportunidades: cadastros ${per}` };

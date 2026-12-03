@@ -1,6 +1,6 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261203123052';
+import { semanaDe } from './regras.js?v=20261203124315';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -141,6 +141,15 @@ export function textosPainel(d, nomeLista = (c) => c) {
 
 // a frase de cima da lista: quantos, e o aviso quando o número da tela já mudou (a página abriu antes de alguém marcar um contato)
 // repete: false nas listas de pessoas (cada pessoa uma vez), sem a nota de "uma linha por contato"
+// (239) o número que abre a lista dentro de uma frase de "Precisa da sua atenção": num = { n, pos?, dados }. Devolve as três partes
+// só se o número estiver mesmo naquela posição (e não for pedaço de um número maior); senão a frase fica como texto.
+export function partesDoNumero(texto, num) {
+  if (!num || !(Number(num.n) > 0)) return null;
+  const t = String(texto ?? ''), s = String(num.n), pos = num.pos || 0;
+  if (t.slice(pos, pos + s.length) !== s || /\d/.test(t.charAt(pos + s.length)) || (pos > 0 && /\d/.test(t.charAt(pos - 1)))) return null;
+  return { antes: t.slice(0, pos), n: num.n, depois: t.slice(pos + s.length) };
+}
+
 export function resumoContatos(n, esperado, um, varios, { repete = true } = {}) {
   let t = `${n} ${n === 1 ? um : varios}.`;
   if (repete && n > 1) t += ' Uma linha por contato: a mesma pessoa pode aparecer em mais de uma lista.';
@@ -184,8 +193,11 @@ export function atencao(p, unidades, hora = 12, desligadas = [], geral = true) {
       continue;
     }
     for (const c of u.consultoras) {
-      if (c.atrasados > 0) lista.push({ texto: `${c.nome} tem ${plural(c.atrasados, 'contato atrasado', 'contatos atrasados')}.`, acao: 'Converse e combine quando ela coloca em dia.', rota: '#/desempenho', chave: `atrasados:${c.id}`, valor: c.atrasados });
-      else if (hora >= 14 && c.minimo >= 3 && c.feitos_hoje * 2 < c.minimo) lista.push({ texto: `${c.nome} fez ${c.feitos_hoje} de ${c.minimo} contatos do mínimo de hoje.`, acao: 'Veja se algo está travando o dia dela.', verComo: c.id, chave: `minimo-hoje:${c.id}`, impacto: c.minimo - c.feitos_hoje });
+      // num (239): o número da frase abre a mesma lista da Equipe hoje (atrasados / feitos hoje dela); o Y do mínimo é meta e não abre
+      if (c.atrasados > 0) lista.push({ texto: `${c.nome} tem ${plural(c.atrasados, 'contato atrasado', 'contatos atrasados')}.`, acao: 'Converse e combine quando ela coloca em dia.', rota: '#/desempenho', chave: `atrasados:${c.id}`, valor: c.atrasados,
+        num: { n: c.atrasados, pos: `${c.nome} tem `.length, dados: { pp: 'atrasados', cons: c.id } } });
+      else if (hora >= 14 && c.minimo >= 3 && c.feitos_hoje * 2 < c.minimo) lista.push({ texto: `${c.nome} fez ${c.feitos_hoje} de ${c.minimo} contatos do mínimo de hoje.`, acao: 'Veja se algo está travando o dia dela.', verComo: c.id, chave: `minimo-hoje:${c.id}`, impacto: c.minimo - c.feitos_hoje,
+        num: { n: c.feitos_hoje, pos: `${c.nome} fez `.length, dados: { pp: 'feitos_hoje', cons: c.id } } });
       if (c.pct_semana_passada != null && c.pct_semana_passada < 80) lista.push({ texto: `${c.nome} fez ${c.pct_semana_passada}% das listas da semana passada.`, rota: '#/desempenho', chave: `semana-pct:${c.id}`, periodo: 'semana' });
     }
     for (const t of u.erros_evo_hoje || []) lista.push({ texto: `A busca automática na EVO (${t}) falhou hoje em ${u.nome}.`, acao: geral ? 'Veja o histórico em Configurações → EVO.' : comGeral, rota: geral ? '#/configuracoes/evo' : undefined, chave: `evo:${u.id}:${t}` });

@@ -1,21 +1,22 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203123052';
-import * as dados from '../dados.js?v=20261203123052';
-import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203123052';
-import { somarDias, semanaDe } from '../regras.js?v=20261203123052';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203124315';
+import * as dados from '../dados.js?v=20261203124315';
+import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203124315';
+import { somarDias, semanaDe } from '../regras.js?v=20261203124315';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261203123052';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203123052';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203123052';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203123052';
+import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS,
+  partesDoNumero } from '../painel-regras.js?v=20261203124315';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203124315';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203124315';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203124315';
 import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos } from '../painel-comercial.js?v=20261203123052';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261203123052';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203123052';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261203124315';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261203124315';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203124315';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -123,9 +124,10 @@ export async function render(el, ctx) {
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel
   const caixaVit = el.querySelector('#vitorias');
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
-  ligarAtencao(el.querySelector('#atencao'), lista, feitos, hojeIso, ctx);
-  // números clicáveis: ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia a cada visita)
-  el.querySelectorAll('[data-pp],[data-kb],[data-com],[data-sd]').forEach((b) => b.addEventListener('click', (e) => {
+  ligarAtencao(el.querySelector('#atencao'), lista, feitos, hojeIso, ctx, (b) => abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx }));
+  // números clicáveis: ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia a cada visita);
+  // os da caixa "Precisa da sua atenção" ficam com o ouvinte da própria caixa, que se redesenha (✓ Feito / Ver mais)
+  el.querySelectorAll('[data-pp],[data-kb],[data-com],[data-sd]').forEach((b) => !b.closest('#atencao') && b.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx });
   }));
@@ -150,18 +152,28 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
   const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
     const un = String(d.un || '').split(',').filter(Boolean);
-    const quem = d.dono ? pnome(cap(d.dono)) : un.map(nomeU).join(' + ');
+    const quem = d.dono && !d.dono.startsWith('__') ? pnome(cap(d.dono)) : un.map(nomeU).join(' + ');
     const mes = d.sd ? d.mes : `${hoje.slice(0, 8)}01`;
     const tx = d.com ? textosComercial(d, { quem, mes, hoje }) : textosSaldo(d, { quem: nomeU(d.un), mes });
     const pedido = d.com ? { tipo: 'comercial', mes, unidades: un, lista: d.com, periodo: d.per, dono: d.dono || null }
       : { tipo: 'saldo', mes: `${String(d.mes).slice(0, 7)}-01`, unidade: d.un, lista: d.sd };
     abrirLista(tx.titulo, async () => {
       const r = await dados.pessoasEvo(pedido);
-      const ps = r?.pessoas || [];
+      let ps = r?.pessoas || [];
+      ps = d.ia ? ps.filter((x) => x.ia) : ps;   // (239) "cadastros da IA sem dona": dos sem dona, só os que a IA cadastrou
       const semTipo = d.sd === 'entradas' && ps.some((x) => !x.tipo) ? 'Neste mês a leitura guardou só quem entrou, sem dizer se foi matrícula ou rematrícula nem a data.' : '';
       return { resumo: resumoContatos(ps.length, esperado, tx.um, tx.varios, { repete: false }), aviso: [r?.aviso, semTipo].filter(Boolean).join(' '),
         cab: d.com ? CAB_COMERCIAL : CAB_SALDO, linhas: d.com ? linhasComercial(ps, nomeU) : linhasSaldoPessoas(ps, nomeU), arquivo: `${nomeArquivo(tx.titulo)}.csv` };
     }, 'Buscando os nomes na EVO…');
+    return;
+  }
+  if (d.kb === 'espera') {   // (239) a fila de espera inteira (lida na hora; a tela recebia só os 30 mais antigos), da unidade da frase ou de todas
+    const titulo = `Fila de espera do kanban${d.un ? ` — ${nomeU(d.un)}` : ''}`;
+    abrirLista(titulo, async () => {
+      const ls = ((await dados.kanbanEspera()) || []).filter((x) => !d.un || x.unidade === d.un);
+      return { resumo: resumoContatos(ls.length, esperado, 'contato esperando na fila', 'contatos esperando na fila', { repete: false }),
+        cab: CAB_ESPERA, linhas: linhasEspera(ls, nomeU), daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` };
+    }, 'Buscando a fila de espera…');
     return;
   }
   if (d.kb === 'todos') {   // todos os contatos dela no kanban (lidos na hora; o número é de quando a página abriu)
@@ -174,11 +186,12 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.kb) {
-    const al = alertasDe(kb, d.dona, d.kb);
+    const al = d.dona ? alertasDe(kb, d.dona, d.kb) : alertasTodos(kb, d.kb);   // sem dona: o total da frase de "Precisa da sua atenção"
     const [um, varios, tit] = d.kb === 'critico' ? ['contato crítico', 'contatos críticos', 'críticos'] : ['contato atrasado', 'contatos atrasados', 'atrasados'];
-    const titulo = `Kanban — ${tit} de ${pnome(d.dona)}`;
+    const titulo = `Kanban — ${tit}${d.dona ? ` de ${pnome(d.dona)}` : ' (todas as consultoras)'}`;
     mostrarLista(titulo, { resumo: `${al.length} ${al.length === 1 ? um : varios} no kanban da WasFit (passaram do limite sem ação). Os mesmos do "Para cobrar" da tela Kanban.`,
-      cab: CAB_KANBAN, linhas: linhasKanban(al, nomeU), daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` });
+      cab: d.dona ? CAB_KANBAN : [...CAB_KANBAN, 'Consultora'], linhas: linhasKanban(al, nomeU).map((l, i) => (d.dona ? l : [...l, al[i].dona || '—'])),
+      daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` });
     return;
   }
   const pedido = pedidoPainel(d, { tarefas, hoje });
@@ -201,7 +214,9 @@ let verMais = false;
 function cartaoAtencao(lista, feitos, hoje, ctx) {
   const { abertos, marcados } = separarFeitos(lista, feitos, hoje);
   const { primeiros, resto } = dividirAtencao(ordenarAtencao(abertos));
-  const item = (a, feito) => `<li class="${feito ? 'feito' : ''}"><b>${esc(a.texto)}</b>${a.acao && !feito ? `<span>${esc(a.acao)}</span>` : ''}
+  // (239) o número da frase vira o botão da lista de quem está nele (só no aviso aberto; o marcado como feito fica texto)
+  const frase = (a, feito) => { const p = !feito && partesDoNumero(a.texto, a.num); return p ? `${esc(p.antes)}${numLista(p.n, a.num.dados)}${esc(p.depois)}` : esc(a.texto); };
+  const item = (a, feito) => `<li class="${feito ? 'feito' : ''}"><b>${frase(a, feito)}</b>${a.acao && !feito ? `<span>${esc(a.acao)}</span>` : ''}
     ${feito ? `<span>✓ Marcado como feito por ${esc(ctx.nomeDe(a.feito.feito_por))} em ${dataHora(a.feito.feito_em)}. Volta ${a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã'} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
     ${a.rota && !feito ? ` <a href="${a.rota}">Abrir →</a>` : ''}${a.verComo && !feito ? ` <button class="btn sec peq" data-ver-como="${a.verComo}">👁 Ver a tela dela</button>` : ''}
     ${a.chave ? (feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
@@ -214,10 +229,12 @@ function cartaoAtencao(lista, feitos, hoje, ctx) {
     ${marcados.length ? `<p class="dica" style="margin-top:10px"><button class="btn sec peq" data-ver-feitos>${verFeitos ? 'Esconder' : 'Ver'} ${marcados.length === 1 ? 'o 1 marcado' : `os ${marcados.length} marcados`} como feito</button></p>
       ${verFeitos ? `<ul class="lista-atencao feitos">${marcados.map((a) => item(a, true)).join('')}</ul>` : ''}` : ''}`;
 }
-function ligarAtencao(caixa, lista, feitos, hoje, ctx) {
+function ligarAtencao(caixa, lista, feitos, hoje, ctx, abrir) {
   if (!caixa) return;
   const redesenhar = () => { caixa.innerHTML = cartaoAtencao(lista, feitos, hoje, ctx); };
   caixa.addEventListener('click', async (e) => {
+    const nb = e.target.closest('[data-pp],[data-kb],[data-com],[data-sd]');
+    if (nb) { e.preventDefault(); abrir(nb); return; }
     const v = e.target.closest('[data-ver-como]');
     if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
     const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos],[data-ver-mais]');

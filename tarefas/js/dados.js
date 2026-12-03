@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261203123052';
+import { sb } from '../../shared/sessao.js?v=20261203124315';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -11,7 +11,7 @@ export const verComo = (id) => { comoId = id || null; globalThis.__centralVerCom
 export const vendoComo = () => comoId;
 export const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo e o WhatsApp não abre.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
-  'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas']);   // 237/238: listas dos números clicáveis (só leitura)
+  'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos']);   // 237/238/239: listas dos números clicáveis (só leitura)
 const travar = () => { if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
   if (comoId && !SO_LEITURA.has(nome)) travar();
@@ -256,6 +256,8 @@ export const desempenhoComercial = (mes) => rpc('desempenho_comercial', { p_mes:
 export const kanbanWasfit = () => rpc('kanban_wasfit', {});
 // (238, números clicáveis) todos os contatos do kanban (sem o celular), para o "N no kanban" de cada consultora
 export const kanbanContatos = () => rpc('kanban_contatos', {});
+// (239) a fila de espera inteira do kanban (sem o celular), para o "N contatos esperando na fila" de "Precisa da sua atenção"
+export const kanbanEspera = () => rpc('kanban_espera_contatos', {});
 // (238) quem forma um número que vem da EVO (comercial: oportunidades/vendas; saldo: quem entrou/saiu): códigos do banco + nomes da EVO
 // na hora, pela Edge Function pessoas-evo (não ficam guardados). pedido = { tipo, mes, unidades|unidade, lista, periodo?, dono? }
 export async function pessoasEvo(pedido) {
