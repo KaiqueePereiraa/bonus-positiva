@@ -2,20 +2,22 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261203000303';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261203000303';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261203000303';
-import { cartaoChaves } from './_evo-chave.js?v=20261203000303';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261203000303';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261203000303';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261203000303';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261203000303';
+import * as dados from '../dados.js?v=20261203003849';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261203003849';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261203003849';
+import { cartaoChaves } from './_evo-chave.js?v=20261203003849';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261203003849';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261203003849';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261203003849';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261203003849';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261203003849';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
   { id: 'equipe', titulo: 'Equipe', frase: 'Convide as consultoras e os coordenadores. Cada pessoa recebe um e-mail para criar a senha.' },
   { id: 'evo', titulo: 'EVO', frase: 'Coloque a chave da EVO de cada unidade. Ela é testada na hora e guardada com segurança.' },
   { id: 'listas', titulo: 'Listas automáticas', frase: 'Escolha quais listas a Central monta sozinha com os dados da EVO.' },
+  { id: 'professores', titulo: 'Professores', frase: 'O que a academia tem (natação, academia ou as duas) e o prazo do treino que gera atenção.' },
   { id: 'bonus', titulo: 'Bônus', frase: 'Valor de cada plano, metas da semana, divisão e extras.' },
   { id: 'kanban', titulo: 'Kanban da WasFit', frase: 'Ligue o kanban da WasFit à Central pelo endereço (webhook) de cada unidade.' },
   { id: 'revisao', titulo: 'Revisão', frase: 'Confira tudo e ative a academia.' },
@@ -210,7 +212,37 @@ export async function render(el, ctx, params = []) {
     });
   }
 
-  // ── 5. Bônus ──
+  // ── 5. Professores (Kaique, 03/12/2026: o prazo de 45 dias é o padrão da plataforma; aqui a academia mantém ou troca) ──
+  async function passoProfessores(box) {
+    const cfg = await dados.config();
+    const modo = ['grade', 'ambos'].includes(cfg.professores_modo) ? cfg.professores_modo : 'carteira';
+    const limite = limitePrazo(cfg.treino_prazo_atencao);
+    box.innerHTML = `<div class="cartao">
+      <p>Define como a aba Análises → Professores acompanha cada professor: a retenção dos alunos e, na academia, os treinos montados na EVO.</p>
+      ${MODOS_PROFESSORES.map((m) => `<label style="display:block;margin:14px 0;cursor:pointer">
+        <input type="radio" name="tr-prof-modo" value="${m.id}" ${m.id === modo ? 'checked' : ''}> <b>${esc(m.nome)}</b>
+        <span class="dica" style="display:block;margin:4px 0 0 24px">${esc(m.descricao)}</span></label>`).join('')}
+      <div id="tr-prof-prazo-box" style="margin:6px 0 4px;${modo === 'grade' ? 'display:none' : ''}">
+        <label class="campo">Prazo do treino que gera atenção (dias)<input class="ctrl" type="number" id="tr-prof-prazo" min="7" max="365" step="1" value="${limite}" style="max-width:120px"></label>
+        <p class="dica">Treino montado com prazo (validade − início) maior que esse número aparece no Painel para você perguntar o motivo ao professor.
+          O padrão é 45 dias: mantenha ou troque. Dá para mudar depois em Configurações → Professores.</p>
+      </div>
+      ${rodape('Salvar e continuar', true)}</div>`;
+    const caixa = box.querySelector('#tr-prof-prazo-box');
+    box.querySelectorAll('input[name="tr-prof-modo"]').forEach((r) => r.addEventListener('change', () => {
+      caixa.style.display = r.value === 'grade' && r.checked ? 'none' : '';
+    }));
+    ligarRodape(box, async () => {
+      const v = box.querySelector('input[name="tr-prof-modo"]:checked')?.value || 'carteira';
+      const lido = lerPrazo(box.querySelector('#tr-prof-prazo').value);
+      if (v !== 'grade' && lido.erro) { toast(lido.erro, 'erro'); box.querySelector('[data-salvar]').disabled = false; return; }
+      await dados.salvarConfig('professores_modo', v);
+      if (v !== 'grade' && lido.dias !== limite) await dados.salvarConfig('treino_prazo_atencao', lido.dias);
+      await concluir({ modo: v, prazo: v === 'grade' ? null : lido.dias });
+    });
+  }
+
+  // ── 6. Bônus ──
   async function passoBonus(box) {
     box.innerHTML = `<div class="cartao"><p style="margin-bottom:12px">Monte as regras do Bônus: valor de cada plano (como aparece na EVO), o que conta para a meta,
       a divisão entre quem cadastra e quem converte, as faixas da semana e os extras. Com as regras salvas, ligue o Bônus logo abaixo.
@@ -229,7 +261,7 @@ export async function render(el, ctx, params = []) {
     box.querySelector('[data-pular]').onclick = async () => { try { if (feito('bonus')) proximo(); else { t = await dados.trilhaSalvar('bonus', { pulado: true }, false); proximo(); } } catch (err) { erro(err); } };
   }
 
-  // ── 6. Kanban ──
+  // ── 7. Kanban ──
   async function passoKanban(box) {
     const ganchos = await dados.kanbanWebhooks().catch(() => []);
     box.innerHTML = `<div class="cartao">
@@ -246,7 +278,7 @@ export async function render(el, ctx, params = []) {
     ligarRodape(box, () => concluir({ colado: box.querySelector('#kb-colado').checked }));
   }
 
-  // ── 7. Revisão ──
+  // ── 8. Revisão ──
   function passoRevisao(box) {
     const d = t.dados || {};
     const resumo = {
@@ -254,6 +286,7 @@ export async function render(el, ctx, params = []) {
       equipe: `${t.equipe?.pessoas || 0} pessoa(s): ${t.equipe?.consultoras || 0} consultora(s) e ${t.equipe?.coordenadores || 0} coordenador(es)`,
       evo: `${(t.chaves || []).filter((c) => c.ok).length} de ${(t.unidades || []).length} unidade(s) conectada(s)`,
       listas: `${Object.values(t.listas || {}).filter(Boolean).length} lista(s) automática(s) ligada(s)`,
+      professores: esc(resumoTrilhaProfessores(d.professores)),
       bonus: t.conta?.bonus_ativo ? 'ligado' : t.tem_bonus_config ? 'regras salvas, Bônus desligado' : 'regras ainda não salvas',
       kanban: d.kanban?.colado ? 'endereços colados no kanban' : 'endereços ainda não colados',
     };
@@ -300,7 +333,7 @@ export async function render(el, ctx, params = []) {
     });
     const box = el.querySelector('#tr-passo');
     try {
-      await ({ academia: passoAcademia, equipe: passoEquipe, evo: passoEvo, listas: passoListas, bonus: passoBonus, kanban: passoKanban, revisao: passoRevisao })[atual](box);
+      await ({ academia: passoAcademia, equipe: passoEquipe, evo: passoEvo, listas: passoListas, professores: passoProfessores, bonus: passoBonus, kanban: passoKanban, revisao: passoRevisao })[atual](box);
       box.querySelectorAll('[data-passo]').forEach((b) => { b.onclick = () => irPara(b.dataset.passo); });
     } catch (err) { erro(err); }
   }

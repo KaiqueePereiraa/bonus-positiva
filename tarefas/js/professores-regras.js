@@ -47,6 +47,17 @@ export function limitePrazo(v) {
   const s = String(v ?? '');
   return /^\d{1,3}$/.test(s) && +s >= 7 && +s <= 365 ? +s : 45;
 }
+// o que o gestor digitou no prazo do treino (Configurações → Professores e trilha): { dias } ou { erro }
+export function lerPrazo(bruto) {
+  const s = String(bruto ?? '').trim();
+  return /^\d{1,3}$/.test(s) && +s >= 7 && +s <= 365 ? { dias: +s } : { erro: 'O prazo do treino precisa ser um número inteiro de 7 a 365 dias.' };
+}
+// Revisão da trilha (03/12/2026): o passo Professores em uma linha
+export function resumoTrilhaProfessores(d) {
+  const m = MODOS_PROFESSORES.find((x) => x.id === d?.modo);
+  if (!m) return 'ainda não escolhido (padrão: Academia, prazo de 45 dias)';
+  return m.id === 'grade' ? m.nome : `${m.nome} · treino com prazo acima de ${limitePrazo(d.prazo)} dias gera atenção`;
+}
 
 // "As duas": a mesma unidade vem duas vezes (grade e carteira); a comparação com o mês anterior e os avisos separam pelo modo
 export const chaveUM = (u) => `${u.unidade}|${u.modo || 'carteira'}`;

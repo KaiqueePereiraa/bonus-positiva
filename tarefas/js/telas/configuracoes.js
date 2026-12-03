@@ -1,17 +1,17 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261203000303';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261203000303';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261203000303';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261203000303';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261203000303';
-import { MODOS_PROFESSORES, limitePrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261203000303';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261203000303';
-import { cartaoChaves } from './_evo-chave.js?v=20261203000303';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261203000303';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261203000303';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261203000303';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261203000303';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261203000303';
+import * as dados from '../dados.js?v=20261203003849';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261203003849';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261203003849';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261203003849';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261203003849';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261203003849';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261203003849';
+import { cartaoChaves } from './_evo-chave.js?v=20261203003849';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261203003849';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261203003849';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261203003849';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261203003849';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261203003849';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -168,7 +168,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261203000303');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261203003849');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -741,9 +741,9 @@ async function professores(el) {
     const b = e.currentTarget;   // depois de um await o evento já não aponta para o botão
     const v = el.querySelector('input[name="prof-modo"]:checked')?.value;
     if (!v) return;
-    const bruto = el.querySelector('#prof-prazo').value.trim();
-    const dias = limitePrazo(bruto);
-    if (v !== 'grade' && String(dias) !== String(Number(bruto))) { toast('O prazo do treino precisa ser um número inteiro de 7 a 365 dias.', 'erro'); return; }
+    const lido = lerPrazo(el.querySelector('#prof-prazo').value);
+    if (v !== 'grade' && lido.erro) { toast(lido.erro, 'erro'); return; }
+    const dias = lido.dias ?? limite;
     b.disabled = true;
     try {
       await dados.salvarConfig('professores_modo', v);

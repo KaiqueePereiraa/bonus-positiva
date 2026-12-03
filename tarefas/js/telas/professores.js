@@ -8,11 +8,11 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, o prazo do meio de cada professor, quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203000303';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203000303';
+import * as dados from '../dados.js?v=20261203003849';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203003849';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
-  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental } from '../professores-regras.js?v=20261203000303';
-import { semFormula } from '../planilha-segura.js?v=20261203000303';
+  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental } from '../professores-regras.js?v=20261203003849';
+import { semFormula } from '../planilha-segura.js?v=20261203003849';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],

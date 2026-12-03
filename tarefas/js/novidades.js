@@ -54,4 +54,5 @@ export const NOVIDADES = [
   { em: '2026-12-03', para: 'gestor', texto: 'Treinos: "Montados na semana" conta os últimos 7 dias também no começo do mês, o prazo longo só vira aviso para quem montou 5 ou mais treinos no mês (com menos, um treino só decide a conta) e o cartão mostra o dia da última leitura da EVO — os 12 meses agora são relidos toda madrugada.' },
   { em: '2026-12-03', para: 'gestor', texto: 'Treinos: o treino atual do aluno é o que termina por último, como na EVO (quem tem dois treinos ao mesmo tempo não aparece mais como vencido), e o treino-modelo da academia, sem aluno, não conta em "montados".' },
   { em: '2026-12-03', para: 'gestor', texto: 'Análises → Professores: cada unidade mostra o funil da aula experimental do mês (agendadas, quantas vieram e quantas viraram cliente). Quem comprou conta como presença mesmo quando a recepção não lançou a presença na EVO.' },
+  { em: '2026-12-03', para: 'gestor_geral', texto: 'Os primeiros passos de uma academia nova ganharam o passo Professores: o que a academia tem (natação, academia ou as duas) e o prazo do treino que gera atenção (padrão 45 dias, a academia mantém ou troca).' },
 ];

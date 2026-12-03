@@ -1,8 +1,8 @@
 // Painel master da WasFit (26/11/2026): todas as academias do sistema — cadastradas, ativas e inativas, saúde (licença e
 // uso), receita mensal — com "Entrar" e "Editar". Só o master admin (o banco recusa os outros com "Só o master admin.").
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261203000303';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261203000303';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261203000303';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261203003849';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261203003849';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261203003849';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,8 +55,8 @@ function linhas(agora) {
   }).join('') || `<tr><td colspan="9" class="vazio">Nenhuma academia neste filtro.</td></tr>`;
 }
 
-// Trilha do 1º acesso: configurada, ou "passo X de 7" (+ pedido de chave da EVO, que a WasFit coloca)
-const PASSOS = { academia: 'academia', equipe: 'equipe', evo: 'EVO', listas: 'listas', bonus: 'Bônus', kanban: 'kanban', revisao: 'revisão' };
+// Trilha do 1º acesso: configurada, ou "passo X de 8" (+ pedido de chave da EVO, que a WasFit coloca)
+const PASSOS = { academia: 'academia', equipe: 'equipe', evo: 'EVO', listas: 'listas', professores: 'professores', bonus: 'Bônus', kanban: 'kanban', revisao: 'revisão' };
 function configHtml(t) {
   if (!t) return '<span class="dica">—</span>';
   if (t.configurada) return '<span class="saude verde">Configurada</span>';
