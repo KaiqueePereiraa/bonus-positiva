@@ -8,11 +8,11 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, o prazo do meio de cada professor, quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261202224916';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261202224916';
+import * as dados from '../dados.js?v=20261203000303';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203000303';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
-  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda } from '../professores-regras.js?v=20261202224916';
-import { semFormula } from '../planilha-segura.js?v=20261202224916';
+  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental } from '../professores-regras.js?v=20261203000303';
+import { semFormula } from '../planilha-segura.js?v=20261203000303';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -47,7 +47,7 @@ export async function render(el, ctx) {
   const blocos = unidades.map((u) => {
     const t = u.modo !== 'grade' && !usados.has(u.unidade) ? treinos.find((x) => x.unidade === u.unidade) : null;
     if (t) usados.add(t.unidade);
-    return cartaoUnidade(u, ctx, rotuloAnt, r.agenda?.[u.unidade]) + (t ? cartaoTreinos(t, ctx, tr) : '');
+    return cartaoUnidade(u, ctx, rotuloAnt, r.agenda?.[u.unidade], r.funil?.[u.unidade]) + (t ? cartaoTreinos(t, ctx, tr) : '');
   }).concat(treinos.filter((t) => !usados.has(t.unidade)).map((t) => cartaoSemCarteira(t, ctx) + cartaoTreinos(t, ctx, tr)));
   const txtGrade = `${r.turmas_lidas_desde ? `Agenda das turmas lida desde ${dataCurta(r.turmas_lidas_desde)} (${r.turmas_dias} dias)` : 'A agenda das turmas está sendo lida agora'} — enquanto o histórico desde agosto não termina de carregar, os meses anteriores podem vir incompletos.`;
   const txtCarteira = 'A EVO guarda só o professor responsável de hoje: a carteira começa no mês antes da 1ª leitura da EVO, e os meses anteriores ficam sem dados. A aula experimental conta para o professor da aula na grade.';
@@ -68,8 +68,10 @@ function cartaoSemCarteira(t, ctx) {
   return `<div class="cartao"><h2>${esc(nomeUni(ctx, t.unidade))}</h2>${vazio('Sem dados da carteira neste mês: a carteira dos professores começa no mês antes da 1ª leitura da EVO (lida toda madrugada).')}</div>`;
 }
 
-function cartaoUnidade(u, ctx, rotuloAnt, agenda) {
-  const nome = `${nomeUni(ctx, u.unidade)}${u.duas ? ` · ${u.modo === 'grade' ? 'natação' : 'academia'}` : ''}`;
+// funil (230): agendadas → vieram → viraram cliente, da unidade inteira; em "As duas" só no cartão da natação (não repete)
+function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
+  const txtFunil = !u.duas || u.modo === 'grade' ? funilExperimental(funil) : '';
+  const nome =`${nomeUni(ctx, u.unidade)}${u.duas ? ` · ${u.modo === 'grade' ? 'natação' : 'academia'}` : ''}`;
   if (u.semDados) {
     const desde = u.carteira_desde ? nomeMesCap(+String(u.carteira_desde).slice(0, 4), +String(u.carteira_desde).slice(5, 7)) : null;
     return `<div class="cartao"><h2>${esc(nome)}</h2>${vazio(desde ? `Sem dados da carteira neste mês: a carteira dos professores começa em ${desde}.` : 'A carteira dos professores ainda não foi lida da EVO. A leitura roda sozinha toda madrugada.')}</div>`;
@@ -87,7 +89,7 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda) {
       <td><span class="selo ${cor}">${rot}</span></td></tr>
       <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
     </tbody></table></div>
-    <p class="dica">Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
+    <p class="dica">Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${esc(txtFunil)}</b>` : u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
 }
 
 // Cartão Treinos (plano E): a leitura pronta (os mesmos avisos do Painel) e a tabela como prova

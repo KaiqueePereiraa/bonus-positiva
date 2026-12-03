@@ -111,6 +111,19 @@ export function avisoAgenda(agenda) {
   return `Atenção: em ${sem} de ${lidos} dia${lidos === 1 ? '' : 's'} lido${lidos === 1 ? '' : 's'} do mês a agenda da EVO veio vazia — as experimentais desses dias podem não aparecer aqui.`;
 }
 
+// Funil da aula experimental da unidade (02/12, Kaique: "41 agendadas, 29 com presença e quantas foram convertidas"; 230,
+// professores_painel → funil). Quem comprou conta como presença: na EVO a recepção costuma deixar "falta" em quem compra.
+export function funilExperimental(f) {
+  const ag = f?.agendadas ?? 0;
+  if (!(ag > 0)) return '';
+  const cp = f.com_presenca ?? 0, vc = f.viraram_cliente ?? 0, co = f.compraram ?? 0, fal = ag - cp;
+  let t = `Funil da aula experimental: ${ag} ${ag === 1 ? 'agendada' : 'agendadas'} → ${cp} ${cp === 1 ? 'veio' : 'vieram'} → ${vc} `
+    + `${vc === 1 ? 'virou' : 'viraram'} cliente${cp > 0 ? ` (${Math.round((vc * 100) / cp)}% de quem veio)` : ''}.`;
+  if (co > 0) t += ` ${co} ${co === 1 ? 'conta' : 'contam'} como presença pela compra (a recepção costuma não lançar a presença de quem compra).`;
+  if (fal > 0) t += ` ${fal} ${fal === 1 ? 'faltou' : 'faltaram'}.`;
+  return t;
+}
+
 export function alertasProfessores(unidades) {
   return unidades.flatMap((u) => u.linhas.filter((p) => p.status === 'perde_mais')
     .map((p) => ({ unidade: u.unidade, modo: u.modo, professor: p.professor, taxa: p.taxa, media: u.media })));
