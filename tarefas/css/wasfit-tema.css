@@ -153,19 +153,19 @@ details.mais-filtros>summary{color:var(--primaria-forte)}
 /* tabelas: números alinhados */
 .tabela td,.numero b{font-variant-numeric:tabular-nums}
 /* Painel: os 3 cartões do topo são atalhos para a lista (antes pareciam botões e não eram); cor numa bolinha, sem faixa lateral */
-a.sinal{display:block;text-decoration:none;color:var(--texto);border:1px solid var(--borda);transition:border-color .15s,transform .12s cubic-bezier(.2,.8,.2,1)}
-a.sinal:hover{border-color:var(--primaria-forte)}
-a.sinal:active{transform:scale(.99)}
-a.sinal small::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--gray)}
-a.sinal.verde small::before{background:var(--primaria-forte)}a.sinal.amarelo small::before{background:var(--warning)}a.sinal.vermelho small::before{background:var(--danger)}
-a.sinal .ir{display:block;margin-top:10px;font-size:13px;font-weight:600;color:var(--primaria-forte)}
+.sinal[data-rota]{display:block;cursor:pointer;text-decoration:none;color:var(--texto);border:1px solid var(--borda);transition:border-color .15s,transform .12s cubic-bezier(.2,.8,.2,1)}
+.sinal[data-rota]:hover{border-color:var(--primaria-forte)}
+.sinal[data-rota]:active:not(:has(button:active)){transform:scale(.99)}
+.sinal[data-rota] small::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--gray)}
+.sinal[data-rota].verde small::before{background:var(--primaria-forte)}.sinal[data-rota].amarelo small::before{background:var(--warning)}.sinal[data-rota].vermelho small::before{background:var(--danger)}
+.sinal[data-rota] .ir{display:block;margin-top:10px;font-size:13px;font-weight:600;color:var(--primaria-forte);text-decoration:none}
 .lista-atencao li .btn{margin-left:6px;vertical-align:middle}
 details.como-ler{margin-top:8px}
 details.como-ler>summary{cursor:pointer;font-size:13px;color:var(--primaria-forte);font-weight:500}
 details.como-ler>p{margin-top:6px}
 /* sobra de 1px colorido na borda esquerda (as variantes de cor do app.css ganhavam em especificidade) */
 .cartao-tarefa[class],.sinal[class]{border-left-color:var(--borda)}
-a.sinal:hover{border-left-color:var(--primaria-forte)}
+.sinal[data-rota]:hover{border-left-color:var(--primaria-forte)}
 /* Medalhas recolhidas (revisão 26/11): fica à vista o total e a próxima; a estante inteira abre num toque */
 details.todas-medalhas{margin-top:14px}
 details.todas-medalhas>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--primaria-forte);padding:6px 0}

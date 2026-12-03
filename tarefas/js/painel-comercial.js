@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203114640';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203120642';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -68,6 +68,17 @@ export function kanbanDe(kanban, nome) {
   if (!ps.length) return null;
   return ps.reduce((a, p) => ({ contatos: a.contatos + (p.contatos || 0), critico: a.critico + (p.critico || 0), atrasado: a.atrasado + (p.urgente || 0) }), { contatos: 0, critico: 0, atrasado: 0 });
 }
+
+// (03/12/2026, números clicáveis) os críticos/atrasados de uma consultora = os contatos dela no "Para cobrar" do kanban (mesma dona
+// pelo primeiro nome, como kanbanDe; nivel 'critico' ou 'urgente'). A lista mostra o contato sem o celular.
+export function alertasDe(kanban, nome, nivel) {
+  const pn = primeiro(nome);
+  return pn ? (kanban?.alertas || []).filter((a) => a.nivel === nivel && primeiro(a.dona) === pn) : [];
+}
+export const CAB_KANBAN = ['Contato', 'Coluna', 'Sem ação há', 'Na coluna há', 'Unidade'];
+const tempoKanban = (h) => (h == null ? '—' : h < 1 ? 'menos de 1 h' : h < 48 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} dias`);
+export const linhasKanban = (alertas, nomeUnidade = (u) => u) =>
+  (alertas || []).map((a) => [a.contato || '—', a.coluna || '—', tempoKanban(a.horas_sem_acao), tempoKanban(a.horas_na_coluna), a.unidade ? nomeUnidade(a.unidade) : '—']);
 
 // Entradas × saídas de alunos por unidade (EVO, contando pessoas): o mês atual até hoje e o saldo dos 3 meses fechados.
 // Saldo negativo = a "caixa d'água" está esvaziando (saiu mais gente do que entrou).

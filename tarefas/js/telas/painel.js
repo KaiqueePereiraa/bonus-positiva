@@ -1,19 +1,20 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203114640';
-import * as dados from '../dados.js?v=20261203114640';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203114640';
-import { somarDias, semanaDe } from '../regras.js?v=20261203114640';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203120642';
+import * as dados from '../dados.js?v=20261203120642';
+import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203120642';
+import { somarDias, semanaDe } from '../regras.js?v=20261203120642';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203114640';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203114640';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203114640';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203114640';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203114640';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203114640';
+import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261203120642';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203120642';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203120642';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203120642';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN } from '../painel-comercial.js?v=20261203120642';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261203120642';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203120642';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -58,14 +59,16 @@ export async function render(el, ctx) {
   const SIT = { atencao: ['vermelho', '⚠️ Precisa de atenção'], piorando: ['laranja', '▼ Piorando'], melhorando: ['verde', '▲ Melhorando'], estavel: ['azul', '= Estável'] };
   const SEL = { acima: ['verde', 'acima'], dentro: ['azul', 'no padrão'], abaixo: ['vermelho', 'abaixo'], poucos: ['cinza', 'poucos'] };
   const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
-  const cards = sinais(unidades);
+  // (03/12/2026) números clicáveis: cada número de pessoas abre os contatos que formam ele (painel_pessoas; kanban do que já carregou)
+  const unAtivas = ativas.map((u) => u.id).join(',');
+  const cards = sinais(unidades, (n, chave) => numLista(n, { pp: chave, un: unAtivas }));
   const todas = ativas.flatMap((u) => u.consultoras.map((c) => ({ ...c, unidade: u.nome })));
 
   el.innerHTML = `
     <h2 style="font-size:18px;font-weight:800">${saudacao}, ${esc((ctx.perfil.nome || '').split(' ')[0])}! <span class="dica" style="font-weight:600">${esc(ctx.unidade ? ctx.nomeUnidade(ctx.unidade) : 'Todas as unidades')}</span></h2>
 
-    <div class="sinais">${cards.map((s) => `<a class="sinal ${s.cor}" href="${s.rota}">
-      <small>${esc(s.area)}</small><b>${esc(s.titulo)}</b><p>${esc(s.texto)}</p>${s.acao ? `<span class="acao">O que fazer: ${esc(s.acao)}</span>` : ''}<span class="ir">Ver o andamento da equipe →</span></a>`).join('')}</div>
+    <div class="sinais">${cards.map((s) => `<div class="sinal ${s.cor}" data-rota="${s.rota}">
+      <small>${esc(s.area)}</small><b>${s.titulo}</b><p>${s.texto}</p>${s.acao ? `<span class="acao">O que fazer: ${esc(s.acao)}</span>` : ''}<a class="ir" href="${s.rota}">Ver o andamento da equipe →</a></div>`).join('')}</div>
 
     <div class="cartao" id="atencao">${cartaoAtencao(lista, feitos, hojeIso, ctx)}</div>
 
@@ -90,13 +93,13 @@ export async function render(el, ctx) {
           const ult = hojeContatos[c.id]?.ultimo;
           const sem = semanaDe_[c.id];
           return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${esc(c.unidade)}</span></td>
-            <td><span class="selo ${cor}">${c.minimo ? `${c.feitos_hoje} de ${c.minimo}` : `${c.feitos_hoje} · sem mínimo`}</span></td>
-            <td>${pend ? pend : '<span class="selo azul" title="Não tem nada pendente: tem tempo para uma lista extra">livre</span>'}</td>
-            <td>${c.atrasados ? `<b style="color:var(--danger)">${c.atrasados}</b>` : '—'}</td>
+            <td><span class="selo ${cor}">${(() => { const h = numLista(c.feitos_hoje, { pp: 'feitos_hoje', cons: c.id }); return c.minimo ? `${h} de ${c.minimo}` : `${h} · sem mínimo`; })()}</span></td>
+            <td>${pend ? numLista(pend, { pp: 'pend_cons', cons: c.id }) : '<span class="selo azul" title="Não tem nada pendente: tem tempo para uma lista extra">livre</span>'}</td>
+            <td>${c.atrasados ? `<b style="color:var(--danger)">${numLista(c.atrasados, { pp: 'atrasados', cons: c.id })}</b>` : '—'}</td>
             <td>${ult ? dataHora(ult).slice(-5) : '<span class="dica">nenhum hoje</span>'}</td>
             <td>${sem?.pct != null ? `${sem.pct}% <span class="sub">mínimo em ${sem.dias_bateu} de ${sem.dias === 1 ? '1 dia' : `${sem.dias} dias`}</span>` : '<span class="dica">—</span>'}</td>
             ${(() => { const ca = carteiraDe(com, c.nome); return `<td>${ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${ca.vendas} de ${ca.contatos} viraram cliente</span>` : '<span class="dica">—</span>'}</td>`; })()}
-            ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${k.critico} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${k.atrasado} atras.</span> ` : ''}<span class="sub">${k.contatos} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
+            ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${numLista(k.critico, { kb: 'critico', dona: c.nome })} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${numLista(k.atrasado, { kb: 'urgente', dona: c.nome })} atras.</span> ` : ''}<span class="sub">${k.contatos} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
             <td class="acoes"><button class="btn sec peq" data-ver-como="${c.id}" title="Ver a Central como ${esc(c.nome)} vê (só para olhar)">👁 Ver tela</button></td></tr>`;
         }).join('')}</tbody></table></div>
         <details class="como-ler"><summary>Como ler esta tabela</summary><p class="dica">Pendentes = contatos em aberto em todas as listas dela. "Livre" = zerou as listas: dá para passar uma Lista a fazer. Semana = mínimo cumprido nos dias já fechados desta semana. Carteira do mês = o que ela cadastrou + o que assumiu da IA, quantos viraram cliente (comparado com a equipe). Kanban = contatos dela na WasFit, críticos e atrasados.</p></details>
@@ -109,7 +112,8 @@ export async function render(el, ctx) {
 
     ${listasDaSemana(tarefas, hojeIso)}
 
-    ${(() => { const t = somar(ativas, 'semana'); return `<p class="dica" style="text-align:center">Nesta semana: ${plural(t.pagou, 'pagou', 'pagaram')}${t.valor ? ` (${reais(t.valor)})` : ''} · ${plural(t.voltou, 'voltou', 'voltaram')} a treinar · ${plural(t.matriculou, 'matrícula', 'matrículas')} · ${plural(t.renovou, 'renovação', 'renovações')}.
+    ${(() => { const t = somar(ativas, 'semana'); const pn = (k, um, varios) => `${numLista(t[k], { pp: `semana:${k}`, un: unAtivas })} ${t[k] === 1 ? um : varios}`;
+      return `<p class="dica" style="text-align:center">Nesta semana: ${pn('pagou', 'pagou', 'pagaram')}${t.valor ? ` (${reais(t.valor)})` : ''} · ${pn('voltou', 'voltou', 'voltaram')} a treinar · ${pn('matriculou', 'matrícula', 'matrículas')} · ${pn('renovou', 'renovação', 'renovações')}.
       <a href="#/indicadores">O que cada lista trouxe →</a> · <a href="#/retorno">Retorno em R$ →</a></p>`; })()}
     ${linkResumo()}`;
   ligarLinkResumo(el, ctx);
@@ -117,12 +121,46 @@ export async function render(el, ctx) {
   const caixaVit = el.querySelector('#vitorias');
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
   ligarAtencao(el.querySelector('#atencao'), lista, feitos, hojeIso, ctx);
+  // números clicáveis: ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia a cada visita)
+  el.querySelectorAll('[data-pp],[data-kb]').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx });
+  }));
+  // o cartão do topo continua levando à tela do assunto (clicar no número abre a lista; o resto do cartão, a tela)
+  el.querySelectorAll('.sinal[data-rota]').forEach((c) => c.addEventListener('click', (e) => {
+    if (!e.target.closest('a,button')) location.hash = c.dataset.rota;
+  }));
   // "👁 Ver tela": entra no modo ver como consultora (mesma chave do app.js; só nesta aba)
   el.querySelectorAll('[data-ver-como]').forEach((b) => !b.closest('#atencao') && b.addEventListener('click', () => {
     try { sessionStorage.setItem('central_ver_como', b.dataset.verComo); } catch { return; }
     history.replaceState(null, '', '#/meu-dia');
     location.reload();
   }));
+}
+
+// a janela de quem está no número: contatos das listas (banco, painel_pessoas) ou contatos do kanban (o que a tela já carregou)
+function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
+  const d = b.dataset;
+  const esperado = Number(b.textContent) || null;
+  const nomeLista = (c) => NOMES_CONTROLE[c] || c;
+  const pnome = (n) => String(n || '').split(' ')[0];
+  if (d.kb) {
+    const al = alertasDe(kb, d.dona, d.kb);
+    const [um, varios, tit] = d.kb === 'critico' ? ['contato crítico', 'contatos críticos', 'críticos'] : ['contato atrasado', 'contatos atrasados', 'atrasados'];
+    const titulo = `Kanban — ${tit} de ${pnome(d.dona)}`;
+    mostrarLista(titulo, { resumo: `${al.length} ${al.length === 1 ? um : varios} no kanban da WasFit (passaram do limite sem ação). Os mesmos do "Para cobrar" da tela Kanban.`,
+      cab: CAB_KANBAN, linhas: linhasKanban(al, nomeU), daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` });
+    return;
+  }
+  const pedido = pedidoPainel(d, { tarefas, hoje });
+  if (!pedido) return;
+  const tx = textosPainel(d, nomeLista);
+  const titulo = d.cons ? `${tx.titulo} — ${pnome(ctx.nomeDe(d.cons))}` : tx.titulo;
+  abrirLista(titulo, async () => {
+    const itens = await dados.painelPessoas(pedido);
+    return { resumo: resumoContatos(itens.length, esperado, tx.um, tx.varios), cab: CAB_CONTATOS,
+      linhas: linhasContatos(itens, { lista: nomeLista, unidade: nomeU, hoje }), daEvo: false, arquivo: `${nomeArquivo(titulo)}.csv` };
+  }, 'Buscando os contatos…');
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -179,36 +217,16 @@ function somar(unidades, per) {
   return t;
 }
 
-// Contatos em aberto de cada consultora, somando todas as listas abertas (confirmações de aula que já passou não contam)
-function pendentesPorConsultora(tarefas, hoje) {
-  const por = {};
-  for (const t of tarefas) {
-    if (String(t.status).startsWith('concluida') || (t.controle_id === 'experimental_confirmar' && t.prazo < hoje)) continue;
-    por[t.responsavel_id] = (por[t.responsavel_id] || 0) + Math.max(0, (t.total || 0) - (t.feitos || 0));
-  }
-  return por;
-}
-
-// Andamento de cada lista: as abertas e as que venceram nesta semana, somando todas as consultoras
+// Andamento de cada lista: as abertas e as que venceram nesta semana, somando todas as consultoras (conta em painel-regras.js;
+// pendentes de cada consultora também: pendentesPorConsultora). Cada número abre os contatos dessas tarefas.
 function listasDaSemana(tarefas, hoje) {
-  const seg = semanaDe(hoje).inicio;
-  const por = new Map();
-  for (const t of tarefas) {
-    if (t.controle_id === 'experimental_confirmar' && t.prazo < hoje) continue;   // a aula já passou
-    const aberta = !String(t.status).startsWith('concluida');
-    if (!aberta && t.prazo < seg) continue;
-    const x = por.get(t.controle_id) ?? { feitos: 0, total: 0, atrasadas: 0, prazo: t.prazo };
-    x.feitos += t.feitos; x.total += t.total; x.atrasadas += t.status === 'atrasada' ? t.total - t.feitos : 0;
-    if (aberta && t.prazo < x.prazo) x.prazo = t.prazo;
-    por.set(t.controle_id, x);
-  }
-  const linhas = [...por].filter(([, x]) => x.total).sort((a, b) => (b[1].total - b[1].feitos) - (a[1].total - a[1].feitos));
+  const linhas = andamentoListas(tarefas, hoje);
   if (!linhas.length) return '';
   return `<div class="cartao"><h2>Listas desta semana</h2>
     <div class="tabela-wrap"><table class="tabela responsiva"><thead><tr><th>Lista</th><th>Andamento da equipe</th><th>Atrasados</th><th></th></tr></thead><tbody>
-    ${linhas.map(([c, x]) => `<tr><td class="nome">${esc(NOMES_CONTROLE[c] || c)}<span class="sub">${x.total - x.feitos ? `faltam ${x.total - x.feitos}` : 'tudo feito ✓'}</span></td>
-      <td style="min-width:220px"><div class="progresso">${barra(x.feitos, x.total)}</div></td>
-      <td class="oculta-cel">${x.atrasadas ? `<b style="color:var(--danger)">${x.atrasadas}</b>` : '—'}</td>
+    ${linhas.map(([c, x]) => `<tr><td class="nome">${esc(NOMES_CONTROLE[c] || c)}<span class="sub">${x.total - x.feitos ? `faltam ${numLista(x.total - x.feitos, { pp: 'lista', ctrl: c, sit: 'pendentes' })}` : 'tudo feito ✓'}</span></td>
+      <td style="min-width:220px"><div class="progresso">${barra(x.feitos, x.total, { rotulo: false })}<span class="barra-num">${numLista(x.feitos, { pp: 'lista', ctrl: c, sit: 'feitos' })}/${numLista(x.total, { pp: 'lista', ctrl: c, sit: 'todos' })} · ${pct(x.feitos, x.total)}%</span></div></td>
+      <td class="oculta-cel">${x.atrasadas ? `<b style="color:var(--danger)">${numLista(x.atrasadas, { pp: 'lista', ctrl: c, sit: 'atrasadas' })}</b>` : '—'}</td>
       <td class="acoes"><a class="btn sec peq" href="#/${ROTA_CONTROLE[c]}">Abrir</a></td></tr>`).join('')}
     </tbody></table></div></div>`;
 }

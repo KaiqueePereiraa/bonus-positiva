@@ -1,5 +1,6 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
+import { semanaDe } from './regras.js?v=20261203120642';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -13,18 +14,27 @@ export function mediana(lista) {
 const soma = (unidades, f) => unidades.reduce((s, u) => s + (Number(f(u)) || 0), 0);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+// grupos de listas que os cartões somam (o botão do número abre os contatos de todas as listas do grupo)
+export const GRUPOS_PAINEL = {
+  novos: ['lead_novo', 'experimental_confirmar', 'experimental_pos', 'ex_alunos'],
+  relac: ['renovacao_vencer', 'renovacao_venceu', 'primeiros_90', 'cancelou'],
+};
+
 // Os 3 atalhos do topo: Cobrança, Retenção, Vendas (26/11: o de Equipe saiu — repetia a atenção e a tabela da equipe)
-export function sinais(unidades) {
+// num(n, chave): como mostrar cada número de pessoas (03/12/2026: a tela passa o botão que abre a lista; R$ e % não abrem).
+// chave = 'pend:<lista ou grupo>' (contatos em aberto), 'semana:<resultado>' ou 'mes:<resultado>'
+export function sinais(unidades, num = (n) => n) {
   const ativas = unidades.filter((u) => u.consultoras?.length);
   const pend = (c) => soma(ativas, (u) => u.pendentes?.[c]);
   const sem = (k) => soma(ativas, (u) => u.semana?.[k]);
   const mes = (k) => soma(ativas, (u) => u.mes?.[k]);
+  const plural = (n, chave, um, varios) => `${num(n, chave)} ${n === 1 ? um : varios}`;
 
   const inad = pend('inadimplencia');
   const risco = pend('risco');
   const nf = pend('nao_fechou');
-  const novos = pend('lead_novo') + pend('experimental_confirmar') + pend('experimental_pos') + pend('ex_alunos');
-  const relac = pend('renovacao_vencer') + pend('renovacao_venceu') + pend('primeiros_90') + pend('cancelou');
+  const novos = GRUPOS_PAINEL.novos.reduce((s, c) => s + pend(c), 0);
+  const relac = GRUPOS_PAINEL.relac.reduce((s, c) => s + pend(c), 0);
   const rc = mes('risco_contato'), rcv = mes('risco_contato_voltou'), rs = mes('risco_sem_contato'), rsv = mes('risco_sem_contato_voltou');
   // QA 30/11: "não voltou sem contato" nunca é gravado (só "voltou sem contato"), então o "sem contato" dava sempre 100%
   // e sugeria que o contato atrapalha. Só compara quando existe algum "não voltou sem contato" registrado.
@@ -32,18 +42,126 @@ export function sinais(unidades) {
 
   return [
     { area: 'Cobrança', rota: '#/inadimplencia', cor: inad ? 'amarelo' : 'verde',
-      titulo: sem('pagou') ? `${plural(sem('pagou'), 'pagou', 'pagaram')} nesta semana` : 'Cobrança da semana',
-      texto: `${sem('valor') ? `${reais(sem('valor'))} recebidos depois da cobrança. ` : ''}${inad ? `${plural(inad, 'inadimplente ainda sem contato', 'inadimplentes ainda sem contato')} da equipe.` : 'A equipe já falou com todos os inadimplentes.'}`,
+      titulo: sem('pagou') ? `${plural(sem('pagou'), 'semana:pagou', 'pagou', 'pagaram')} nesta semana` : 'Cobrança da semana',
+      texto: `${sem('valor') ? `${reais(sem('valor'))} recebidos depois da cobrança. ` : ''}${inad ? `${plural(inad, 'pend:inadimplencia', 'inadimplente ainda sem contato', 'inadimplentes ainda sem contato')} da equipe.` : 'A equipe já falou com todos os inadimplentes.'}`,
       acao: inad ? 'Cobre da equipe que a lista de hoje seja feita até o fim do dia.' : '' },
     { area: 'Retenção', rota: '#/risco', cor: risco || relac ? 'amarelo' : 'verde',
-      titulo: sem('voltou') ? `${plural(sem('voltou'), 'aluno voltou', 'alunos voltaram')} a treinar` : 'Alunos em risco',
-      texto: `${risco ? `${plural(risco, 'aluno em risco ainda sem contato', 'alunos em risco ainda sem contato')} da equipe.` : 'A equipe já falou com todos os alunos em risco.'}${relac ? ` ${plural(relac, 'contato', 'contatos')} de renovação e relacionamento ${relac === 1 ? 'pendente' : 'pendentes'}.` : ''}${efeito}`,
+      titulo: sem('voltou') ? `${plural(sem('voltou'), 'semana:voltou', 'aluno voltou', 'alunos voltaram')} a treinar` : 'Alunos em risco',
+      texto: `${risco ? `${plural(risco, 'pend:risco', 'aluno em risco ainda sem contato', 'alunos em risco ainda sem contato')} da equipe.` : 'A equipe já falou com todos os alunos em risco.'}${relac ? ` ${plural(relac, 'pend:relac', 'contato', 'contatos')} de renovação e relacionamento ${relac === 1 ? 'pendente' : 'pendentes'}.` : ''}${efeito}`,
       acao: risco ? 'Oriente a equipe a perguntar o motivo da falta, não só "sentimos sua falta".' : '' },
     { area: 'Vendas', rota: '#/nao-fechou', cor: nf || novos ? 'amarelo' : 'verde',
-      titulo: mes('matriculou') ? `${plural(mes('matriculou'), 'matrícula recuperada', 'matrículas recuperadas')} no mês` : 'Oportunidades não fechadas',
-      texto: `${novos ? `${plural(novos, 'contato de venda esperando a equipe (interessado, experimental ou ex-aluno)', 'contatos de venda esperando a equipe (interessados, experimentais e ex-alunos)')}. ` : ''}${nf ? `${plural(nf, 'interessado ainda sem motivo registrado pela equipe', 'interessados ainda sem motivo registrado pela equipe')}.` : 'Todos os interessados do mês já têm motivo registrado.'}`,
+      titulo: mes('matriculou') ? `${plural(mes('matriculou'), 'mes:matriculou', 'matrícula recuperada', 'matrículas recuperadas')} no mês` : 'Oportunidades não fechadas',
+      texto: `${novos ? `${plural(novos, 'pend:novos', 'contato de venda esperando a equipe (interessado, experimental ou ex-aluno)', 'contatos de venda esperando a equipe (interessados, experimentais e ex-alunos)')}. ` : ''}${nf ? `${plural(nf, 'pend:nao_fechou', 'interessado ainda sem motivo registrado pela equipe', 'interessados ainda sem motivo registrado pela equipe')}.` : 'Todos os interessados do mês já têm motivo registrado.'}`,
       acao: novos ? 'Interessado esfria rápido: confira se a equipe faz o contato hoje.' : nf ? 'Oriente a equipe a oferecer um horário de experimental já na primeira mensagem.' : '' },
   ];
+}
+
+// ── Números clicáveis do Painel (03/12/2026, migração 237 painel_pessoas) ──
+// Kaique: "Todo local que for ter números, poder ser clicáveis para olhar quem são essas pessoas dos números". Cada número abre os
+// contatos que formam ele (N linhas para o número N). Os números que a tela soma das tarefas que carregou (pendentes da consultora e
+// Listas desta semana) usam as contas abaixo, as mesmas do número: a lista pede ao banco os contatos dessas tarefas.
+
+const concluida = (t) => String(t.status).startsWith('concluida');
+const aulaPassou = (t, hoje) => t.controle_id === 'experimental_confirmar' && t.prazo < hoje;   // confirmação de aula que já passou
+
+// Contatos em aberto de cada consultora, somando todas as listas abertas
+export function pendentesPorConsultora(tarefas, hoje) {
+  const por = {};
+  for (const t of tarefas) {
+    if (concluida(t) || aulaPassou(t, hoje)) continue;
+    por[t.responsavel_id] = (por[t.responsavel_id] || 0) + Math.max(0, (t.total || 0) - (t.feitos || 0));
+  }
+  return por;
+}
+
+// Andamento de cada lista: as abertas e as que venceram nesta semana, somando todas as consultoras (com as tarefas de cada número)
+export function andamentoListas(tarefas, hoje) {
+  const seg = semanaDe(hoje).inicio;
+  const por = new Map();
+  for (const t of tarefas) {
+    if (aulaPassou(t, hoje)) continue;
+    const aberta = !concluida(t);
+    if (!aberta && t.prazo < seg) continue;
+    const x = por.get(t.controle_id) ?? { feitos: 0, total: 0, atrasadas: 0, prazo: t.prazo, ids: [], idsAtrasadas: [] };
+    x.feitos += t.feitos; x.total += t.total; x.ids.push(t.id);
+    if (t.status === 'atrasada') { x.atrasadas += t.total - t.feitos; x.idsAtrasadas.push(t.id); }
+    if (aberta && t.prazo < x.prazo) x.prazo = t.prazo;
+    por.set(t.controle_id, x);
+  }
+  return [...por].filter(([, x]) => x.total).sort((a, b) => (b[1].total - b[1].feitos) - (a[1].total - a[1].feitos));
+}
+
+// o botão (data-*) vira o pedido a painel_pessoas. tela = { tarefas, hoje } (o que a tela carregou) para os números das tarefas
+export function pedidoPainel(d, tela = {}) {
+  const [tipo, k] = String(d.pp || '').split(':');
+  const unidades = String(d.un || '').split(',').filter(Boolean);
+  if (tipo === 'pend' && k) return { numero: 'pendentes', unidades, controles: GRUPOS_PAINEL[k] || [k] };
+  if ((tipo === 'semana' || tipo === 'mes') && k) return { numero: 'resultado', unidades, controles: [k], periodo: tipo };
+  if (tipo === 'feitos_hoje' || tipo === 'atrasados') return { numero: tipo, consultora: d.cons };
+  const { tarefas = [], hoje } = tela;
+  if (tipo === 'pend_cons') {
+    const ids = tarefas.filter((t) => t.responsavel_id === d.cons && !concluida(t) && !aulaPassou(t, hoje) && t.total > t.feitos).map((t) => t.id);
+    return { numero: 'tarefas', tarefas: ids, situacao: 'pendentes' };
+  }
+  if (tipo === 'lista') {
+    const x = andamentoListas(tarefas, hoje).find(([c]) => c === d.ctrl)?.[1];
+    if (!x) return null;
+    if (d.sit === 'atrasadas') return { numero: 'tarefas', tarefas: x.idsAtrasadas, situacao: 'pendentes' };
+    return { numero: 'tarefas', tarefas: x.ids, situacao: d.sit === 'feitos' || d.sit === 'todos' ? d.sit : 'pendentes' };
+  }
+  return null;
+}
+
+// título da janela e a frase do que o número conta (um/varios: singular e plural, escolhidos pelo tamanho da lista)
+const RESULTADOS = { pagou: ['pagou', 'pagaram'], voltou: ['voltou a treinar', 'voltaram a treinar'], matriculou: ['se matriculou', 'se matricularam'], renovou: ['renovou', 'renovaram'] };
+const NOMES_GRUPO = { novos: 'Vendas (interessados, experimentais e ex-alunos)', relac: 'Renovação e relacionamento' };
+export function textosPainel(d, nomeLista = (c) => c) {
+  const [tipo, k] = String(d.pp || '').split(':');
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  if (tipo === 'pend') {
+    const nome = NOMES_GRUPO[k] || nomeLista(k);
+    return { titulo: `Em aberto — ${nome}`, um: `contato em aberto de ${nome}`, varios: `contatos em aberto de ${nome}` };
+  }
+  if (tipo === 'semana' || tipo === 'mes') {
+    const [um, varios] = RESULTADOS[k] || [k, k];
+    const per = tipo === 'semana' ? 'nesta semana' : 'neste mês';
+    return { titulo: `${cap(varios)} ${per}`, um: `contato que ${um} ${per}`, varios: `contatos que ${varios} ${per}` };
+  }
+  if (tipo === 'feitos_hoje') return { titulo: 'Contatos feitos hoje', um: 'contato feito hoje', varios: 'contatos feitos hoje' };
+  if (tipo === 'atrasados') return { titulo: 'Contatos atrasados', um: 'contato em aberto de lista atrasada', varios: 'contatos em aberto de listas atrasadas' };
+  if (tipo === 'pend_cons') return { titulo: 'Contatos pendentes', um: 'contato em aberto nas listas dela', varios: 'contatos em aberto nas listas dela' };
+  if (tipo === 'lista') {
+    const nome = nomeLista(d.ctrl);
+    const S = { pendentes: ['em aberto', 'contato em aberto', 'contatos em aberto'], feitos: ['feitos', 'contato feito', 'contatos feitos'],
+      todos: ['todos os contatos', 'contato da lista', 'contatos da lista'], atrasadas: ['atrasados', 'contato atrasado', 'contatos atrasados'] }[d.sit] || ['', 'contato', 'contatos'];
+    return { titulo: `${nome} — ${S[0]}`, um: S[1], varios: S[2] };
+  }
+  return { titulo: 'Contatos', um: 'contato', varios: 'contatos' };
+}
+
+// a frase de cima da lista: quantos, e o aviso quando o número da tela já mudou (a página abriu antes de alguém marcar um contato)
+export function resumoContatos(n, esperado, um, varios) {
+  let t = `${n} ${n === 1 ? um : varios}.`;
+  if (n > 1) t += ' Uma linha por contato: a mesma pessoa pode aparecer em mais de uma lista.';
+  if (esperado != null && n !== esperado) t += ` O número na tela era ${esperado}: a lista mudou desde que a página abriu.`;
+  return t;
+}
+
+export const CAB_CONTATOS = ['Código EVO', 'Nome', 'Lista', 'Unidade', 'Consultora', 'Situação'];
+const sp = (ts) => Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  .formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+const diaMes = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const RESULTADO_NOME = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou' };
+// uma linha por contato. nomes = { lista(controle), unidade(id) }, hoje = 'AAAA-MM-DD'
+export function linhasContatos(itens, { lista = (c) => c, unidade = (u) => u, hoje = '' } = {}) {
+  return (itens || []).map((i) => {
+    let sit;
+    if (i.resultado && i.resultado_em) { const p = sp(i.resultado_em); sit = `${RESULTADO_NOME[i.resultado] || i.resultado} em ${p.day}/${p.month}`; }
+    else if (i.feito_em) { const p = sp(i.feito_em); sit = `Feito em ${p.day}/${p.month} ${p.hour}:${p.minute}`; }
+    else if (i.prazo) sit = i.prazo < hoje ? `Em aberto · atrasado (prazo ${diaMes(i.prazo)})` : `Em aberto · prazo ${diaMes(i.prazo)}`;
+    else sit = 'Em aberto';
+    return [i.evo_id || '—', i.nome || '—', lista(i.lista), i.unidade ? unidade(i.unidade) : '—', i.consultora || '—', sit];
+  });
 }
 
 // "Precisa da sua atenção": só o que pede uma ação do gestor. Cada item tem chave + período (dia, se não disser) + valor (quanto

@@ -1,6 +1,6 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
-import { esc } from './ui.js?v=20261203114640';
-import { semFormula } from './planilha-segura.js?v=20261203114640';
+import { esc } from './ui.js?v=20261203120642';
+import { semFormula } from './planilha-segura.js?v=20261203120642';
 
 function baixar(blob, nome) {
   const a = document.createElement('a');

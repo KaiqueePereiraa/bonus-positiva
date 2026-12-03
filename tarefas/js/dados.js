@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261203114640';
+import { sb } from '../../shared/sessao.js?v=20261203120642';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -208,6 +208,9 @@ export async function evoChave(acao, extra = {}) {
 export const evoChaves = async () => ok(await sb.from('evo_chaves').select('unidade, origem, instalada_em, testada_em, teste_ok, teste_erro'));
 // Painel do gestor e Retorno do mês (números agregados, só admin)
 export const painelGestor = () => rpc('painel_gestor', {});
+// (03/12/2026, números clicáveis, 237) os contatos que formam um número do Painel: N linhas para o número N (pedido de painel-regras.js)
+export const painelPessoas = (p) => rpc('painel_pessoas', { p_numero: p.numero, p_unidades: p.unidades || null, p_controles: p.controles || null,
+  p_consultora: p.consultora || null, p_tarefas: p.tarefas || null, p_periodo: p.periodo || null, p_situacao: p.situacao || null });
 // pendências do Bônus (vendas que faltaram e contratos com valor zerado esperando o coordenador) — 01/12/2026
 export const bonusPendencias = () => rpc('bonus_pendencias', {});
 // a academia de quem está logado (nome e logos para o topo da plataforma WasFit)
