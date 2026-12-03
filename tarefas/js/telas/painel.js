@@ -1,18 +1,18 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261202212324';
-import * as dados from '../dados.js?v=20261202212324';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261202212324';
-import { somarDias, semanaDe } from '../regras.js?v=20261202212324';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261202220517';
+import * as dados from '../dados.js?v=20261202220517';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261202220517';
+import { somarDias, semanaDe } from '../regras.js?v=20261202220517';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261202212324';
-import { separarFeitos } from '../atencao-feitos.js?v=20261202212324';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261202212324';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261202212324';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261202212324';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261202220517';
+import { separarFeitos } from '../atencao-feitos.js?v=20261202220517';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261202220517';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261202220517';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261202220517';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -34,17 +34,24 @@ export async function render(el, ctx) {
   const ativas = unidades.filter((u) => u.consultoras.length);
   const hora = +new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }).format(new Date());
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  // professor que perde bem mais alunos que a média da unidade (Análises → Professores)
-  const prof = await dados.professoresPainel(`${hojeIso.slice(0, 8)}01`).catch(() => null);
-  const antesProf = new Map((prof?.antes || []).map((u) => [u.unidade, u]));
+  // professor que perde bem mais alunos que a média da unidade (Análises → Professores); 02/12/2026: e os treinos (plano E) —
+  // deixa vencer, sem professor e prazo longo, um aviso por unidade e assunto
+  const [prof, trein] = await Promise.all([dados.professoresPainel(`${hojeIso.slice(0, 8)}01`).catch(() => null),
+    dados.professoresTreinos(`${hojeIso.slice(0, 8)}01`).catch(() => null)]);
+  // "As duas": a unidade vem pela grade e pela carteira — comparação e aviso separados pelo modo (a chave antiga fica nas outras)
+  const antesProf = new Map((prof?.antes || []).map((u) => [chaveUM(u), u]));
+  const atualProf = (prof?.atual || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade);
+  const duasProf = unidadesDuas(atualProf);
   const nomeP = (n) => String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
-  const itensProf = alertasProfessores((prof?.atual || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade).map((u) => avaliarUnidade(u, antesProf.get(u.unidade))))
-    .map((a) => ({ texto: `${nomeP(a.professor)} perdeu ${String(a.taxa).replace('.', ',')}% dos alunos neste mês (${ctx.nomeUnidade(a.unidade).replace('Positiva ', '').replace('Acqua ', '')}: média ${String(a.media).replace('.', ',')}%).`,
+  const nomeU = (id) => ctx.nomeUnidade(id).replace('Positiva ', '').replace('Acqua ', '');
+  const itensProf = alertasProfessores(atualProf.map((u) => avaliarUnidade(u, antesProf.get(chaveUM(u)))))
+    .map((a) => ({ texto: `${nomeP(a.professor)} perdeu ${String(a.taxa).replace('.', ',')}% dos alunos neste mês (${nomeU(a.unidade)}${duasProf.has(a.unidade) ? (a.modo === 'grade' ? ' · natação' : ' · academia') : ''}: média ${String(a.media).replace('.', ',')}%).`,
       acao: 'Converse com o professor e veja com quem saiu o motivo da saída.', rota: '#/analises/professores',
-      chave: `professor:${a.unidade}:${a.professor}`, periodo: 'mes', valor: a.taxa }));
+      chave: duasProf.has(a.unidade) ? `professor:${a.unidade}:${a.modo}:${a.professor}` : `professor:${a.unidade}:${a.professor}`, periodo: 'mes', valor: a.taxa }));
+  const itensTrein = itensTreinos((trein?.unidades || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade), nomeU, trein?.mes);
   // (01/12/2026) Bônus: avisos de "minha venda não apareceu" e contratos com valor zerado esperando o coordenador
   const pendBonus = await dados.bonusPendencias().catch(() => []);
-  const lista = [...atencao(p, unidades, hora, desligadas, ctx.ehSuper), ...itensComercial(com, kb, ctx.unidade), ...itensProf, ...(pendBonus || []).flatMap(itensBonus)];
+  const lista = [...atencao(p, unidades, hora, desligadas, ctx.ehSuper), ...itensComercial(com, kb, ctx.unidade), ...itensProf, ...itensTrein, ...(pendBonus || []).flatMap(itensBonus)];
   const feitos = await dados.atencaoFeitos().catch(() => []);
   const mes = linhasMes(com, ctx.unidade);
   const SIT = { atencao: ['vermelho', '⚠️ Precisa de atenção'], piorando: ['laranja', '▼ Piorando'], melhorando: ['verde', '▲ Melhorando'], estavel: ['azul', '= Estável'] };

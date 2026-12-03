@@ -1,17 +1,17 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261202212324';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202212324';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202212324';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202212324';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202212324';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202212324';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202212324';
-import { cartaoChaves } from './_evo-chave.js?v=20261202212324';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261202212324';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202212324';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202212324';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202212324';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202212324';
+import * as dados from '../dados.js?v=20261202220517';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202220517';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202220517';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202220517';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202220517';
+import { MODOS_PROFESSORES, limitePrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261202220517';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202220517';
+import { cartaoChaves } from './_evo-chave.js?v=20261202220517';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261202220517';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202220517';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202220517';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202220517';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202220517';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -168,7 +168,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202212324');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202220517');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -551,7 +551,7 @@ async function evo(el, ctx) {
 
     <h2 style="font-size:14px;margin:26px 0 10px">6. Últimas execuções</h2>
     ${execs.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Rotina</th><th>Unidade</th><th>Origem</th><th>Resultado</th></tr></thead><tbody>
-      ${execs.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo === 'filiais' ? 'Buscar filiais' : e.tipo === 'bonus' ? 'Bônus automático (vendas do mês)' : e.tipo === 'limpeza' ? 'Limpeza trimestral (arquivos e registros técnicos)' : e.tipo === 'ia_classificar' ? 'IA: classificar o "Outro motivo"' : e.tipo === 'ia_analise_mes' ? 'IA: leitura do mês' : (ROTINAS_EVO.find((r) => r.id === e.tipo)?.titulo || e.tipo))}${e.simulacao ? ' <span class="etiqueta">simulação</span>' : ''}</td>
+      ${execs.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo === 'filiais' ? 'Buscar filiais' : e.tipo === 'bonus' ? 'Bônus automático (vendas do mês)' : e.tipo === 'limpeza' ? 'Limpeza trimestral (arquivos e registros técnicos)' : e.tipo === 'ia_classificar' ? 'IA: classificar o "Outro motivo"' : e.tipo === 'ia_analise_mes' ? 'IA: leitura do mês' : e.tipo === 'treinos' ? 'Treinos dos professores (EVO)' : (ROTINAS_EVO.find((r) => r.id === e.tipo)?.titulo || e.tipo))}${e.simulacao ? ' <span class="etiqueta">simulação</span>' : ''}</td>
         <td>${e.unidade ? esc(nomeUni(e.unidade)) : '—'}</td><td>${esc(e.origem)}</td>
         <td><span class="selo ${SELO_EXEC[e.status] || 'cinza'}">${esc(e.status)}</span><span class="sub">${esc(e.erro || e.resumo?.mensagem || (e.tipo === 'ia_classificar' && e.resumo ? `${e.resumo.classificados ?? 0} classificados, ${e.resumo.motivo_novo ?? 0} com sugestão de motivo novo` : ''))}</span></td></tr>`).join('')}</tbody></table></div>`
       : vazio('Nenhuma execução ainda.')}`;
@@ -714,22 +714,68 @@ async function privacidade(el) {
 
 // ── Professores (Kaique, 01/12/2026): como a academia acompanha os professores — pela grade de aulas (aluno matriculado em
 // turma) ou pela carteira (professor responsável do cadastro na EVO). Sem escolha = carteira (academia tradicional). ──
+// 02/12/2026 (plano E, professores × treinos): "O que a academia tem" — Natação (grade), Academia (carteira e treinos) ou As duas;
+// o prazo do treino que gera atenção (padrão 45, de 7 a 365) e, em "As duas", o tipo de cada professor pelo nome (Kaique: "ela vai
+// definir por nome de professor qual vai ser o monitoramento que esse professor vai ter").
 async function professores(el) {
   const cfg = await dados.config();
-  const atual = cfg.professores_modo === 'grade' ? 'grade' : 'carteira';
-  el.innerHTML = `<h2>Como acompanhar os professores</h2>
-    <p class="dica">Define como a aba Análises → Professores descobre os alunos de cada professor (quem saiu, quem está em risco e a média da unidade).</p>
+  const atual = ['grade', 'ambos'].includes(cfg.professores_modo) ? cfg.professores_modo : 'carteira';
+  const limite = limitePrazo(cfg.treino_prazo_atencao);
+  const tipos = atual === 'ambos' ? await dados.professoresTipos().catch(() => null) : null;
+  el.innerHTML = `<h2>O que a academia tem</h2>
+    <p class="dica">Define como a aba Análises → Professores acompanha cada professor: a retenção dos alunos (quem saiu, quem está em risco e a média da unidade) e, na academia, os treinos montados na EVO.</p>
     ${MODOS_PROFESSORES.map((m) => `<label style="display:block;margin:14px 0;cursor:pointer">
       <input type="radio" name="prof-modo" value="${m.id}" ${m.id === atual ? 'checked' : ''}> <b>${esc(m.nome)}</b>
       <span class="dica" style="display:block;margin:4px 0 0 24px">${esc(m.descricao)}</span></label>`).join('')}
-    <button class="btn" id="prof-salvar">Salvar</button>`;
-  el.querySelector('#prof-salvar').addEventListener('click', async () => {
+    <div id="prof-prazo-box" style="margin:6px 0 14px;${atual === 'grade' ? 'display:none' : ''}">
+      <label class="campo">Prazo do treino que gera atenção (dias)<input class="ctrl" type="number" id="prof-prazo" min="7" max="365" step="1" value="${limite}" style="max-width:120px"></label>
+      <p class="dica">Treino montado com prazo (validade − início) maior que esse número aparece no Painel para você perguntar o motivo ao professor. Padrão: 45 dias.</p>
+    </div>
+    <button class="btn" id="prof-salvar">Salvar</button>
+    ${atual === 'ambos' ? blocoTipos(tipos) : ''}`;
+  const caixaPrazo = el.querySelector('#prof-prazo-box');
+  el.querySelectorAll('input[name="prof-modo"]').forEach((r) => r.addEventListener('change', () => {
+    caixaPrazo.style.display = r.value === 'grade' && r.checked ? 'none' : '';
+  }));
+  el.querySelector('#prof-salvar').addEventListener('click', async (e) => {
+    const b = e.currentTarget;   // depois de um await o evento já não aponta para o botão
     const v = el.querySelector('input[name="prof-modo"]:checked')?.value;
     if (!v) return;
+    const bruto = el.querySelector('#prof-prazo').value.trim();
+    const dias = limitePrazo(bruto);
+    if (v !== 'grade' && String(dias) !== String(Number(bruto))) { toast('O prazo do treino precisa ser um número inteiro de 7 a 365 dias.', 'erro'); return; }
+    b.disabled = true;
     try {
       await dados.salvarConfig('professores_modo', v);
-      toast(v === 'carteira' ? 'Salvo. A carteira de cada professor é lida da EVO toda madrugada (aparece em Professores a partir de amanhã, se ainda não foi lida).'
-        : 'Salvo. A aba Professores passa a usar a grade de aulas.');
-    } catch (e) { erro(e); }
+      if (v !== 'grade' && dias !== limite) await dados.salvarConfig('treino_prazo_atencao', dias);
+      toast(v === 'grade' ? 'Salvo. A aba Professores passa a usar a grade de aulas (sem a parte de treinos).'
+        : v === 'ambos' ? 'Salvo. A natação usa a grade de aulas e a academia a carteira e os treinos. Abaixo, escolha onde cada professor aparece (ou deixe no automático).'
+        : 'Salvo. A carteira e os treinos de cada professor são lidos da EVO toda madrugada (aparecem em Professores a partir de amanhã, se ainda não foram lidos).');
+      await professores(el);
+    } catch (err) { b.disabled = false; erro(err); }
   });
+  el.querySelector('#prof-tipos-salvar')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    const pares = [...el.querySelectorAll('select[data-tipo-prof]')].map((s) => [s.dataset.tipoProf, s.value]);
+    b.disabled = true;
+    try {
+      await dados.salvarConfig('professores_tipos', tiposParaSalvar(pares));
+      toast('Tipos salvos: a aba Professores já mostra cada professor na parte escolhida.');
+      await professores(el);
+    } catch (err) { b.disabled = false; erro(err); }
+  });
+}
+
+// "As duas": cada professor (pelo nome, como na EVO) com o tipo — Automático mostra o que a EVO indica
+function blocoTipos(tipos) {
+  const lista = tipos?.professores || [];
+  return `<h2 style="margin-top:28px">Professores: natação, academia ou as duas</h2>
+    <p class="dica">Cada professor aparece na parte do seu tipo: Natação (grade de aulas), Academia (carteira e treinos) ou As duas. "Automático" segue a EVO: deu aula na grade nos últimos 60 dias = natação; tem alunos na carteira ou montou treino nos últimos 90 dias = academia; as duas coisas (ou nenhuma ainda) = as duas.</p>
+    ${!tipos ? vazio('Não foi possível carregar a lista de professores agora. Tente de novo em alguns minutos.')
+      : !lista.length ? vazio('Nenhum professor com aula na grade, carteira ou treino nos últimos 60 a 90 dias ainda. A EVO é lida toda madrugada.')
+      : `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Acompanhar em</th></tr></thead><tbody>
+        ${lista.map((p) => `<tr><td class="nome">${esc(nomeProfessor(p.professor))}</td><td><select class="ctrl" data-tipo-prof="${esc(p.professor)}">
+          ${opcoesTipo(p.automatico).map((o) => `<option value="${o.id}" ${o.id === (p.escolhido || '') ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></td></tr>`).join('')}
+        </tbody></table></div>
+      <button class="btn" id="prof-tipos-salvar" style="margin-top:10px">Salvar os tipos</button>`}`;
 }

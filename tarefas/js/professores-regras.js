@@ -1,4 +1,5 @@
-// Aba Professores (27/11/2026) — regras puras, testadas em tests/professores-regras.test.js.
+// Aba Professores (27/11/2026) — regras puras, testadas em tests/professores-regras.test.js e (treinos, 02/12/2026)
+// tests/professores-treinos.test.js.
 // Retenção: % dos alunos do professor que saíram no mês, comparada com a média da unidade (mesmo mês) e com o mês anterior
 // (mesmo período). Só avalia quem tem pelo menos MIN_ALUNOS alunos; folga de FOLGA pontos para não acusar ruído.
 export const MIN_ALUNOS = 15;
@@ -8,20 +9,55 @@ export const MIN_EXPERIMENTAIS = 5;
 const pct = (a, b) => (b > 0 ? Math.round((1000 * a) / b) / 10 : null);
 const br = (n) => String(n).replace('.', ',');
 
-// Como a academia acompanha os professores (Kaique, 01/12/2026) — Configurações → "Como acompanhar os professores"
-// (config_central professores_modo; sem configuração = carteira, a academia tradicional)
+// O que a academia tem (Kaique, 01/12 e 02/12/2026) — Configurações → Professores → "O que a academia tem"
+// (config_central professores_modo; sem configuração = carteira, a academia tradicional). Kaique, 02/12: "Academias de natação não
+// têm essa parte [de treinos]. Academias normais têm. E aí também vai ter uma academia que tem tudo … escolher os dois juntos."
 export const SEM_PROFESSOR = 'SEM PROFESSOR RESPONSÁVEL';
 export const MODOS_PROFESSORES = [
-  { id: 'grade', nome: 'Pela grade de aulas',
-    descricao: 'Seus alunos ficam matriculados em turmas com horário fixo e só frequentam dentro da grade (ex.: natação). O professor do aluno é o da turma.' },
-  { id: 'carteira', nome: 'Pela carteira do professor',
-    descricao: 'Academia tradicional: tem aulas na grade, mas o aluno agenda quando quer, e a maioria faz musculação sem horário. O professor do aluno é o professor responsável do cadastro na EVO (aba Conexões).' },
+  { id: 'grade', nome: 'Natação (turmas)',
+    descricao: 'Seus alunos ficam matriculados em turmas com horário fixo e só frequentam dentro da grade (ex.: natação). O professor do aluno é o da turma. Sem a parte de treinos.' },
+  { id: 'carteira', nome: 'Academia (musculação e treinos)',
+    descricao: 'Academia tradicional: tem aulas na grade, mas o aluno agenda quando quer, e a maioria faz musculação sem horário. O professor do aluno é o professor responsável do cadastro na EVO (aba Conexões). Inclui os treinos montados na EVO: quem monta, o prazo que cada professor coloca e quem deixa vencer.' },
+  { id: 'ambos', nome: 'As duas',
+    descricao: 'Tem natação e academia: a natação é acompanhada pela grade de aulas e a academia pela carteira e pelos treinos. Cada professor fica só na natação, só na academia ou nas duas (lista que aparece aqui depois de salvar).' },
 ];
+const TEXTO_GRADE = 'quem esteve nas aulas dele nos 30 dias antes do mês e no mês (aluno com dois professores conta para os dois)';
+const TEXTO_CARTEIRA = 'a carteira dele: os alunos que têm ele como professor responsável no cadastro da EVO (aba Conexões), no mês. Quem saiu no mês conta para o professor que estava na ficha';
 export function textoModo(modo) {
-  return modo === 'grade'
-    ? 'Alunos do professor = quem esteve nas aulas dele nos 30 dias antes do mês e no mês (aluno com dois professores conta para os dois).'
-    : 'Alunos do professor = a carteira dele: os alunos que têm ele como professor responsável no cadastro da EVO (aba Conexões), no mês. Quem saiu no mês conta para o professor que estava na ficha.';
+  if (modo === 'grade') return `Alunos do professor = ${TEXTO_GRADE}.`;
+  if (modo === 'ambos') return `Natação: alunos do professor = ${TEXTO_GRADE}. Academia: alunos do professor = ${TEXTO_CARTEIRA}. Cada professor aparece na parte do seu tipo.`;
+  return `Alunos do professor = ${TEXTO_CARTEIRA}.`;
 }
+
+// Tipo de cada professor na academia "As duas" (config professores_tipos, nome em maiúsculas). Sem escolha = automático: deu aula
+// na grade nos últimos 60 dias = natação; carteira ou treino nos últimos 90 = academia; as duas coisas (ou nenhuma) = as duas.
+export const TIPOS_PROFESSOR = [{ id: 'natacao', nome: 'Natação' }, { id: 'academia', nome: 'Academia' }, { id: 'ambos', nome: 'As duas' }];
+const nomeTipo = (id) => TIPOS_PROFESSOR.find((t) => t.id === id)?.nome || 'As duas';
+export const opcoesTipo = (automatico) => [{ id: '', nome: `Automático (${nomeTipo(automatico).toLowerCase()})` }, ...TIPOS_PROFESSOR];
+export function tiposParaSalvar(pares) {
+  const saida = {};
+  for (const [nome, tipo] of pares || []) {
+    const n = String(nome ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (n && TIPOS_PROFESSOR.some((t) => t.id === tipo)) saida[n] = tipo;
+  }
+  return saida;
+}
+// Prazo do treino que gera atenção (config treino_prazo_atencao): inteiro de 7 a 365; fora disso, 45 (igual ao banco)
+export function limitePrazo(v) {
+  const s = String(v ?? '');
+  return /^\d{1,3}$/.test(s) && +s >= 7 && +s <= 365 ? +s : 45;
+}
+
+// "As duas": a mesma unidade vem duas vezes (grade e carteira); a comparação com o mês anterior e os avisos separam pelo modo
+export const chaveUM = (u) => `${u.unidade}|${u.modo || 'carteira'}`;
+export function unidadesDuas(lista) {
+  const modos = new Map();
+  for (const u of lista || []) modos.set(u.unidade, (modos.get(u.unidade) || new Set()).add(u.modo || 'carteira'));
+  return new Set([...modos].filter(([, m]) => m.size > 1).map(([id]) => id));
+}
+// nome do professor para a tela ("HUGO COSTA REBELO" → "Hugo Costa Rebelo"; "da", "de", "e" em minúsculas)
+export const nomeProfessor = (n) => (n === SEM_PROFESSOR ? 'Sem professor responsável'
+  : String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, (m) => m.toLowerCase()));
 
 // Kaique (01/12/2026): "vamos começar só a partir de novembro" — a EVO só guarda o professor responsável de hoje, então a carteira vale
 // do mês antes da 1ª leitura em diante (carteira_desde, do banco); antes disso, e sem carteira lida, o mês fica sem dados
@@ -62,11 +98,88 @@ export function avaliarUnidade(u, antes) {
   });
   const experimentais = linhas.reduce((t, p) => t + p.experimentais, 0);
   const viraram = linhas.reduce((t, p) => t + p.viraram_cliente, 0);
-  return { unidade: u.unidade, alunos: u.alunos, sairam: u.sairam, media, conversaoUnidade: pct(viraram, experimentais), experimentais, linhas };
+  return { unidade: u.unidade, modo: u.modo, alunos: u.alunos, sairam: u.sairam, media, conversaoUnidade: pct(viraram, experimentais), experimentais, linhas };
 }
 
 // Alerta para o Painel: professor que perde bem mais que a média (com alunos suficientes)
 export function alertasProfessores(unidades) {
   return unidades.flatMap((u) => u.linhas.filter((p) => p.status === 'perde_mais')
-    .map((p) => ({ unidade: u.unidade, professor: p.professor, taxa: p.taxa, media: u.media })));
+    .map((p) => ({ unidade: u.unidade, modo: u.modo, professor: p.professor, taxa: p.taxa, media: u.media })));
+}
+
+// ── Treinos (plano E, 02/12/2026; Kaique: treinos montados por professor na semana e no mês, o prazo que cada um coloca, o treino
+// vencido conta para o professor da carteira, prazo acima de 45 dias gera atenção, aluno ativo sem professor vira lista) ──
+// Situação do professor pela mesma régua da retenção: só avalia quem tem MIN_ALUNOS+ alunos na carteira, folga de FOLGA pontos
+// em relação à média da unidade (vencidos ÷ alunos ativos com professor).
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
+  const media = pct(u.vencidos, u.com_professor);
+  const ordem = [...(u.professores || [])].sort((a, b) => b.mes - a.mes || b.alunos - a.alunos || String(a.professor).localeCompare(String(b.professor)));
+  const linhas = ordem.map((p, i) => {
+    const pctVencido = pct(p.vencido, p.alunos);
+    let status = 'poucos';
+    if (p.alunos >= MIN_ALUNOS && pctVencido != null && media != null) {
+      status = pctVencido > media + FOLGA ? 'vence_mais' : pctVencido < media - FOLGA ? 'em_dia' : 'na_media';
+    }
+    let leitura;
+    if (status === 'vence_mais') leitura = `${br(pctVencido)}% da carteira com treino vencido (${p.vencido} de ${p.alunos}), acima da média da unidade (${br(media)}%). Peça para renovar: a lista está em "Ver alunos".`;
+    else if (status === 'em_dia') leitura = `Carteira com os treinos em dia: ${br(pctVencido)}% vencidos, contra ${br(media)}% da unidade.`;
+    else if (status === 'na_media') leitura = `Treinos vencidos dentro da média da unidade (${br(media)}%).`;
+    else leitura = p.alunos ? `Poucos alunos na carteira para avaliar (${p.alunos}).` : 'Sem alunos na carteira.';
+    if (p.sem_treino) leitura += ` ${p.sem_treino} sem treino nos meses lidos.`;
+    if (!p.mes) leitura += ' Não montou treino neste mês.';
+    if (p.prazo_meio != null && p.prazo_meio > limite) leitura += ` Prazo do meio de ${p.prazo_meio} dias, acima do limite de ${limite}: pergunte o motivo.`;
+    return { ...p, posicao: p.mes ? i + 1 : null, pctVencido, status, leitura };
+  });
+  const semProfessor = u.sem_professor > 0 ? { professor: SEM_PROFESSOR, alunos: u.sem_professor, status: 'sem_professor',
+    leitura: `${u.sem_professor} aluno${u.sem_professor === 1 ? ' ativo' : 's ativos'} sem professor responsável na EVO: coloque o professor na ficha (aba Conexões). A lista está em "Ver alunos".` } : null;
+  return {
+    unidade: u.unidade, limite, media, incompleto: (u.meses_lidos ?? 0) < 12, meses_lidos: u.meses_lidos, lidos_desde: u.lidos_desde,
+    alunos_ativos: u.alunos_ativos, sem_professor: u.sem_professor, montados_mes: u.montados_mes, montados_semana: u.montados_semana,
+    prazo_meio: u.prazo_meio, acima: u.acima, linhas, semProfessor,
+    prazoLongo: linhas.filter((p) => p.prazo_meio != null && p.prazo_meio > limite).sort((a, b) => b.acima - a.acima),
+    venceMais: linhas.filter((p) => p.status === 'vence_mais').sort((a, b) => b.vencido - a.vencido),
+  };
+}
+
+// Avisos do Painel ("Precisa da sua atenção"): um por unidade e assunto, para não lotar. O valor é o que faz o aviso voltar antes do
+// tempo se piorar: professores na lista (prazo longo, deixa vencer) e alunos sem professor.
+export function itensTreinos(unidades, nomeUnidade, mes) {
+  const noMes = mes ? ` em ${MESES[+String(mes).slice(5, 7) - 1]}` : '';
+  return (unidades || []).flatMap((u) => {
+    const av = avaliarTreinos(u);
+    const nome = nomeUnidade(u.unidade);
+    const base = { rota: '#/analises/professores' };
+    const itens = [];
+    if (av.venceMais.length) {
+      const v = av.venceMais;
+      itens.push({ ...base, chave: `treinos_vencer:${u.unidade}`, periodo: 'semana', valor: v.length,
+        texto: v.length === 1
+          ? `${nomeProfessor(v[0].professor)} tem ${br(v[0].pctVencido)}% da carteira com treino vencido (${v[0].vencido} aluno${v[0].vencido === 1 ? '' : 's'}; ${nome}: média ${br(av.media)}%).`
+          : `${v.length} professores deixam mais treinos vencerem que a média (${nome}: ${br(av.media)}%): ${v.map((p) => `${nomeProfessor(p.professor)} (${br(p.pctVencido)}%, ${p.vencido} alunos)`).join(', ')}.`,
+        acao: 'Peça para renovar os treinos vencidos nesta semana: a lista de cada um está em Análises → Professores → Ver alunos.' });
+    }
+    if (av.semProfessor) {
+      const n = av.semProfessor.alunos;
+      itens.push({ ...base, chave: `treinos_sem_prof:${u.unidade}`, periodo: 'semana', valor: n,
+        texto: `${n} aluno${n === 1 ? ' ativo está' : 's ativos estão'} sem professor responsável na EVO (${nome}).`,
+        acao: 'Nesta semana, abra Análises → Professores ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
+    }
+    if (av.prazoLongo.length) {
+      const l = av.prazoLongo;
+      const lista = l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (${p.acima}, o do meio é ${p.prazo_meio} dias)`).join(', ');
+      itens.push({ ...base, chave: `treinos_prazo:${u.unidade}`, periodo: 'mes', valor: l.length,
+        texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} treinos com prazo acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
+        acao: `${l.length === 1 ? 'Pergunte ao professor' : 'Pergunte a cada um'} o motivo do prazo longo e combine treinos de até ${av.limite} dias ainda neste mês.` });
+    }
+    return itens;
+  });
+}
+
+// "Ver alunos" dos treinos: código, nome e a situação do treino (tela e planilha)
+export function linhasTreinoAlunos(alunos) {
+  const dmy = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}`;
+  const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino'
+    : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
+  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a)]);
 }
