@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261203092430">
+<link rel="stylesheet" href="../shared/marca.css?v=20261203095129">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -618,7 +618,7 @@ input,select,textarea{background:var(--superficie);color:var(--texto);border-col
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261203092430';
+import * as motor from '../shared/bonus-motor.js?v=20261203095129';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -720,6 +720,17 @@ async function syncFromSupabase() {
     localStorage.setItem(DISPUTES_KEY,  JSON.stringify(disputes));
     localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
   } catch(e) { console.warn('Supabase sync failed', e); }
+
+  // (03/12/2026, Kaique: "eu como coordenador estou entrando nas abas de disputa e não estou vendo nenhuma") cada contestação fica no
+  // mês da venda e o coordenador abre no mês mais recente: conta as abertas dos outros meses (as que esta pessoa veria) para avisar
+  try {
+    const { data: dbO } = await db.from('disputes').select('month, unit, original_consultant, claimant').eq('status', 'open').neq('month', MONTH);
+    const porMes = {};
+    (dbO || []).map(r => ({ month: r.month, unit: r.unit, originalConsultant: r.original_consultant, claimant: r.claimant }))
+      .filter(disputaVisivel).forEach(d => { porMes[d.month] = (porMes[d.month] || 0) + 1; });
+    const ordem = (m) => { const p = parseMonthLabel(m); return p ? p.year * 100 + p.month : 0; };
+    DISPUTAS_OUTROS_MESES = Object.entries(porMes).map(([mes, n]) => ({ mes, n })).sort((a, b) => ordem(b.mes) - ordem(a.mes));
+  } catch(e) { console.warn('disputas de outros meses', e); }
 
   // Vendas que não apareceram (186) — em try separado
   try {
@@ -971,6 +982,11 @@ function telaSemPublicacao() {
     + '<a href="../index.html" style="display:inline-block;margin-top:14px">Voltar</a>';
 }
 
+// Abre o Bônus em outro mês (aviso "N disputas abertas em …" da aba Disputas, 03/12/2026), já na aba Disputas
+function abrirMesBonus(mes) {
+  location.search = '?mes=' + encodeURIComponent(mes) + '&aba=disputes';
+}
+
 // (revisão final, 02/12/2026) uma chamada por unidade, como a publicação da madrugada: todas numa chamada só podiam passar do
 // tempo da função (150 s; risco visto no código, não medido) e a tela diria "não deu" mesmo tendo publicado. Antes de dizer que falhou, confere se já há mês publicado.
 async function publicarAgora(botao) {
@@ -1080,12 +1096,15 @@ let session     = null;
 let salesVisibleToConsultants = loadSettings().salesVisibleToConsultants;
 let users       = {};
 let disputes    = [];
+let DISPUTAS_OUTROS_MESES = [];   // [{ mes, n }] contestações abertas de outros meses (aviso na aba Disputas, 03/12/2026)
 let DECISOES    = [];
 let FALTOU      = [];   // "minha venda não apareceu" do mês (bonus_vendas_faltando; a consultora vê os dela, o coordenador os da unidade)   // decisões do coordenador: contrato com valor zerado vale ou não (bonus_decisoes, 01/12/2026)
 let deductions  = [];   // descontos de bônus por não conformidade (Seção 6/7 da política)
 let activeUnit  = null;
 let activeMonth = '';     // definido em carregarPublicacao()
-let activeSection = 'overview';
+// ?aba=disputes (botão "Abrir <mês>" do aviso de disputas de outros meses, 03/12/2026) abre direto em Disputas; nenhuma outra aba
+function abaInicial(busca = location.search) { return new URLSearchParams(busca).get('aba') === 'disputes' ? 'disputes' : 'overview'; }
+let activeSection = abaInicial();
 let pendingDisputeSale = null;
 let pendingResolveIdx  = null;
 let pendingDefenseIdx  = null;
@@ -1233,7 +1252,7 @@ function switchUnit(uk, btn) {
 // ══════════════════════════════════════════════
 // Disputas: contestações abertas e, para o coordenador, também vendas que faltaram e contratos zerados esperando decisão (01/12/2026)
 function contadorDisputas() {
-  const abertas = disputes.filter(d => d.status === 'open').length;
+  const abertas = disputes.filter(d => d.status === 'open').length + DISPUTAS_OUTROS_MESES.reduce((s, x) => s + x.n, 0);
   if (session.role !== 'coordinator') return abertas;
   const faltou = FALTOU.filter(f => f.mes === MONTH && f.situacao === 'coordenador').length;
   const zerados = getFilteredSales(null, { includeUnassigned: true }).filter(x => x._zerado === 'pendente').length;
@@ -3192,6 +3211,10 @@ function renderDisputes(sales) {
     <p class="page-title">Disputas</p>
     <p class="page-sub">${MONTH} · ${open.length} aberta${open.length!==1?'s':''} · ${resolved.length} resolvida${resolved.length!==1?'s':''}</p>
   `;
+  // contestações abertas em outros meses (cada uma fica no mês da venda): aviso com o botão que abre o mês
+  html += DISPUTAS_OUTROS_MESES.map(({ mes, n }) => `<div class="coordinator-notice" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span>${n} disputa${n!==1?'s':''} aberta${n!==1?'s':''} em ${escHtml(mes)}.</span>
+      <button class="btn-sm btn-transfer" onclick="abrirMesBonus(${jsArg(mes)})">Abrir ${escHtml(mes)}</button></div>`).join('');
   if (isCoord) html += painelZerados(getFilteredSales(null, {includeUnassigned: true})) + painelFaltou();
   else html += meusAvisosHtml();   // a consultora vê a resposta do coordenador aqui também (a aba Vendas some depois do dia 10)
 
@@ -3490,7 +3513,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261203092430'),
+      import('../shared/bonus-config-editor.js?v=20261203095129'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;

@@ -2,12 +2,12 @@
 //  • Excel completo: resumo, motivos, por unidade/consultora/origem/interesse/faixa etária, insights e TODOS os interessados;
 //  • PDF executivo: números, gráfico de motivos, tabelas e insights.
 // Telefones nunca entram.
-import * as dados from '../dados.js?v=20261203092430';
-import { montarRelatorioNF, tabelaInteressados, nomeMesRef } from '../relatorio-nf.js?v=20261203092430';
-import { comMotivoEfetivo } from '../analises.js?v=20261203092430';
-import { barras, imagem } from '../graficos.js?v=20261203092430';
-import { excel, pdf } from '../exportar.js?v=20261203092430';
-import { esc, toast, erro, academia } from '../ui.js?v=20261203092430';
+import * as dados from '../dados.js?v=20261203095129';
+import { montarRelatorioNF, tabelaInteressados, nomeMesRef } from '../relatorio-nf.js?v=20261203095129';
+import { comMotivoEfetivo } from '../analises.js?v=20261203095129';
+import { barras, imagem } from '../graficos.js?v=20261203095129';
+import { excel, pdf } from '../exportar.js?v=20261203095129';
+import { esc, toast, erro, academia } from '../ui.js?v=20261203095129';
 
 const LOGO = new URL('../../../assets/logo-escuro.png', import.meta.url).href;
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
