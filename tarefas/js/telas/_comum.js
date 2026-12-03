@@ -1,10 +1,11 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261202174446';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261202174446';
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261202174446';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261202174446';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261202174446';
-import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261202174446';
+import * as dados from '../dados.js?v=20261202210109';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261202210109';
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261202210109';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261202210109';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261202210109';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261202210109';
+import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261202210109';
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {
@@ -167,7 +168,7 @@ export async function listaContatos(el, ctx, tarefa) {
     const ultima = i.dados?.ultima_presenca ? dataLonga(i.dados.ultima_presenca.slice(0, 10)) : 'sem registro';
     const classe = i.dados?.classe || '';
     return `<tr class="${i.feito_em ? 'feito' : ''}" data-id="${i.id}">
-      <td class="nome">${esc(i.nome)}<span class="sub">ID ${esc(i.evo_id)}${i.dados?.info ? ` · ${esc(i.dados.info)}` : ''}${i.repetido_semana_anterior ? ' · <span class="etiqueta">também na semana anterior</span>' : ''}</span></td>
+      <td class="nome">${esc(i.nome)}<span class="sub">ID ${esc(i.evo_id)}${i.dados?.info ? ` · ${esc(i.dados.info)}` : ''}${ehRisco && rotuloContato(i) ? ` · <span class="etiqueta">${esc(rotuloContato(i))}</span>` : ''}${i.repetido_semana_anterior ? ' · <span class="etiqueta">também na semana anterior</span>' : ''}</span></td>
       <td class="oculta-cel">${tel ? esc(`(${tel.slice(2, 4)}) ${tel.slice(4, -4)}-${tel.slice(-4)}`) : '<span class="dica">sem celular</span>'}</td>
       ${ehRisco ? `<td class="oculta-cel">${esc(ultima)}</td>${obsRisco(i)}` : ''}
       ${ehInad ? obsInad(i) : ''}
@@ -217,7 +218,7 @@ export async function listaContatos(el, ctx, tarefa) {
       if (dados.vendoComo()) { toast(dados.MSG_SO_OLHAR, 'erro'); return; }   // ver como consultora: não abre WhatsApp
       if (ehRisco && campos().classe) { toast('Você escolheu um tipo de aluno (Gympass, benefício colaborador, contrato VIP ou que não quer mais contato): use "Registrar" em vez do WhatsApp.', 'erro'); return; }
       const i = itens.find((x) => x.id === id);
-      const url = linkWhatsApp(normalizarTelefone(i.celular), montarMensagem(modelo, { nome: i.nome, link: i.dados?.link_assinatura }), { celular: ehCelular() });
+      const url = linkWhatsApp(normalizarTelefone(i.celular), montarMensagem(ehRisco ? mensagemDoContato(ctx.controles.risco?.config, i) : modelo, { nome: i.nome, link: i.dados?.link_assinatura }), { celular: ehCelular() });
       window.open(url, 'whatsapp');
       const obs = campos().obs;
       agir(b, id, () => (ehRisco ? dados.marcarRisco(id, obs, null) : marcarComObs(id, obs)));

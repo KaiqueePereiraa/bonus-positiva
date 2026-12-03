@@ -1,15 +1,17 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261202174446';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202174446';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202174446';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202174446';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202174446';
-import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202174446';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202174446';
-import { cartaoChaves } from './_evo-chave.js?v=20261202174446';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261202174446';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202174446';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202174446';
+import * as dados from '../dados.js?v=20261202210109';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261202210109';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261202210109';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261202210109';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261202210109';
+import { MODOS_PROFESSORES } from '../professores-regras.js?v=20261202210109';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261202210109';
+import { cartaoChaves } from './_evo-chave.js?v=20261202210109';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261202210109';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202210109';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202210109';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202210109';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202210109';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -166,7 +168,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202174446');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261202210109');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -374,9 +376,12 @@ async function motivos(el, ctx) {
 // ── Mensagens padrão do WhatsApp (para os alunos) ──
 async function mensagens(el, ctx) {
   const c = ctx.controles;
+  // risco (plano D, 02/12/2026): uma mensagem por contato, no cartão do risco em Configurações → EVO
   el.innerHTML = `<p class="dica" style="margin-bottom:14px">Texto que já vem escrito quando a consultora clica em "WhatsApp". Use <b>{nome}</b> para o primeiro nome do aluno. Ela ainda pode editar antes de enviar.</p>
-    ${['risco', 'inadimplencia'].map((id) => `<label class="campo" style="margin-bottom:14px">${esc(c[id].nome)}<textarea class="ctrl" rows="4" data-id="${id}">${esc(c[id].config?.mensagem_whatsapp || '')}</textarea></label>`).join('')}
-    <button class="btn" id="salvar">Salvar mensagens</button>`;
+    <label class="campo" style="margin-bottom:14px">${esc(c.inadimplencia.nome)}<textarea class="ctrl" rows="4" data-id="inadimplencia">${esc(c.inadimplencia.config?.mensagem_whatsapp || '')}</textarea></label>
+    <button class="btn" id="salvar">Salvar mensagem</button>
+    <p class="dica" style="margin-top:16px">As mensagens do <b>Risco de abandono</b> ficam em <a href="#/configuracoes/evo">Configurações → EVO → Risco de abandono</a>,
+      uma para cada contato (${esc(textoCadencia(c.risco?.config?.cadencia).toLowerCase())}).</p>`;
   el.querySelector('#salvar').onclick = async () => {
     try {
       for (const t of el.querySelectorAll('textarea[data-id]')) {
@@ -384,7 +389,7 @@ async function mensagens(el, ctx) {
         await dados.atualizarControle(t.dataset.id, { config });
         c[t.dataset.id].config = config;
       }
-      toast('Mensagens salvas.');
+      toast('Mensagem salva.');
     } catch (err) { erro(err); }
   };
 }
@@ -418,7 +423,7 @@ const ROTINAS_EVO = [
   { id: 'inadimplencia', titulo: 'Inadimplentes', quando: 'Toda quinta-feira (no dia útil antes da sexta da inadimplência)',
     texto: 'Busca na EVO os clientes ATIVOS com dívida em aberto há MAIS DE 3 DIAS (prazo para a pessoa se ajustar) e sobe a lista na tarefa da inadimplência da sexta. Inativos não aparecem. Se a responsável já subiu a planilha à mão, não mexe.' },
   { id: 'risco', titulo: 'Risco de abandono', quando: 'Toda quarta-feira, 5h10 (prazo na sexta)',
-    texto: 'Busca os clientes ativos com mais de 15 dias sem vir, tira quem está registrado (Gympass, benefício colaborador, contrato VIP) e os contratos listados abaixo, e divide entre as consultoras da unidade.' },
+    texto: null },   // vem da cadência da academia (textoRiscoEvo), 02/12/2026
   { id: 'nao_fechou', titulo: 'Por que não fechou?', quando: 'De segunda a sexta, 6h da manhã',
     texto: 'Monta a lista do dia com os interessados PARADOS há 5 dias, em duas etapas: quem se cadastrou e não marcou aula experimental, e quem fez a experimental e não se matriculou (na segunda, também os que completaram 5 dias no fim de semana). Tira quem já se matriculou, quem já é aluno (mesmo nome), cadastros repetidos (mesmo celular) e quem já esteve na lista nessa etapa. Fica com quem cadastrou; cada consultora registra o motivo até o próximo dia útil.' },
   { id: 'renovacao', titulo: 'Renovação de contratos', quando: 'Toda segunda-feira',
@@ -430,10 +435,15 @@ const ROTINAS_EVO = [
   { id: 'lembrete_experimental', titulo: 'Lembrete da aula experimental (WhatsApp oficial)', quando: 'De 30 em 30 minutos, das 8h às 20h30',
     texto: 'Manda pelo número oficial da unidade (WasFit, fila 9 - Suporte) dois lembretes para quem marcou aula experimental: na VÉSPERA, a partir das 18h, e umas 2 HORAS ANTES da aula (aulas a partir de 9h30). Cada lembrete sai uma vez só e quem já se matriculou não recebe. Só nas unidades com o webhook do WasFit configurado. ATENÇÃO: ligada, manda mensagem de verdade para os interessados.' },
 ];
+// risco com cadência (plano D, 02/12/2026): o texto do cartão acompanha os contatos que a academia escolheu
+const textoRiscoEvo = (cadencia) => `${textoCadencia(cadencia)}: busca na EVO os clientes ativos que passaram dos dias de um contato e ainda não receberam esse contato (depois do último, o aluno sai da lista até voltar à academia). Os dias contam da última vinda, do início do contrato novo ou da volta do trancamento, o que for mais recente. Tira quem está registrado (Gympass, benefício colaborador, contrato VIP) e os contratos listados abaixo, e divide entre as consultoras da unidade.`;
 const ROTULOS_RESUMO = {
   debitos_lidos: 'Débitos lidos na EVO', da_unidade: 'Da unidade', clientes_em_atraso: 'Clientes em atraso', inativos_ignorados: 'Inativos ignorados',
-  sem_celular: 'Sem celular', na_lista: 'Na lista', clientes_ativos: 'Clientes ativos', vieram_ultimos_15_dias: 'Vieram nos últimos 15 dias',
-  sem_vir: 'Sem vir há mais de 15 dias', excluidos_por_registro: 'Fora: registrados (Gympass/benefício/VIP/não quer contato)', excluidos_em_cobranca: 'Fora: já na lista de inadimplência', excluidos_por_categoria: 'Fora: contrato com categoria na EVO', excluidos_por_contrato: 'Fora: contrato excluído',
+  sem_celular: 'Sem celular', na_lista: 'Na lista', clientes_ativos: 'Clientes ativos', cadencia: 'Contatos (dias sem vir)', dia_simulado: 'Dia simulado',
+  vieram_ultimos_15_dias: 'Antes do 1º contato (vieram há pouco, contrato novo ou volta do trancamento)',
+  sem_vir: 'Passaram do 1º contato sem vir', contato_ja_feito: 'Fora: contato desta etapa já feito (esperam o próximo)',
+  ja_receberam_todos: 'Fora: já receberam todos os contatos (saem até voltar)', evo_sem_data: 'Na lista sem data da última vinda na EVO',
+  sem_inicio_contrato: 'Sem início de contrato na EVO', vindas_guardadas: 'Últimas vindas guardadas', excluidos_por_registro: 'Fora: registrados (Gympass/benefício/VIP/não quer contato)', excluidos_em_cobranca: 'Fora: já na lista de inadimplência', excluidos_por_categoria: 'Fora: contrato com categoria na EVO', excluidos_por_contrato: 'Fora: contrato excluído',
   excluidos_gympass_totalpass: 'Fora: Gympass/Totalpass na ficha', suspensos: 'Fora: contrato suspenso/trancado', cadastro_recente: 'Fora: cadastro recente', sem_ultimo_acesso: 'Sem último acesso na EVO',
   prospects_lidos: 'Oportunidades lidas', ja_viraram_cliente: 'Já viraram cliente', ja_aluno_mesmo_nome: 'Fora: já é aluno ativo (mesmo nome)',
   oportunidades_repetidas: 'Fora: oportunidade repetida (mesmo celular)', aluno_mesmo_celular: 'Marcados: celular de aluno ativo', sem_nome: 'Sem nome', mes: 'Mês',
@@ -457,10 +467,13 @@ const SELO_EXEC = { ok: 'verde', ignorado: 'cinza', erro: 'vermelho' };
 
 function blocoResultado(nomeUnidade, r) {
   const resumo = r.resumo || {};
-  const linhas = Object.entries(ROTULOS_RESUMO).filter(([k]) => k in resumo).map(([k, rot]) => `<tr><td>${esc(rot)}</td><td style="text-align:right"><b>${esc(String(resumo[k]))}</b></td></tr>`).join('');
+  const valor = (k, v) => (k === 'dia_simulado' ? dataLonga(String(v)) : String(v));
+  const linhas = Object.entries(ROTULOS_RESUMO).filter(([k]) => k in resumo).map(([k, rot]) => `<tr><td>${esc(rot)}</td><td style="text-align:right"><b>${esc(valor(k, resumo[k]))}</b></td></tr>`).join('');
   const lista = (rot, obj) => obj && Object.keys(obj).length
     ? `<p class="dica" style="margin-top:6px">${rot}: ${Object.entries(obj).map(([c, n]) => `${esc(c)} (${n})`).join(', ')}</p>` : '';
-  const contratos = lista('Categorias excluídas', resumo.categorias_excluidas) + lista('Contratos excluídos pelas palavras', resumo.contratos_excluidos);
+  const contratos = lista('Categorias excluídas', resumo.categorias_excluidas) + lista('Contratos excluídos pelas palavras', resumo.contratos_excluidos)
+    + lista('Na lista por contato', resumo.por_contato) + lista('De onde veio a data dos dias sem vir', resumo.fontes_data)
+    + (resumo.aviso_vindas ? `<p class="dica" style="margin-top:6px"><b>Atenção:</b> ${esc(resumo.aviso_vindas)}</p>` : '');
   const divisao = Array.isArray(resumo.divisao) ? `<p class="dica" style="margin-top:6px">Divisão entre as consultoras: ${resumo.divisao.join(' / ')}</p>` : '';
   const c = resumo.comparacao;
   const motivos = c ? Object.entries(c.motivos_so_na_manual || {}) : [];
@@ -503,7 +516,8 @@ async function evo(el, ctx) {
     <p class="dica" style="margin-bottom:12px">Todas começam <b>desligadas</b>. Primeiro use <b>Simular</b> (só conta, não grava nada) e confira os números com a EVO; depois ligue.</p>
     ${ROTINAS_EVO.map((r) => `<div class="cartao" style="margin-bottom:14px;box-shadow:none;border:1px solid var(--line)" data-rotina="${r.id}">
       <h2 style="margin-bottom:6px">${esc(r.titulo)} <span class="selo ${cfg[`evo_auto_${r.id}`] === true ? 'verde' : 'cinza'}">${cfg[`evo_auto_${r.id}`] === true ? 'Ligada' : 'Desligada'}</span></h2>
-      <p class="dica"><b>${esc(r.quando)}.</b> ${esc(r.texto)}</p>
+      <p class="dica"><b>${esc(r.quando)}.</b> ${r.id === 'risco' ? `<span data-texto-risco>${esc(textoRiscoEvo(ctx.controles.risco?.config?.cadencia))}</span>` : esc(r.texto)}</p>
+      ${r.id === 'risco' ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Contatos e mensagens do WhatsApp</summary><div id="cfg-cadencia" style="margin-top:10px"></div></details>' : ''}
       <div class="linha-acoes" style="margin-top:10px">
         <button class="btn sec peq" data-acao="simular">Simular agora</button>
         <button class="btn peq" data-acao="rodar">Rodar agora (envia a lista)</button>
@@ -552,6 +566,22 @@ async function evo(el, ctx) {
       await evo(el, ctx);
     },
   });
+
+  // risco (plano D, 02/12/2026): contatos e mensagens do WhatsApp de cada um; vale da próxima quarta em diante
+  const cadBox = el.querySelector('#cfg-cadencia');
+  if (cadBox) {
+    montarEditorCadencia(cadBox, {
+      cadencia: ctx.controles.risco?.config?.cadencia,
+      aoSalvar: async (lista) => {
+        const config = configComCadencia(ctx.controles.risco?.config, lista);
+        await dados.atualizarControle('risco', { config });
+        if (ctx.controles.risco) ctx.controles.risco.config = config;
+        const t = el.querySelector('[data-texto-risco]');
+        if (t) t.textContent = textoRiscoEvo(config.cadencia);
+        toast('Contatos do risco salvos. Valem a partir da próxima quarta.');
+      },
+    });
+  }
 
   const rodar = async (fn, alvo, rotulo) => {
     alvo.disabled = true;

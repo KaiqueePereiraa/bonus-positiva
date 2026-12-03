@@ -2,12 +2,14 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202174446';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202174446';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202174446';
-import { cartaoChaves } from './_evo-chave.js?v=20261202174446';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202174446';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202174446';
+import * as dados from '../dados.js?v=20261202210109';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202210109';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202210109';
+import { cartaoChaves } from './_evo-chave.js?v=20261202210109';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202210109';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202210109';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202210109';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202210109';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -20,7 +22,7 @@ const PASSOS = [
 ];
 const ROTINAS = [
   ['nao_fechou', 'Por que não fechou?', 'Interessados parados há 5 dias, todo dia útil.'],
-  ['risco', 'Risco de abandono', 'Alunos com mais de 15 dias sem vir, toda quarta.'],
+  ['risco', 'Risco de abandono', null],   // texto vem da cadência da academia (textoCadencia), 02/12/2026
   ['renovacao', 'Renovação de contratos', 'A vencer e venceu sem renovar, toda segunda.'],
   ['relacionamento', 'Relacionamento', 'Primeiros 90 dias, quem cancelou e ex-alunos, toda segunda.'],
   ['inadimplencia', 'Inadimplentes', 'Dívida em aberto há mais de 3 dias, toda quinta.'],
@@ -169,12 +171,30 @@ export async function render(el, ctx, params = []) {
   // ── 4. Listas automáticas ──
   function passoListas(box) {
     const ligadas = t.listas || {};
+    // risco (plano D, 02/12/2026): os contatos (dias sem vir + mensagem de cada um) se ajustam aqui mesmo
+    const textoRisco = () => `${textoCadencia(ctx.controles?.risco?.config?.cadencia)}, toda quarta.`;
     box.innerHTML = `<div class="cartao">
       <p class="dica" style="margin-bottom:10px">Elas só começam a rodar quando as chaves da EVO estiverem prontas. Dá para ligar ou desligar quando quiser em Configurações → EVO.</p>
-      ${ROTINAS.map(([id, titulo, texto]) => `<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+      ${ROTINAS.map(([id, titulo, texto]) => `<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:${id === 'risco' ? 4 : 10}px">
         <input type="checkbox" data-rotina="${id}" ${ligadas[id] ? 'checked' : ''} style="margin-top:3px">
-        <span><b>${esc(titulo)}</b><br><span class="dica">${esc(texto)}</span></span></label>`).join('')}
+        <span><b>${esc(titulo)}</b><br><span class="dica"${id === 'risco' ? ' id="tr-risco-texto"' : ''}>${esc(id === 'risco' ? textoRisco() : texto)}</span></span></label>
+        ${id === 'risco' ? `<div style="margin:0 0 12px 26px"><button type="button" class="btn sec peq" id="tr-ajustar-cadencia">Ajustar os contatos e as mensagens</button>
+          <div id="tr-cadencia" style="margin-top:10px" hidden></div></div>` : ''}`).join('')}
       ${rodape('Salvar e continuar', true)}</div>`;
+    const cadBox = box.querySelector('#tr-cadencia');
+    box.querySelector('#tr-ajustar-cadencia').onclick = (e) => {
+      e.target.hidden = true; cadBox.hidden = false;
+      montarEditorCadencia(cadBox, {
+        cadencia: ctx.controles?.risco?.config?.cadencia,
+        aoSalvar: async (lista) => {
+          const config = configComCadencia(ctx.controles?.risco?.config, lista);
+          await dados.atualizarControle('risco', { config });
+          if (ctx.controles?.risco) ctx.controles.risco.config = config;
+          box.querySelector('#tr-risco-texto').textContent = textoRisco();
+          toast('Contatos do risco salvos. Valem a partir da próxima quarta.');
+        },
+      });
+    };
     ligarRodape(box, async () => {
       const marcadas = [];
       for (const [id] of ROTINAS) {

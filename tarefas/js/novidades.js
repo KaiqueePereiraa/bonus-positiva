@@ -42,4 +42,6 @@ export const NOVIDADES = [
   { em: '2026-12-02', para: 'gestor', texto: 'Configurações → EVO: a chave da EVO de cada unidade agora é colocada por você, testada na hora e guardada no cofre. Unidade só liga as rotinas com a chave testada.' },
   { em: '2026-12-02', para: 'gestor', texto: 'Bônus: quem liga agora é você, em Configurações → Bônus, depois de salvar as regras (elas ficam ali, ligado ou não). A página do Bônus abre mesmo antes da primeira publicação, com o botão "Publicar agora", que lê uma unidade de cada vez e diz o que faltou em cada uma.' },
   { em: '2026-12-02', para: 'gestor', texto: 'Escala de fim de semana: cada academia agora tem a sua (os nomes e o revezamento). A tela continua só para o gestor.' },
+  { em: '2026-12-02', para: 'gestor', texto: 'Risco de abandono com cadência de contatos: o aluno entra com mais de 15 dias sem vir e só volta à lista no próximo contato (mais de 30, 45 e 60 dias), cada um com a sua mensagem. Depois do último, sai da lista até voltar. Ajuste os dias e as mensagens em Configurações → EVO → Risco de abandono.' },
+  { em: '2026-12-02', para: 'consultora', texto: 'Risco de abandono: cada aluno mostra qual contato é (1º contato, 2º…) e há quantos dias não vem, e o WhatsApp já abre com a mensagem desse contato. Contato feito não volta na semana seguinte.' },
 ];
