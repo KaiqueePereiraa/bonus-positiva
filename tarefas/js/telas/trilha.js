@@ -2,14 +2,14 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261202210109';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202210109';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202210109';
-import { cartaoChaves } from './_evo-chave.js?v=20261202210109';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202210109';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202210109';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202210109';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202210109';
+import * as dados from '../dados.js?v=20261202212324';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261202212324';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261202212324';
+import { cartaoChaves } from './_evo-chave.js?v=20261202212324';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261202212324';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261202212324';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261202212324';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261202212324';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -182,9 +182,11 @@ export async function render(el, ctx, params = []) {
           <div id="tr-cadencia" style="margin-top:10px" hidden></div></div>` : ''}`).join('')}
       ${rodape('Salvar e continuar', true)}</div>`;
     const cadBox = box.querySelector('#tr-cadencia');
+    let editor = null;
     box.querySelector('#tr-ajustar-cadencia').onclick = (e) => {
-      e.target.hidden = true; cadBox.hidden = false;
-      montarEditorCadencia(cadBox, {
+      // .btn tem display próprio, que vence o atributo hidden: esconde pelo estilo (um 2º clique apagaria o que foi digitado)
+      e.currentTarget.style.display = 'none'; cadBox.hidden = false;
+      editor = montarEditorCadencia(cadBox, {
         cadencia: ctx.controles?.risco?.config?.cadencia,
         aoSalvar: async (lista) => {
           const config = configComCadencia(ctx.controles?.risco?.config, lista);
@@ -196,6 +198,8 @@ export async function render(el, ctx, params = []) {
       });
     };
     ligarRodape(box, async () => {
+      // contatos mexidos e não salvos: "Salvar e continuar" grava também; cadência com erro avisa e o passo não segue
+      if (editor?.pendente() && !(await editor.gravar())) { box.querySelector('[data-salvar]').disabled = false; return; }
       const marcadas = [];
       for (const [id] of ROTINAS) {
         const v = box.querySelector(`[data-rotina="${id}"]`).checked;

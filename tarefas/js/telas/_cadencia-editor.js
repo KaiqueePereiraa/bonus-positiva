@@ -1,14 +1,16 @@
 // Editor da cadência do risco de abandono (plano D, 02/12/2026), usado na trilha (passo "Listas automáticas") e em
 // Configurações → EVO → Risco de abandono. Cada contato: com mais de quantos dias sem vir ele sai e a mensagem do WhatsApp.
 // O banco recusa cadência inválida (controle_salvar_config, migração 224) e a rotina escolhe o contato (functions/evo/cadencia.ts).
-import { esc, toast, erro } from '../ui.js?v=20261202210109';
-import { validarCadencia, lerCadencia, linhasDoEditor } from '../cadencia.js?v=20261202210109';
+import { esc, toast, erro } from '../ui.js?v=20261202212324';
+import { validarCadencia, lerCadencia, linhasDoEditor, cadenciaMudou } from '../cadencia.js?v=20261202212324';
 
 const MAX_CONTATOS = 10;
 
-// aoSalvar(lista) grava; o editor só confere antes (as mesmas regras do banco) e mostra o erro em português
+// aoSalvar(lista) grava; o editor só confere antes (as mesmas regras do banco) e mostra o erro em português.
+// Devolve { pendente(), gravar() }: a tela que usa o editor (a trilha) grava o que foi mexido e não salvo antes de seguir.
 export function montarEditorCadencia(el, { cadencia, aoSalvar }) {
   let linhas = lerCadencia(cadencia).map((c) => ({ dias: String(c.dias), mensagem: c.mensagem }));
+  let salvo = linhas;   // o que está gravado
   const ler = () => [...el.querySelectorAll('[data-contato]')].map((b) => ({
     dias: b.querySelector('[data-c="dias"]').value, mensagem: b.querySelector('[data-c="msg"]').value,
   }));
@@ -29,6 +31,18 @@ export function montarEditorCadencia(el, { cadencia, aoSalvar }) {
         <button type="button" class="btn peq" data-salvar-cadencia="1">Salvar contatos</button></div>`;
   };
 
+  // grava o que está na tela; false = não gravou (cadência com erro: avisa o que corrigir)
+  const gravar = async () => {
+    const lista = linhasDoEditor(ler());
+    const problema = validarCadencia(lista);
+    if (problema) { toast(problema, 'erro'); return false; }
+    await aoSalvar(lista);
+    linhas = lista.map((c) => ({ dias: String(c.dias), mensagem: c.mensagem }));
+    salvo = linhas;
+    desenhar();
+    return true;
+  };
+
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
@@ -41,13 +55,14 @@ export function montarEditorCadencia(el, { cadencia, aoSalvar }) {
       desenhar();
       el.querySelector(`[data-contato="${linhas.length - 1}"] [data-c="msg"]`)?.focus();
     } else if (b.dataset.salvarCadencia) {
-      const lista = linhasDoEditor(ler());
-      const problema = validarCadencia(lista);
-      if (problema) { toast(problema, 'erro'); return; }
       b.disabled = true;
-      try { await aoSalvar(lista); linhas = lista.map((c) => ({ dias: String(c.dias), mensagem: c.mensagem })); desenhar(); }
+      try { if (!(await gravar())) b.disabled = false; }
       catch (err) { erro(err); b.disabled = false; }
     }
   };
   desenhar();
+  return {
+    pendente: () => cadenciaMudou(ler(), salvo),
+    gravar,
+  };
 }

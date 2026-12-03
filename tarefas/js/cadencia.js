@@ -71,3 +71,6 @@ export const linhasDoEditor = (linhas) => linhas.map((l) => {
   const d = String(l.dias ?? '').trim();
   return { dias: /^\d+$/.test(d) ? Number(d) : d, mensagem: String(l.mensagem ?? '').trim() };
 });
+
+// O que está no editor é diferente do que foi gravado? (espaço a mais não conta) — a trilha grava antes de seguir
+export const cadenciaMudou = (tela, salvo) => JSON.stringify(linhasDoEditor(tela)) !== JSON.stringify(linhasDoEditor(salvo));
