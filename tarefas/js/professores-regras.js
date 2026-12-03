@@ -222,9 +222,63 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
   });
 }
 
+const dmy = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}`;
+const ddmm = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
+const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// 233 (Kaique, 03/12/2026: "cada item desse com números tem que ser clicável para mostrar a lista de quem são as pessoas que estão
+// ali, justamente para o gestor poder saber quem é ou querer auditar ele próprio"): cada número da tabela Treinos abre a lista dele,
+// do mesmo tamanho do número (o banco confere: professores_treinos.sql, teste 19). Treino = uma linha por treino montado;
+// aluno = uma linha por aluno ativo da carteira de hoje.
+export const LISTAS_TREINO = {
+  montados_semana: { tipo: 'treino', titulo: 'Treinos montados na semana' },
+  montados_mes: { tipo: 'treino', titulo: 'Treinos montados no mês' },
+  acima: { tipo: 'treino', titulo: 'Treinos com prazo acima do limite' },
+  prazos: { tipo: 'treino', titulo: 'Treinos do mês por prazo' },
+  carteira: { tipo: 'aluno', titulo: 'Alunos na carteira' },
+  em_dia: { tipo: 'aluno', titulo: 'Alunos com treino em dia' },
+  treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
+  sem_treino: { tipo: 'aluno', titulo: 'Alunos sem treino nos últimos 12 meses' },
+  sem_professor: { tipo: 'aluno', titulo: 'Alunos sem professor responsável' },
+};
+// a metade do meio de n treinos em fila pelo prazo: do treino a 1/4 ao treino a 3/4 (o mesmo percentil do banco, 232)
+export function metadeDoMeio(n) {
+  return n > 0 ? { de: Math.ceil(n * 0.25), ate: Math.ceil(n * 0.75) } : null;
+}
+// linhas dos treinos montados (tela e planilha): código, aluno, quando foi montado, prazo e até quando vale; interessado não tem
+// ficha de aluno. Em "metade", marca a metade do meio (a lista já vem do menor prazo para o maior; sem prazo fica fora da conta).
+export function linhasTreinosMontados(treinos, { metade = false } = {}) {
+  const l = treinos || [];
+  const faixa = metade ? metadeDoMeio(l.filter((t) => t.prazo != null).length) : null;
+  let pos = 0;
+  return l.map((t) => {
+    const interessado = t.id_member == null && t.id_prospect != null;
+    const linha = [interessado ? `Interessado ${t.id_prospect}` : String(t.id_member ?? ''), interessado ? 'Interessado (ainda não é aluno)' : t.nome || '',
+      t.criado ? dmy(t.criado) : '—', t.prazo == null ? '—' : `${t.prazo} dias`, t.validade ? dmy(t.validade) : '—'];
+    if (!metade) return linha;
+    if (t.prazo != null) pos += 1;
+    return [...linha, t.prazo != null && faixa && pos >= faixa.de && pos <= faixa.ate ? '✓' : ''];
+  });
+}
+// a frase no topo de cada lista: o que o número conta
+export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite } = {}) {
+  const meio = metadeDoMeio(n);
+  switch (lista) {
+    case 'montados_semana': return `${pl(n, 'treino montado', 'treinos montados')} de ${ddmm(semana_de)} a ${ddmm(ate)}.`;
+    case 'montados_mes': return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome}.`;
+    case 'acima': return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias, do maior prazo para o menor.`;
+    case 'prazos': return `${pl(n, 'treino', 'treinos')} de ${mesNome}, do menor prazo para o maior.${meio ? ` A metade do meio (✓) vai do ${meio.de}º ao ${meio.ate}º.` : ''}`;
+    case 'carteira': return `${pl(n, 'aluno ativo', 'alunos ativos')} na carteira hoje.`;
+    case 'em_dia': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino em dia hoje.`;
+    case 'treino_vencido': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino vencido hoje.`;
+    case 'sem_treino': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses.`;
+    case 'sem_professor': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`;
+    default: return '';
+  }
+}
+
 // "Ver alunos" dos treinos: código, nome e a situação do treino (tela e planilha)
 export function linhasTreinoAlunos(alunos) {
-  const dmy = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}`;
   const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino nos últimos 12 meses'
     : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
   return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a)]);
