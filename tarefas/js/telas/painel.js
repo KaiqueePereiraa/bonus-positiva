@@ -1,19 +1,19 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203113645';
-import * as dados from '../dados.js?v=20261203113645';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203113645';
-import { somarDias, semanaDe } from '../regras.js?v=20261203113645';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203114640';
+import * as dados from '../dados.js?v=20261203114640';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203114640';
+import { somarDias, semanaDe } from '../regras.js?v=20261203114640';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203113645';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203113645';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203113645';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203113645';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203113645';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203113645';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203114640';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203114640';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203114640';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203114640';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203114640';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203114640';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();

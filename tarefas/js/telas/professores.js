@@ -8,13 +8,13 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203113645';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203113645';
+import * as dados from '../dados.js?v=20261203114640';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203114640';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
   faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor,
-  LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261203113645';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203113645';
+  LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261203114640';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203114640';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -227,7 +227,7 @@ function verExperimental(mes, { exp, unidade, professor, modo, todos }, ctx) {
       negrito: (c, i) => (i === 5 && c !== 'Não') || (i === 4 && c === 'Faltou'),
       arquivo: `experimental-${exp.replace(/_/g, '-')}-${daUnidade ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
     };
-  }, 'Buscando os interessados na EVO…');
+  }, daUnidade ? 'Buscando os interessados na EVO… Pode levar até meio minuto.' : 'Buscando os interessados na EVO…');
 }
 
 // "Ver alunos" (Kaique, 01/12/2026): a lista do professor no mês — códigos do banco, nomes da EVO na hora (não ficam guardados).

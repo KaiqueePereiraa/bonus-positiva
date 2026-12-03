@@ -1,14 +1,14 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261203113645';
-import * as dados from './dados.js?v=20261203113645';
-import { seloLicenca } from './conta-regras.js?v=20261203113645';
-import { hojeSP } from './regras.js?v=20261203113645';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261203113645';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261203113645';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261203113645';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261203113645';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261203113645';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261203113645';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261203114640';
+import * as dados from './dados.js?v=20261203114640';
+import { seloLicenca } from './conta-regras.js?v=20261203114640';
+import { hojeSP } from './regras.js?v=20261203114640';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261203114640';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261203114640';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261203114640';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261203114640';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261203114640';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261203114640';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -246,7 +246,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261203113645`);
+    const tela = await import(`./telas/${modulo}.js?v=20261203114640`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
