@@ -1,0 +1,93 @@
+// Menu da Central: telas, grupos e ícones (sem tela, para dar para testar; app.js desenha).
+// 03/12/2026 (Kaique: "Vamos seguir a opção A, por objetivo"): a aba Análises deixou de ser gaveta. Cada tela fica no grupo do
+// objetivo que ela mede, com item, ícone e nome próprios: Conversão e Kanban em Trazer alunos, Professores em Manter alunos,
+// Contatos da equipe, Bônus e Escala em Equipe, Retorno, o que cada lista trouxe e Relatórios em Resultados.
+// Um ícone para cada significado. Pesquisa e esboço: docs/specs/2026-12-03-organizacao-menu-pesquisa.md.
+
+export const ICONES = {
+  visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  tarefas: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  inad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  risco: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+  nf: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
+  lista: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
+  escala: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  ind: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  renov: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+  rel_aluno: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  alvo: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  equipe: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  rel: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',   // baixar
+  hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  conf: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  kanban: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>',   // colunas do quadro
+  funil: '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',   // conversão
+  halter: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',   // professores e treinos
+  medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus
+  dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
+  bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
+};
+
+// Grupos na ordem do menu. O título vazio (início) não aparece.
+export const GRUPOS = { inicio: '', vendas: 'Trazer alunos', retencao: 'Manter alunos', cobranca: 'Cobrança', equipe: 'Equipe', resultados: 'Resultados', extras: 'Extras', ajustes: 'Ajustes' };
+
+// Telas. quem: 'admin' | 'consultora' | 'todos' | 'super' (só o administrador geral). grupo: onde fica no menu (null = fora
+// do menu, só por link). lista: é uma lista de contatos (a consultora só vê as listas em que tem algo). area: precisa do acesso
+// a essa área. externo: o item abre outra área, não uma tela da Central. frase: embaixo do título, o que fazer na tela.
+export const ROTAS = {
+  painel: { titulo: 'Painel do gestor', modulo: 'painel', icone: 'visao', quem: 'admin', grupo: 'inicio', frase: 'O que pede sua atenção hoje e como a equipe está agora. Comece pela lista "Precisa da sua atenção".' },
+  'meu-dia': { titulo: 'Meu dia', modulo: 'meu-dia', icone: 'tarefas', quem: 'consultora', grupo: 'inicio', frase: 'O que fazer hoje, na ordem certa. Toque no botão verde e siga a lista.' },
+  // Primeiros passos da academia nova (trilha do 1º acesso, 27/11/2026): no menu só enquanto a academia não foi ativada
+  trilha: { titulo: 'Primeiros passos', modulo: 'trilha', icone: 'bandeira', quem: 'super', grupo: 'inicio', soNaTrilha: true, frase: 'Deixe a academia pronta em 7 passos. Pode parar e continuar depois de onde parou.' },
+  'minhas-tarefas': { titulo: 'Todas as minhas tarefas', modulo: 'minhas-tarefas', icone: 'tarefas', quem: 'consultora', grupo: null, menu: 'meu-dia', frase: 'Todas as suas listas, separadas por situação.' },
+  vendas: { titulo: 'Vendas', modulo: 'vendas', icone: 'alvo', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Assinatura do contrato (todo dia útil) e ex-alunos que saíram há uns 3 ou 6 meses (toda segunda).' },
+  'nao-fechou': { titulo: 'Por que não fechou?', modulo: 'nao-fechou', icone: 'nf', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Interessados parados há 5 dias (sem experimental ou fez e não fechou), todo dia útil. Fale com cada um e escolha o motivo.' },
+  kanban: { titulo: 'Kanban da WasFit', modulo: 'kanban', icone: 'kanban', quem: 'todos', grupo: 'vendas', frase: 'Os contatos do kanban da WasFit pelo tempo sem nenhuma ação: normal, atrasado e crítico.' },
+  comercial: { titulo: 'Conversão da equipe', modulo: 'comercial', icone: 'funil', quem: 'todos', grupo: 'vendas', frase: 'Conversão da carteira de cada consultora (o que ela cadastrou + o que assumiu da IA), comparada entre elas e com o mês anterior; e o funil da IA.' },
+  risco: { titulo: 'Risco de abandono', modulo: 'risco', icone: 'risco', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos que pararam de vir. Pergunte o motivo e convide para voltar.' },
+  renovacao: { titulo: 'Renovação', modulo: 'renovacao', icone: 'renov', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Contratos vencendo ou vencidos. Ofereça a renovação ou registre o motivo.' },
+  relacionamento: { titulo: 'Relacionamento', modulo: 'relacionamento', icone: 'rel_aluno', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos novos e quem cancelou. Um contato atencioso faz a pessoa ficar.' },
+  professores: { titulo: 'Professores e treinos', modulo: 'professores', icone: 'halter', quem: 'admin', grupo: 'retencao', frase: 'Quanto cada professor segura dos alunos dele, quantas experimentais viram matrícula e como estão os treinos.' },
+  inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
+  desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
+  bonus: { titulo: 'Bônus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', externo: '../bonus/index.html' },
+  // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.
+  // Para abrir para as consultoras: trocar quem para 'todos' e religar o cron (supabase/migrations/021_escala_pausar_lembretes.sql).
+  escala: { titulo: 'Escala', modulo: 'escala', icone: 'escala', quem: 'admin', grupo: 'equipe', frase: 'Quem trabalha em cada fim de semana.' },
+  retorno: { titulo: 'Retorno em R$', modulo: 'retorno', icone: 'dinheiro', quem: 'admin', grupo: 'resultados', frase: 'Quanto a equipe trouxe de volta em R$ com a Central.' },
+  indicadores: { titulo: 'O que cada lista trouxe', modulo: 'indicadores', icone: 'ind', quem: 'admin', grupo: 'resultados', frase: 'O que cada lista trouxe de verdade, os motivos e o que os números dizem.' },
+  relatorios: { titulo: 'Relatórios', modulo: 'relatorios', icone: 'rel', quem: 'admin', grupo: 'resultados', frase: 'Escolha o período e baixe em PDF, Excel ou CSV.' },
+  'lista-fazer': { titulo: 'Lista a fazer', modulo: 'lista-fazer', icone: 'lista', quem: 'todos', grupo: 'extras', lista: true, frase: 'Listas extras montadas pelo gestor.' },
+  historico: { titulo: 'Histórico', modulo: 'historico', icone: 'hist', quem: 'admin', grupo: 'ajustes', frase: 'Tudo o que foi feito na plataforma: quem fez, quando e o quê.' },
+  configuracoes: { titulo: 'Configurações', modulo: 'configuracoes', icone: 'conf', quem: 'admin', grupo: 'ajustes', frase: 'Equipe, unidades e grupos, mensagens, WhatsApp e a conexão com a EVO.' },
+};
+
+// quem pode abrir a tela (perfil = { ehAdmin, souSuper, temBonus })
+export function podeVer(r, { ehAdmin, souSuper, temBonus } = {}) {
+  if (r.area === 'bonus' && !temBonus) return false;
+  return r.quem === 'todos' || (r.quem === 'super' ? !!(ehAdmin && souSuper) : (r.quem === 'admin') === !!ehAdmin);
+}
+
+// Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos").
+export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false } = {}) {
+  const ordem = Object.keys(GRUPOS);
+  return Object.entries(ROTAS)
+    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus }) && (!r.soNaTrilha || trilha))
+    .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
+    .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
+}
+
+// Endereços antigos que continuam valendo (links salvos, favoritos). Devolve a rota nova, '' para a tela inicial do perfil,
+// ou null quando a rota não é antiga.
+const ABAS_ANALISES = { comercial: 'comercial', kanban: 'kanban', equipe: 'desempenho', resultados: 'indicadores', professores: 'professores', retorno: 'retorno' };
+export function rotaAntiga(rota, aba) {
+  if (rota === 'analises') return ABAS_ANALISES[aba] || 'comercial';
+  if (rota === 'insights') return 'indicadores';
+  if (rota === 'visao-geral') return '';
+  return null;
+}
+
+// A consultora só vê as listas de contato em que tem algo (a aberta agora não some). Telas que não são lista ficam sempre.
+export function escondeNoMenu(rota, { ehAdmin, temTarefa, aberta }) {
+  return !ehAdmin && !!ROTAS[rota]?.lista && !temTarefa && !aberta;
+}

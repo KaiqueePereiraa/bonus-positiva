@@ -65,15 +65,15 @@ export function atencao(p, unidades, hora = 12, desligadas = [], geral = true) {
       continue;
     }
     for (const c of u.consultoras) {
-      if (c.atrasados > 0) lista.push({ texto: `${c.nome} tem ${plural(c.atrasados, 'contato atrasado', 'contatos atrasados')}.`, acao: 'Converse e combine quando ela coloca em dia.', rota: '#/analises/equipe', chave: `atrasados:${c.id}`, valor: c.atrasados });
+      if (c.atrasados > 0) lista.push({ texto: `${c.nome} tem ${plural(c.atrasados, 'contato atrasado', 'contatos atrasados')}.`, acao: 'Converse e combine quando ela coloca em dia.', rota: '#/desempenho', chave: `atrasados:${c.id}`, valor: c.atrasados });
       else if (hora >= 14 && c.minimo >= 3 && c.feitos_hoje * 2 < c.minimo) lista.push({ texto: `${c.nome} fez ${c.feitos_hoje} de ${c.minimo} contatos do mínimo de hoje.`, acao: 'Veja se algo está travando o dia dela.', verComo: c.id, chave: `minimo-hoje:${c.id}`, impacto: c.minimo - c.feitos_hoje });
-      if (c.pct_semana_passada != null && c.pct_semana_passada < 80) lista.push({ texto: `${c.nome} fez ${c.pct_semana_passada}% das listas da semana passada.`, rota: '#/analises/equipe', chave: `semana-pct:${c.id}`, periodo: 'semana' });
+      if (c.pct_semana_passada != null && c.pct_semana_passada < 80) lista.push({ texto: `${c.nome} fez ${c.pct_semana_passada}% das listas da semana passada.`, rota: '#/desempenho', chave: `semana-pct:${c.id}`, periodo: 'semana' });
     }
     for (const t of u.erros_evo_hoje || []) lista.push({ texto: `A busca automática na EVO (${t}) falhou hoje em ${u.nome}.`, acao: geral ? 'Veja o histórico em Configurações → EVO.' : comGeral, rota: geral ? '#/configuracoes/evo' : undefined, chave: `evo:${u.id}:${t}` });
   }
   if (p.whatsapp_falhas_hoje > 0) lista.push({ texto: `${plural(p.whatsapp_falhas_hoje, 'mensagem de WhatsApp não foi entregue', 'mensagens de WhatsApp não foram entregues')} hoje.`, acao: geral ? 'Confira os números de WhatsApp em Configurações → WhatsApp.' : comGeral, rota: geral ? '#/configuracoes/whatsapp' : undefined, chave: `whatsapp:${unidades.length === 1 ? unidades[0].id : 'todas'}`, valor: p.whatsapp_falhas_hoje });
   const cfg = p.config || {};
-  if (geral && !(Number(cfg.mensalidade_media) > 0)) lista.push({ texto: 'Informe a mensalidade média do aluno para o Retorno do mês mostrar os alunos recuperados em R$.', rota: '#/retorno', chave: 'mensalidade', periodo: 'semana' });
+  if (geral && !(Number(cfg.mensalidade_media) > 0)) lista.push({ texto: 'Informe a mensalidade média do aluno para a tela Retorno em R$ mostrar quanto valem os alunos recuperados.', rota: '#/retorno', chave: 'mensalidade', periodo: 'semana' });
   return lista;
 }
 

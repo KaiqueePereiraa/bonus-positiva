@@ -1,4 +1,4 @@
-// Análises → Professores (27/11/2026, pedido do Kaique): por unidade e professor,
+// Professores e treinos (era Análises → Professores; tela própria no menu desde 03/12/2026) (27/11/2026, pedido do Kaique): por unidade e professor,
 //  • retenção: dos alunos das turmas dele, quantos saíram no mês (cancelou ou venceu sem renovar), comparado com a média da
 //    unidade e com o mesmo período do mês anterior; quantos entraram na lista de risco de abandono;
 //  • aula experimental: quantos interessados fizeram a experimental com ele e quantos viraram cliente em até 30 dias.
@@ -8,12 +8,12 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203095129';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203095129';
+import * as dados from '../dados.js?v=20261203100645';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203100645';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
-  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista } from '../professores-regras.js?v=20261203095129';
-import { semFormula } from '../planilha-segura.js?v=20261203095129';
+  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista } from '../professores-regras.js?v=20261203100645';
+import { semFormula } from '../planilha-segura.js?v=20261203100645';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],

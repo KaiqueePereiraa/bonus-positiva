@@ -1,19 +1,19 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261203095129';
-import * as dados from '../dados.js?v=20261203095129';
-import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203095129';
-import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261203095129';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261203095129';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261203095129';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261203095129';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261203095129';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203095129';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261203095129';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261203095129';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261203095129';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261203095129';
+import { MOTIVOS } from './_ausencias.js?v=20261203100645';
+import * as dados from '../dados.js?v=20261203100645';
+import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203100645';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261203100645';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261203100645';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261203100645';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261203100645';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261203100645';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203100645';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261203100645';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261203100645';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261203100645';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261203100645';
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;
@@ -83,7 +83,7 @@ export async function render(el, ctx) {
     ${urgentes.map((a) => `<div class="faixa ${a.nivel === 'urgente' ? 'urgente' : ''}"><div>${esc(a.texto)} <a href="${a.rota}">Abrir →</a></div></div>`).join('')}
     ${kanban?.ligada && (kanban.niveis.critico || kanban.niveis.urgente) ? `<div class="faixa ${kanban.niveis.critico ? 'urgente' : ''}"><div>
       Kanban da WasFit: ${kanban.niveis.critico ? `🔴 <b>${kanban.niveis.critico} crítico${kanban.niveis.critico > 1 ? 's' : ''}</b>` : ''}${kanban.niveis.critico && kanban.niveis.urgente ? ' e ' : ''}${kanban.niveis.urgente ? `🟠 <b>${kanban.niveis.urgente} atrasado${kanban.niveis.urgente > 1 ? 's' : ''}</b>` : ''}
-      sem nenhuma ação há tempo demais. <a href="#/analises/kanban">Ver quem →</a></div></div>` : ''}
+      sem nenhuma ação há tempo demais. <a href="#/kanban">Ver quem →</a></div></div>` : ''}
 
     ${cartaoFila(fila)}
 
@@ -284,5 +284,5 @@ function seuMes(com, kb, fila) {
       ${k ? `<div><small>Seu kanban</small><b>${(k.critico || 0) + (k.urgente || 0)}</b><span>${k.critico ? `${k.critico} crítico${k.critico > 1 ? 's' : ''} · ` : ''}${k.urgente || 0} atrasado${k.urgente === 1 ? '' : 's'} · ${k.normal || 0} em dia</span></div>` : ''}
     </div>
     ${eu?.diagnostico ? `<p class="dica" style="margin-top:10px">💡 ${esc(eu.diagnostico)}</p>` : ''}
-    <p class="dica" style="margin-top:6px"><a href="#/analises/comercial">Ver o detalhe →</a>${k ? ` · <a href="#/analises/kanban">Seu kanban →</a>` : ''}</p></div>`;
+    <p class="dica" style="margin-top:6px"><a href="#/comercial">Ver o detalhe →</a>${k ? ` · <a href="#/kanban">Seu kanban →</a>` : ''}</p></div>`;
 }

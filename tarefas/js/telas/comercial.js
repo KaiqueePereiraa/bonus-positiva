@@ -2,9 +2,9 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261203095129';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261203095129';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261203095129';
+import * as dados from '../dados.js?v=20261203100645';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261203100645';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261203100645';
 
 let escolhido = null;
 
@@ -83,7 +83,7 @@ function time(t, r, ctx, rotuloAnt, prof) {
     ${eu ? quadroEu(eu, padrao) : ''}
     ${r.admin ? tabelaPessoas(pessoas, padrao) : ''}
     ${daUnidade ? '' : `${canaisHtml}${funilHtml}`}
-    ${r.admin ? '<p class="dica" style="margin-top:14px">Aula experimental e retenção por professor: <a href="#/analises/professores">Análises → Professores →</a></p>' : ''}
+    ${r.admin ? '<p class="dica" style="margin-top:14px">Aula experimental e retenção por professor: <a href="#/professores">Professores e treinos →</a></p>' : ''}
     ${semanas(t)}
   </div>`;
 }

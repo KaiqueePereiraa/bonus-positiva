@@ -195,7 +195,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
   return (unidades || []).flatMap((u) => {
     const av = avaliarTreinos(u);
     const nome = nomeUnidade(u.unidade);
-    const base = { rota: '#/analises/professores' };
+    const base = { rota: '#/professores' };
     const itens = [];
     if (av.venceMais.length) {
       const v = av.venceMais;
@@ -203,13 +203,13 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
         texto: v.length === 1
           ? `${nomeProfessor(v[0].professor)} tem ${br(v[0].pctVencido)}% da carteira com treino vencido (${v[0].vencido} aluno${v[0].vencido === 1 ? '' : 's'}; ${nome}: média ${br(av.media)}%).`
           : `${v.length} professores deixam mais treinos vencerem que a média (${nome}: ${br(av.media)}%): ${v.map((p) => `${nomeProfessor(p.professor)} (${br(p.pctVencido)}%, ${p.vencido} alunos)`).join(', ')}.`,
-        acao: 'Peça para renovar os treinos vencidos nesta semana: a lista de cada um está em Análises → Professores → Ver alunos.' });
+        acao: 'Peça para renovar os treinos vencidos nesta semana: a lista de cada um está em Professores e treinos → Ver alunos.' });
     }
     if (av.semProfessor) {
       const n = av.semProfessor.alunos;
       itens.push({ ...base, chave: `treinos_sem_prof:${u.unidade}`, periodo: 'semana', valor: n, impacto: n,
         texto: `${n} aluno${n === 1 ? ' ativo está' : 's ativos estão'} sem professor responsável na EVO (${nome}).`,
-        acao: 'Nesta semana, abra Análises → Professores ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
+        acao: 'Nesta semana, abra Professores e treinos ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
     }
     if (av.prazoLongo.length) {
       const l = av.prazoLongo;

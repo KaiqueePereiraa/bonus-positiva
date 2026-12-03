@@ -1,22 +1,7 @@
-// Análises — as telas de acompanhamento juntas, em abas (pedido de 26/11/2026: menos abas no menu, tudo num lugar só):
-// Comercial (conversão, unidades, canais, IA), Kanban (WasFit), Contatos da equipe (mínimo, ranking), Resultados e Retorno em R$ (gestor).
-// Cada aba é a tela de sempre, desenhada aqui dentro; os endereços antigos (#/comercial, #/kanban...) continuam valendo.
-const ABAS = [
-  ['comercial', 'Comercial', 'comercial', 'todos'],
-  ['kanban', 'Kanban da WasFit', 'kanban', 'todos'],
-  ['equipe', 'Contatos da equipe', 'desempenho', 'todos'],
-  ['resultados', 'Resultados das listas', 'indicadores', 'admin'],
-  ['professores', 'Professores', 'professores', 'admin'],
-  ['retorno', 'Retorno em R$', 'retorno', 'admin'],
-];
+// Endereço antigo. A aba Análises saiu do menu em 03/12/2026 (menu por objetivo): cada tela tem o seu item agora.
+// Fica só para quem estava com a Central aberta antes da mudança (o menu velho ainda chama esta tela): manda para a tela nova.
+import { rotaAntiga } from '../menu-regras.js?v=20261203100645';
 
-export async function render(el, ctx, [aba = 'comercial']) {
-  const abas = ABAS.filter(([, , , quem]) => quem === 'todos' || ctx.ehAdmin);
-  if (!abas.some(([id]) => id === aba)) aba = abas[0][0];
-  el.innerHTML = `<div class="cartao" style="padding-bottom:0"><div class="abas">${abas.map(([id, r]) => `<button data-aba="${id}" class="${id === aba ? 'ativo' : ''}">${r}</button>`).join('')}</div></div>
-    <div id="aba-conteudo" style="display:flex;flex-direction:column;gap:22px"></div>`;
-  el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/analises/${b.dataset.aba}`; }));
-  const modulo = abas.find(([id]) => id === aba)[2];
-  const tela = await import(`./${modulo}.js?v=20261203095129`);
-  await tela.render(el.querySelector('#aba-conteudo'), ctx, []);
+export async function render(el, ctx, [aba] = []) {
+  location.replace(`#/${rotaAntiga('analises', aba)}`);
 }

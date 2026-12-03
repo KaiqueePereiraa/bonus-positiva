@@ -1,19 +1,19 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
-// do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203095129';
-import * as dados from '../dados.js?v=20261203095129';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203095129';
-import { somarDias, semanaDe } from '../regras.js?v=20261203095129';
+// do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203100645';
+import * as dados from '../dados.js?v=20261203100645';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203100645';
+import { somarDias, semanaDe } from '../regras.js?v=20261203100645';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203095129';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203095129';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203095129';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203095129';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203095129';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203095129';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203100645';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203100645';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203100645';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203100645';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203100645';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203100645';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -47,7 +47,7 @@ export async function render(el, ctx) {
   const nomeU = (id) => ctx.nomeUnidade(id).replace('Positiva ', '').replace('Acqua ', '');
   const itensProf = alertasProfessores(atualProf.map((u) => avaliarUnidade(u, antesProf.get(chaveUM(u)))))
     .map((a) => ({ texto: `${nomeP(a.professor)} perdeu ${String(a.taxa).replace('.', ',')}% dos alunos neste mês (${nomeU(a.unidade)}${duasProf.has(a.unidade) ? (a.modo === 'grade' ? ' · natação' : ' · academia') : ''}: média ${String(a.media).replace('.', ',')}%).`,
-      acao: 'Converse com o professor e veja com quem saiu o motivo da saída.', rota: '#/analises/professores',
+      acao: 'Converse com o professor e veja com quem saiu o motivo da saída.', rota: '#/professores',
       chave: duasProf.has(a.unidade) ? `professor:${a.unidade}:${a.modo}:${a.professor}` : `professor:${a.unidade}:${a.professor}`, periodo: 'mes', valor: a.taxa }));
   const itensTrein = itensTreinos((trein?.unidades || []).filter((u) => !ctx.unidade || u.unidade === ctx.unidade), nomeU, trein?.mes);
   // (01/12/2026) Bônus: avisos de "minha venda não apareceu" e contratos com valor zerado esperando o coordenador
@@ -78,7 +78,7 @@ export async function render(el, ctx) {
         <td><b>${pc(u.taxa)}</b><span class="sub">antes ${pc(u.taxaAnt)}</span></td>
         <td><span class="selo ${cor}">${rot}</span><span class="sub">${esc(u.diagnostico)}</span></td></tr>`; }).join('')}
       </tbody></table></div>
-      <p class="dica" style="margin-top:8px">Venda = cadastrou e virou cliente no mês. Detalhe por consultora, canais e funil da IA: <a href="#/analises/comercial">Análises → Comercial</a></p></div>` : ''}
+      <p class="dica" style="margin-top:8px">Venda = cadastrou e virou cliente no mês. Detalhe por consultora, canais e funil da IA: <a href="#/comercial">Conversão da equipe →</a></p></div>` : ''}
 
     ${saldo.length ? quadroSaldo(saldo, ctx) : ''}
 
@@ -100,7 +100,7 @@ export async function render(el, ctx) {
             <td class="acoes"><button class="btn sec peq" data-ver-como="${c.id}" title="Ver a Central como ${esc(c.nome)} vê (só para olhar)">👁 Ver tela</button></td></tr>`;
         }).join('')}</tbody></table></div>
         <details class="como-ler"><summary>Como ler esta tabela</summary><p class="dica">Pendentes = contatos em aberto em todas as listas dela. "Livre" = zerou as listas: dá para passar uma Lista a fazer. Semana = mínimo cumprido nos dias já fechados desta semana. Carteira do mês = o que ela cadastrou + o que assumiu da IA, quantos viraram cliente (comparado com a equipe). Kanban = contatos dela na WasFit, críticos e atrasados.</p></details>
-          <p class="dica" style="margin-top:8px">Mais detalhes: <a href="#/analises/equipe">Contatos da equipe</a> · <a href="#/analises/comercial">Comercial</a> · <a href="#/analises/kanban">Kanban</a></p>` : vazio('Nenhuma consultora cadastrada nas unidades escolhidas.')}
+          <p class="dica" style="margin-top:8px">Mais detalhes: <a href="#/desempenho">Contatos da equipe</a> · <a href="#/comercial">Conversão da equipe</a> · <a href="#/kanban">Kanban</a></p>` : vazio('Nenhuma consultora cadastrada nas unidades escolhidas.')}
     </div>
 
     <div class="cartao" id="vitorias"><h2>🎉 Vitórias da equipe <span class="selo cinza">últimos 7 dias</span>${vitorias.length ? `<span class="selo verde">${vitorias.length} resultados</span>` : ''}${faltaAplaudir(vitorias, ctx.perfil.id) ? `<span class="selo laranja">${faltaAplaudir(vitorias, ctx.perfil.id)} para aplaudir</span>` : ''}</h2>
@@ -110,7 +110,7 @@ export async function render(el, ctx) {
     ${listasDaSemana(tarefas, hojeIso)}
 
     ${(() => { const t = somar(ativas, 'semana'); return `<p class="dica" style="text-align:center">Nesta semana: ${plural(t.pagou, 'pagou', 'pagaram')}${t.valor ? ` (${reais(t.valor)})` : ''} · ${plural(t.voltou, 'voltou', 'voltaram')} a treinar · ${plural(t.matriculou, 'matrícula', 'matrículas')} · ${plural(t.renovou, 'renovação', 'renovações')}.
-      <a href="#/analises/resultados">Resultados →</a> · <a href="#/analises/retorno">Retorno em R$ →</a></p>`; })()}
+      <a href="#/indicadores">O que cada lista trouxe →</a> · <a href="#/retorno">Retorno em R$ →</a></p>`; })()}
     ${linkResumo()}`;
   ligarLinkResumo(el, ctx);
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel

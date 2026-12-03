@@ -1,69 +1,18 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261203095129';
-import * as dados from './dados.js?v=20261203095129';
-import { seloLicenca } from './conta-regras.js?v=20261203095129';
-import { hojeSP } from './regras.js?v=20261203095129';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261203095129';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261203095129';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261203095129';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261203095129';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261203095129';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261203100645';
+import * as dados from './dados.js?v=20261203100645';
+import { seloLicenca } from './conta-regras.js?v=20261203100645';
+import { hojeSP } from './regras.js?v=20261203100645';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261203100645';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261203100645';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261203100645';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261203100645';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261203100645';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261203100645';
 
-const ICONES = {
-  visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
-  tarefas: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-  inad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
-  risco: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
-  nf: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
-  lista: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
-  escala: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  ind: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
-  renov: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
-  rel_aluno: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
-  alvo: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  equipe: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-  rel: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
-  hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  conf: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-};
-
-// Rotas. quem: 'admin' | 'consultora' | 'todos'. grupo: onde fica no menu (null = fora do menu, só por link).
-// frase: aparece embaixo do título e diz, em uma linha, o que fazer na tela.
-// O menu segue os objetivos do Painel: trazer alunos (vendas), manter alunos (retenção) e cobrança.
-const GRUPOS = { inicio: '', vendas: 'Trazer alunos', retencao: 'Manter alunos', cobranca: 'Cobrança', extras: 'Extras', acompanhar: 'Acompanhar', ajustes: 'Ajustes' };
-const ROTAS = {
-  painel: { titulo: 'Painel do gestor', modulo: 'painel', icone: 'visao', quem: 'admin', grupo: 'inicio', frase: 'O que pede sua atenção hoje e como a equipe está agora. Comece pela lista "Precisa da sua atenção".' },
-  'meu-dia': { titulo: 'Meu dia', modulo: 'meu-dia', icone: 'tarefas', quem: 'consultora', grupo: 'inicio', frase: 'O que fazer hoje, na ordem certa. Toque no botão verde e siga a lista.' },
-  'minhas-tarefas': { titulo: 'Todas as minhas tarefas', modulo: 'minhas-tarefas', icone: 'tarefas', quem: 'consultora', grupo: null, frase: 'Todas as suas listas, separadas por situação.' },
-  vendas: { titulo: 'Vendas', modulo: 'vendas', icone: 'alvo', quem: 'todos', grupo: 'vendas', frase: 'Assinatura do contrato (todo dia útil) e ex-alunos que saíram há uns 3 ou 6 meses (toda segunda).' },
-  'nao-fechou': { titulo: 'Por que não fechou?', modulo: 'nao-fechou', icone: 'nf', quem: 'todos', grupo: 'vendas', frase: 'Interessados parados há 5 dias (sem experimental ou fez e não fechou), todo dia útil. Fale com cada um e escolha o motivo.' },
-  risco: { titulo: 'Risco de abandono', modulo: 'risco', icone: 'risco', quem: 'todos', grupo: 'retencao', frase: 'Alunos que pararam de vir. Pergunte o motivo e convide para voltar.' },
-  renovacao: { titulo: 'Renovação', modulo: 'renovacao', icone: 'renov', quem: 'todos', grupo: 'retencao', frase: 'Contratos vencendo ou vencidos. Ofereça a renovação ou registre o motivo.' },
-  relacionamento: { titulo: 'Relacionamento', modulo: 'relacionamento', icone: 'rel_aluno', quem: 'todos', grupo: 'retencao', frase: 'Alunos novos e quem cancelou. Um contato atencioso faz a pessoa ficar.' },
-  inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
-  'lista-fazer': { titulo: 'Lista a fazer', modulo: 'lista-fazer', icone: 'lista', quem: 'todos', grupo: 'extras', frase: 'Listas extras montadas pelo gestor.' },
-  // Acompanhar: uma pergunta por tela. Desempenho = as pessoas; Resultados = o que funciona; Relatórios = baixar e o retorno em R$.
-  analises: { titulo: 'Análises', modulo: 'analises', icone: 'ind', quem: 'todos', grupo: 'acompanhar', frase: 'Tudo num lugar, em abas: comercial (conversão, unidades, canais, IA), kanban da WasFit, contatos da equipe, resultados das listas e retorno em R$.' },
-  desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: null, menu: 'analises', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
-  comercial: { titulo: 'Desempenho comercial', modulo: 'comercial', icone: 'alvo', quem: 'todos', grupo: null, menu: 'analises', frase: 'Conversão da carteira de cada consultora (o que ela cadastrou + o que assumiu da IA), comparada entre elas e com o mês anterior; e o funil da IA.' },
-  kanban: { titulo: 'Kanban da WasFit', modulo: 'kanban', icone: 'lista', quem: 'todos', grupo: null, menu: 'analises', frase: 'Os contatos do kanban da WasFit pelo tempo sem nenhuma ação: normal, atrasado e crítico.' },
-  indicadores: { titulo: 'Resultados', modulo: 'indicadores', icone: 'ind', quem: 'admin', grupo: null, menu: 'analises', frase: 'O que cada lista trouxe de verdade, os motivos e o que os números dizem.' },
-  relatorios: { titulo: 'Relatórios', modulo: 'relatorios', icone: 'rel', quem: 'admin', grupo: 'acompanhar', frase: 'Escolha o período e baixe em PDF, Excel ou CSV.' },
-  retorno: { titulo: 'Retorno do mês', modulo: 'retorno', icone: 'rel', quem: 'admin', grupo: null, menu: 'analises', frase: 'Quanto a equipe trouxe de volta em R$ com a Central.' },
-  // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.
-  // Para abrir para as consultoras: trocar quem para 'todos' e religar o cron (supabase/migrations/021_escala_pausar_lembretes.sql).
-  escala: { titulo: 'Escala', modulo: 'escala', icone: 'escala', quem: 'admin', grupo: 'ajustes', frase: 'Quem trabalha em cada fim de semana.' },
-  historico: { titulo: 'Histórico', modulo: 'historico', icone: 'hist', quem: 'admin', grupo: 'ajustes', frase: 'Tudo o que foi feito na plataforma: quem fez, quando e o quê.' },
-  // Primeiros passos da academia nova (trilha do 1º acesso, 27/11/2026): só o administrador geral; aparece no menu enquanto a academia não foi ativada
-  trilha: { titulo: 'Primeiros passos', modulo: 'trilha', icone: 'alvo', quem: 'super', grupo: null, frase: 'Deixe a academia pronta em 7 passos. Pode parar e continuar depois de onde parou.' },
-  configuracoes: { titulo: 'Configurações', modulo: 'configuracoes', icone: 'conf', quem: 'admin', grupo: 'ajustes', frase: 'Equipe, unidades e grupos, mensagens, WhatsApp e a conexão com a EVO.' },
-};
-// grupos que são listas de contato (a consultora só vê as listas em que tem algo)
-const GRUPOS_LISTAS = ['vendas', 'retencao', 'cobranca', 'extras'];
-// telas antigas que foram juntadas a outras (links salvos continuam funcionando)
-const REDIRECIONA = { 'visao-geral': null, insights: 'indicadores' };
-// quem: 'super' = só o administrador geral (configurações que valem para todas as unidades)
-const podeVer = (r) => r.quem === 'todos' || (r.quem === 'super' ? ehAdmin && souSuper : (r.quem === 'admin') === ehAdmin);
+// Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
+let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
+const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus });
 
 const $ = (id) => document.getElementById(id);
 const icone = (n) => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -191,10 +140,10 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = Object.entries(ROTAS).filter(([, r]) => r.grupo && podeVer(r)).map(([rota, r]) => {
-    const titulo = r.grupo !== grupoAtual && GRUPOS[r.grupo] ? `<li class="grupo" role="presentation">${esc(GRUPOS[r.grupo])}</li>` : '';
-    grupoAtual = r.grupo;
-    return `${titulo}<li data-li="${rota}"><a href="#/${rota}" data-rota="${rota}">${icone(r.icone)}<span>${esc(r.titulo)}</span><b class="cont" hidden></b></a></li>`;
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu }).map((i) => {
+    const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
+    grupoAtual = i.grupo;
+    return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
   }).join('');
   $('nome-usuario').textContent = perfil.nome || perfil.email;
   $('papel-usuario').textContent = !ehAdmin ? 'Consultora' : souSuper ? 'Administrador geral'
@@ -283,11 +232,12 @@ let renderAtual = 0;
 async function navegar() {
   let [rota = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const padrao = ehAdmin ? 'painel' : 'meu-dia';
-  if (rota in REDIRECIONA) { location.replace(`#/${REDIRECIONA[rota] || padrao}`); return; }
+  const antiga = rotaAntiga(rota, params[0]);   // endereços antigos (analises/<aba>, insights...) continuam valendo
+  if (antiga !== null) { location.replace(`#/${antiga || padrao}`); return; }
   const def = ROTAS[rota];
-  if (!def || !podeVer(def)) { location.replace(`#/${padrao}`); return; }
+  if (!def || !def.modulo || !podeVer(def)) { location.replace(`#/${padrao}`); return; }
   const { titulo, modulo } = def;
-  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === rota || a.dataset.rota === def.menu || (rota === 'minhas-tarefas' && a.dataset.rota === 'meu-dia')));
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === rota || a.dataset.rota === def.menu));
   document.body.dataset.rota = rota;   // o placar do topo some no Meu dia (lá o placar é grande)
   $('titulo').textContent = titulo;
   $('subtitulo').textContent = def.frase || '';
@@ -296,7 +246,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261203095129`);
+    const tela = await import(`./telas/${modulo}.js?v=20261203100645`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -313,7 +263,7 @@ let avisosAtuais = [];
 let tarefasDoMenu = [];
 let filaAguardando = 0;   // fila "Em espera" da unidade da consultora: número ao lado de "Meu dia" no menu (27/11/2026)
 
-// Número de contatos pendentes ao lado de cada lista no menu. A consultora só vê as listas em que tem algo.
+// Número de contatos pendentes ao lado de cada lista no menu. A consultora só vê as listas em que tem algo (as outras telas ficam).
 function atualizarMenu() {
   const hoje = hojeSP();
   const pend = {}, tem = {};
@@ -331,7 +281,7 @@ function atualizarMenu() {
     const cont = li.querySelector('.cont');
     cont.hidden = !pend[rota];
     cont.textContent = pend[rota] > 99 ? '99+' : pend[rota] || '';
-    if (!ehAdmin && GRUPOS_LISTAS.includes(ROTAS[rota].grupo)) li.hidden = !tem[rota] && location.hash !== `#/${rota}`;
+    li.hidden = escondeNoMenu(rota, { ehAdmin, temTarefa: !!tem[rota], aberta: location.hash === `#/${rota}` });
   });
   document.querySelectorAll('#menu li.grupo').forEach((g) => {   // título de grupo sem nenhum item visível some
     let n = g.nextElementSibling, algum = false;
@@ -456,7 +406,7 @@ if (ehAdmin && souSuper) {
   try {
     const trilha = await dados.trilhaEstado();
     if (!trilha.configurada) {
-      ROTAS.trilha.grupo = 'inicio';
+      trilhaNoMenu = true;
       let depois = false;
       try { depois = sessionStorage.getItem('trilha_depois') === '1'; } catch { /* sem armazenamento */ }
       if (!depois && !location.hash.startsWith('#/trilha')) history.replaceState(null, '', '#/trilha');

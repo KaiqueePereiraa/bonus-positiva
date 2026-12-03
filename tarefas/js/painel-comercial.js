@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203095129';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261203100645';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -28,19 +28,19 @@ export function linhasMes(comercial, unidade) {
 export function itensComercial(comercial, kanban, unidade) {
   const itens = [];
   for (const u of linhasMes(comercial, unidade)) {
-    if (u.situacao === 'atencao') itens.push({ texto: `${u.nome} precisa de atenção: ${u.diagnostico}`, acao: 'Veja onde travou: oportunidades, experimental e o retorno das consultoras.', rota: '#/analises/comercial', chave: `com-unidade:${u.id}`, periodo: 'semana' });
+    if (u.situacao === 'atencao') itens.push({ texto: `${u.nome} precisa de atenção: ${u.diagnostico}`, acao: 'Veja onde travou: oportunidades, experimental e o retorno das consultoras.', rota: '#/comercial', chave: `com-unidade:${u.id}`, periodo: 'semana' });
   }
   for (const t of timesDaUnidade(comercial, unidade)) {
     const a = alertaCarteiras(avaliarTime(t));
-    if (a) itens.push({ texto: `${a.pior.nome} converte ${br(a.pior.taxa)}% da carteira e ${a.melhor.nome} ${br(a.melhor.taxa)}% (${br(a.gap)} pontos de diferença${(t.unidades || []).length > 1 ? `; equipe ${t.nome}` : ''}).`, acao: `Acompanhe o kanban de ${a.pior.nome} e veja o que ${a.melhor.nome} faz diferente.`, rota: '#/analises/comercial', chave: `carteiras:${t.id}`, periodo: 'semana', valor: a.gap });
+    if (a) itens.push({ texto: `${a.pior.nome} converte ${br(a.pior.taxa)}% da carteira e ${a.melhor.nome} ${br(a.melhor.taxa)}% (${br(a.gap)} pontos de diferença${(t.unidades || []).length > 1 ? `; equipe ${t.nome}` : ''}).`, acao: `Acompanhe o kanban de ${a.pior.nome} e veja o que ${a.melhor.nome} faz diferente.`, rota: '#/comercial', chave: `carteiras:${t.id}`, periodo: 'semana', valor: a.gap });
     const pu = unidade ? (t.por_unidade || []).find((u) => u.id === unidade) : null;   // com unidade escolhida, o funil é o dela (146)
     const sd = (pu?.funil_ia ?? t.funil_ia)?.atual?.sem_dona || 0;
-    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/analises/comercial', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd });
+    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/comercial', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd });
   }
   const cr = kanban?.niveis?.critico || 0;
   if (cr > 0) {
     const quem = (kanban.pessoas || []).filter((p) => p.critico).sort((a, b) => b.critico - a.critico).slice(0, 3).map((p) => `${p.dona} (${p.critico})`).join(', ');
-    itens.push({ texto: `${cr} contato${cr > 1 ? 's' : ''} crítico${cr > 1 ? 's' : ''} no kanban da WasFit${quem ? `: ${quem}` : ''}.`, acao: 'Cobre um retorno hoje.', rota: '#/analises/kanban', chave: `kanban-critico:${unidade || 'todas'}`, valor: cr });
+    itens.push({ texto: `${cr} contato${cr > 1 ? 's' : ''} crítico${cr > 1 ? 's' : ''} no kanban da WasFit${quem ? `: ${quem}` : ''}.`, acao: 'Cobre um retorno hoje.', rota: '#/kanban', chave: `kanban-critico:${unidade || 'todas'}`, valor: cr });
   }
   // com uma unidade escolhida no topo, só a fila dela (30/11: o Club mostrava a fila da Laranjeiras)
   const esTotal = kanban?.espera;
@@ -48,7 +48,7 @@ export function itensComercial(comercial, kanban, unidade) {
   const es = unidade ? (esUn ? { ...esTotal, aguardando: esUn.aguardando, mais_antigo_min: esUn.mais_antigo_min, por_unidade: [] } : null) : esTotal;
   if (es?.aguardando && (es.mais_antigo_min || 0) >= 30) {
     const un = (es.por_unidade || []).filter((x) => x.aguardando).map((x) => `${x.nome} ${x.aguardando}`).join(' · ');
-    itens.push({ texto: `${es.aguardando} contato${es.aguardando > 1 ? 's' : ''} esperando na fila "${es.tag || 'Em espera'}" — o mais antigo há ${tempo(es.mais_antigo_min)}${un ? ` (${un})` : ''}.`, acao: 'Alguém precisa assumir agora.', rota: '#/analises/kanban', chave: `fila-espera:${unidade || 'todas'}`, valor: es.aguardando });
+    itens.push({ texto: `${es.aguardando} contato${es.aguardando > 1 ? 's' : ''} esperando na fila "${es.tag || 'Em espera'}" — o mais antigo há ${tempo(es.mais_antigo_min)}${un ? ` (${un})` : ''}.`, acao: 'Alguém precisa assumir agora.', rota: '#/kanban', chave: `fila-espera:${unidade || 'todas'}`, valor: es.aguardando });
   }
   return itens;
 }
