@@ -67,4 +67,5 @@ export const NOVIDADES = [
   { em: '2026-12-03', para: 'gestor', texto: 'Professores e treinos: os números de cada professor (alunos, saíram, cancelaram, venceram e em risco) agora abrem a lista de quem está neles, com código e nome da EVO e planilha para baixar. No cartão Treinos, o "de N" dos treinos acima do prazo também abre.' },
   { em: '2026-12-03', para: 'todos', texto: 'Bônus do Club: todo contrato Black passou a pagar R$ 7,50 (antes R$ 5), já nas vendas de novembro. Continua valendo meio contrato na meta, e o upgrade saindo do Black segue em R$ 20.' },
   { em: '2026-12-03', para: 'gestor', texto: 'Professores e treinos: os totais do topo de cada cartão (alunos, saíram, alunos ativos, treinos montados e acima do prazo) também abrem a lista da unidade inteira, com o professor de cada um.' },
+  { em: '2026-12-03', para: 'gestor', texto: 'Professores e treinos: a aula experimental também abre a lista — o "X de Y viraram cliente" de cada professor e cada número do funil da unidade (agendadas, vieram, viraram cliente, compraram e faltaram), com o código e o nome do interessado na EVO, a aula, a presença e se virou cliente.' },
 ];

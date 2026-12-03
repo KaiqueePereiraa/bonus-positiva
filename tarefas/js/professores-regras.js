@@ -149,15 +149,55 @@ export function avisoAgenda(agenda) {
 
 // Funil da aula experimental da unidade (02/12, Kaique: "41 agendadas, 29 com presença e quantas foram convertidas"; 230,
 // professores_painel → funil). Quem comprou conta como presença: na EVO a recepção costuma deixar "falta" em quem compra.
-export function funilExperimental(f) {
+// num(n, lista) (236, números clicáveis): a tela passa como cada número vira botão da sua lista (funil_*); sem ele, o número puro.
+// O % de quem veio não abre (não é gente).
+export function funilExperimental(f, num = (n) => n) {
   const ag = f?.agendadas ?? 0;
   if (!(ag > 0)) return '';
   const cp = f.com_presenca ?? 0, vc = f.viraram_cliente ?? 0, co = f.compraram ?? 0, fal = ag - cp;
-  let t = `Funil da aula experimental: ${ag} ${ag === 1 ? 'agendada' : 'agendadas'} → ${cp} ${cp === 1 ? 'veio' : 'vieram'} → ${vc} `
+  let t = `Funil da aula experimental: ${num(ag, 'funil_agendadas')} ${ag === 1 ? 'agendada' : 'agendadas'} → ${num(cp, 'funil_vieram')} ${cp === 1 ? 'veio' : 'vieram'} → ${num(vc, 'funil_viraram')} `
     + `${vc === 1 ? 'virou' : 'viraram'} cliente${cp > 0 ? ` (${Math.round((vc * 100) / cp)}% de quem veio)` : ''}.`;
-  if (co > 0) t += ` ${co} ${co === 1 ? 'conta' : 'contam'} como presença pela compra (a recepção costuma não lançar a presença de quem compra).`;
-  if (fal > 0) t += ` ${fal} ${fal === 1 ? 'faltou' : 'faltaram'}.`;
+  if (co > 0) t += ` ${num(co, 'funil_compraram')} ${co === 1 ? 'conta' : 'contam'} como presença pela compra (a recepção costuma não lançar a presença de quem compra).`;
+  if (fal > 0) t += ` ${num(fal, 'funil_faltaram')} ${fal === 1 ? 'faltou' : 'faltaram'}.`;
   return t;
+}
+
+// Números clicáveis da aula experimental (236, 03/12/2026): cada número abre os interessados que formam ele (professores_experimentais,
+// com as mesmas regras de cada número): N linhas para o número N. O nome vem da ficha do interessado na EVO, na hora.
+export const LISTAS_EXPERIMENTAL = {
+  exp_fizeram: { titulo: 'Fizeram a aula experimental com o professor', tituloUnidade: 'Aulas experimentais com os professores' },
+  exp_viraram: { titulo: 'Viraram cliente depois da aula experimental', tituloUnidade: 'Viraram cliente depois da aula experimental' },
+  funil_agendadas: { titulo: 'Aulas experimentais agendadas no mês' },
+  funil_vieram: { titulo: 'Vieram à aula experimental' },
+  funil_viraram: { titulo: 'Viraram cliente depois da aula experimental' },
+  funil_compraram: { titulo: 'Compraram sem a presença lançada' },
+  funil_faltaram: { titulo: 'Faltaram à aula experimental' },
+};
+export function resumoExperimental(lista, n, { mesNome = '', unidade = false } = {}) {
+  const um = n === 1;
+  const int = `${n} ${um ? 'interessado' : 'interessados'}`;
+  switch (lista) {
+    case 'exp_fizeram': return unidade
+      ? `${n} ${um ? 'aula experimental' : 'aulas experimentais'} com os professores da unidade em ${mesNome} (falta não conta; quem fez com dois professores aparece uma vez com cada um).`
+      : `${int} ${um ? 'fez' : 'fizeram'} a aula experimental com o professor em ${mesNome} (falta não conta).`;
+    case 'exp_viraram': return `${int} ${um ? 'virou' : 'viraram'} cliente em até 30 dias depois da aula experimental com ${unidade ? 'os professores da unidade' : 'o professor'} em ${mesNome}.`;
+    case 'funil_agendadas': return `${int} com aula experimental agendada em ${mesNome}.`;
+    case 'funil_vieram': return `${int} ${um ? 'veio' : 'vieram'} à aula experimental em ${mesNome} (conta quem comprou sem a presença lançada).`;
+    case 'funil_viraram': return `${int} ${um ? 'virou' : 'viraram'} cliente em até 30 dias depois da aula experimental de ${mesNome}.`;
+    case 'funil_compraram': return `${int} ${um ? 'comprou' : 'compraram'} sem a presença lançada na aula: ${um ? 'conta' : 'contam'} como presença pela compra.`;
+    case 'funil_faltaram': return `${int} ${um ? 'agendou' : 'agendaram'} a aula experimental de ${mesNome} e não ${um ? 'veio' : 'vieram'}.`;
+    default: return '';
+  }
+}
+export const CAB_EXPERIMENTAL = ['Código EVO', 'Interessado', 'Professor da aula', 'Aula', 'Presença', 'Virou cliente'];
+const PRESENCA = { veio: 'Veio', comprou: 'Comprou (presença pela compra)', faltou: 'Faltou' };
+export function linhasExperimental(itens) {
+  const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
+  const prof = (p) => (p ? String(p).split(', ').map(nomeProfessor).join(', ') : 'Sem professor na agenda');
+  const aula = (x) => [`${dm(x.data)}${x.hora ? ` ${x.hora}` : ''}`, x.atividade].filter(Boolean).join(' · ')
+    + (x.aulas > 1 ? ` (+${x.aulas - 1} ${x.aulas === 2 ? 'aula' : 'aulas'})` : '');
+  return (itens || []).map((x) => [String(x.id_prospect), x.nome || '', prof(x.professor), aula(x), PRESENCA[x.presenca] || '',
+    x.virou ? `Sim${x.data_conversao ? `, em ${dm(x.data_conversao)}` : ''}` : 'Não']);
 }
 
 export function alertasProfessores(unidades) {

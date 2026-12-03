@@ -8,12 +8,13 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203111444';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203111444';
+import * as dados from '../dados.js?v=20261203113645';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203113645';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
-  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor } from '../professores-regras.js?v=20261203111444';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203111444';
+  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor,
+  LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261203113645';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203113645';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -40,6 +41,9 @@ const alunosDoProfessor = (mes, unidade, professor, modo) => guardada([mes, unid
 const alunosDaUnidade = (mes, unidade, modo, lista) => guardada([mes, unidade, '*', modo, lista].join('|'),
   () => dados.professoresAlunos(mes, unidade, null, { modo, lista, todos: true }));
 const ESPERA_UNIDADE = 'Buscando os alunos na EVO… A unidade inteira pode levar até 1 minuto.';
+// aula experimental (236): os interessados de um professor (exp_*) ou da unidade (funil_* e a soma "Na unidade"), lista a lista
+const interessadosDe = (mes, unidade, professor, modo, lista) => guardada([mes, unidade, professor ?? '*', modo, lista].join('|'),
+  () => dados.professoresAlunos(mes, unidade, professor, { modo, lista, todos: !professor }));
 
 export async function render(el, ctx) {
   const hoje = ctx.hoje();
@@ -80,6 +84,7 @@ export async function render(el, ctx) {
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
   el.querySelectorAll('[data-ver-alunos]').forEach((b) => b.addEventListener('click', () => verAlunos(r.mes, b.dataset.unidade, b.dataset.professor, ctx, b.dataset.modo)));
   el.querySelectorAll('[data-ret]').forEach((b) => b.addEventListener('click', () => verRetencao(r.mes, b.dataset, ctx)));
+  el.querySelectorAll('[data-exp]').forEach((b) => b.addEventListener('click', () => verExperimental(r.mes, b.dataset, ctx)));
   el.querySelectorAll('[data-ver-treino]').forEach((b) => b.addEventListener('click', () => verAlunosTreino(tr.mes, b.dataset.unidade, b.dataset.professor, ctx)));
   el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx, !!b.dataset.todos)));
 }
@@ -91,7 +96,8 @@ function cartaoSemCarteira(t, ctx) {
 
 // funil (230): agendadas → vieram → viraram cliente, da unidade inteira; em "As duas" só no cartão da natação (não repete)
 function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
-  const txtFunil = !u.duas || u.modo === 'grade' ? funilExperimental(funil) : '';
+  // 236: cada número do funil abre os interessados dele (o texto leva os botões: não escapar de novo)
+  const txtFunil = !u.duas || u.modo === 'grade' ? funilExperimental(funil, (n, lista) => numLista(n, { exp: lista, unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })) : '';
   const nome =`${nomeUni(ctx, u.unidade)}${u.duas ? ` · ${u.modo === 'grade' ? 'natação' : 'academia'}` : ''}`;
   if (u.semDados) {
     const desde = u.carteira_desde ? nomeMesCap(+String(u.carteira_desde).slice(0, 4), +String(u.carteira_desde).slice(5, 7)) : null;
@@ -99,6 +105,7 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
   }
   // números clicáveis (03/12/2026): cada número da linha abre a parte da lista do professor que forma ele
   const nr = (n, lista, p) => numLista(n, { ret: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
+  const ne = (n, lista, p) => numLista(n, { exp: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
   // 235: os totais do topo abrem a lista da unidade inteira
   return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${numLista(u.alunos, { ret: 'alunos', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${numLista(u.sairam, { ret: 'sairam', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
@@ -109,12 +116,12 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
       <td><b>${pc(p.taxa)}</b></td>
       <td>${pc(p.taxaAnt)}</td>
       <td>${p.alunos ? nr(p.em_risco, 'em_risco', p) : '—'}</td>
-      <td>${p.experimentais ? `${p.viraram_cliente} de ${p.experimentais} viraram cliente<span class="sub">${pc(p.conversao)}</span>` : '<span class="dica">nenhuma</span>'}</td>
+      <td>${p.experimentais ? `${ne(p.viraram_cliente, 'exp_viraram', p)} de ${ne(p.experimentais, 'exp_fizeram', p)} viraram cliente<span class="sub">${pc(p.conversao)}</span>` : '<span class="dica">nenhuma</span>'}</td>
       <td><span class="selo ${cor}">${rot}</span></td></tr>
       <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
     </tbody></table></div>
     <p class="dica">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).
-    Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${esc(txtFunil)}</b>` : u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
+    Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${txtFunil}</b>` : u.experimentais ? `Na unidade, ${numLista(u.experimentais, { exp: 'exp_fizeram', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
 }
 
 // Cartão Treinos (plano E): a leitura pronta (os mesmos avisos do Painel) e a tabela como prova
@@ -202,6 +209,25 @@ function verRetencao(mes, { ret, unidade, professor, modo, todos }, ctx) {
       arquivo: `${ret.replace(/_/g, '-')}-${daUnidade ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
     };
   }, daUnidade && ret === 'alunos' ? ESPERA_UNIDADE : undefined);
+}
+
+// aula experimental (236): o número abre os interessados que formam ele (mesmas regras do número no banco); o nome vem da ficha do
+// interessado na EVO, na hora. todos = da unidade (funil e a soma "Na unidade"), senão do professor da linha.
+function verExperimental(mes, { exp, unidade, professor, modo, todos }, ctx) {
+  const L = LISTAS_EXPERIMENTAL[exp];
+  if (!L) return;
+  const daUnidade = !!todos;
+  const titulo = daUnidade ? `${L.tituloUnidade || L.titulo} — ${nomeUni(ctx, unidade)}` : `${L.titulo} — ${nomeProf(professor)} — ${nomeUni(ctx, unidade)}`;
+  return abrirLista(titulo, async () => {
+    const r = await interessadosDe(mes, unidade, daUnidade ? null : professor, modo, exp);
+    const itens = r.interessados || [];
+    return {
+      resumo: resumoExperimental(exp, itens.length, { mesNome: mesMinusculo(mes), unidade: daUnidade }),
+      aviso: r.aviso, cab: CAB_EXPERIMENTAL, linhas: linhasExperimental(itens),
+      negrito: (c, i) => (i === 5 && c !== 'Não') || (i === 4 && c === 'Faltou'),
+      arquivo: `experimental-${exp.replace(/_/g, '-')}-${daUnidade ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
+    };
+  }, 'Buscando os interessados na EVO…');
 }
 
 // "Ver alunos" (Kaique, 01/12/2026): a lista do professor no mês — códigos do banco, nomes da EVO na hora (não ficam guardados).
