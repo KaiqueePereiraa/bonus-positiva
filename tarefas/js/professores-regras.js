@@ -84,6 +84,29 @@ export function linhasAlunos(alunos) {
   return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a), a.em_risco ? 'Sim' : '']);
 }
 
+// Números clicáveis (Kaique, 03/12/2026: "Todo local que for ter números, poder ser clicáveis para olhar quem são essas pessoas"):
+// cada número da linha do professor abre a parte da lista do "Ver alunos" que forma ele. A lista vem do banco (professores_alunos),
+// com a mesma base e as mesmas saídas e riscos que contam os números (_professores_mes_grade/_carteira): N linhas para o número N.
+export const LISTAS_RETENCAO = {
+  alunos: { titulo: 'Alunos do professor no mês', filtro: () => true },
+  sairam: { titulo: 'Saíram no mês', filtro: (a) => a.situacao !== 'ativo' },
+  cancelaram: { titulo: 'Cancelaram no mês', filtro: (a) => a.situacao === 'cancelou' },
+  venceram: { titulo: 'Venceram sem renovar no mês', filtro: (a) => a.situacao === 'venceu' },
+  em_risco: { titulo: 'Entraram no Risco de abandono no mês', filtro: (a) => !!a.em_risco },
+};
+export const filtrarRetencao = (alunos, lista) => (LISTAS_RETENCAO[lista] ? (alunos || []).filter(LISTAS_RETENCAO[lista].filtro) : []);
+export function resumoRetencao(lista, n, { mesNome = '', modo = 'carteira' } = {}) {
+  const um = n === 1;
+  switch (lista) {
+    case 'alunos': return `${n} ${um ? 'aluno' : 'alunos'} ${modo === 'grade' ? 'nas turmas' : 'na carteira'} em ${mesNome} (os ativos e quem saiu no mês).`;
+    case 'sairam': return `${n} ${um ? 'aluno saiu' : 'alunos saíram'} em ${mesNome}: ${um ? 'cancelou' : 'cancelaram'} ou o contrato venceu sem renovar.`;
+    case 'cancelaram': return `${n} ${um ? 'aluno cancelou' : 'alunos cancelaram'} em ${mesNome}.`;
+    case 'venceram': return `${n} ${um ? 'aluno' : 'alunos'} com o contrato vencido sem renovar em ${mesNome}.`;
+    case 'em_risco': return `${n} ${um ? 'aluno entrou' : 'alunos entraram'} na lista de Risco de abandono em ${mesNome}.`;
+    default: return '';
+  }
+}
+
 export function avaliarUnidade(u, antes) {
   const media = pct(u.sairam, u.alunos);
   const ant = new Map((antes?.professores || []).map((p) => [p.professor, p]));

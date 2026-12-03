@@ -8,12 +8,12 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203104822';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203104822';
+import * as dados from '../dados.js?v=20261203105947';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261203105947';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
-  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista } from '../professores-regras.js?v=20261203104822';
-import { semFormula } from '../planilha-segura.js?v=20261203104822';
+  faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao } from '../professores-regras.js?v=20261203105947';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261203105947';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -23,12 +23,26 @@ const SIT_TREINO = { vence_mais: ['vermelho', 'Deixa vencer mais'], em_dia: ['ve
 const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
 const nomeProf = nomeProfessor;
 const nomeUni = (ctx, id) => ctx.nomeUnidade(id).replace('Positiva ', '').replace('Acqua ', '');
+const mesMinusculo = (mes) => nomeMesCap(+String(mes).slice(0, 4), +String(mes).slice(5, 7)).replace(/\/\d{4}$/, '').toLowerCase();
+// lista do "Ver alunos" de cada professor, guardada só enquanto a tela está aberta: os números da mesma linha (alunos, saíram,
+// cancelaram…) abrem partes dela sem buscar na EVO de novo. Resposta com aviso (nomes faltando) não fica guardada.
+let listas = new Map();
+function alunosDoProfessor(mes, unidade, professor, modo) {
+  const chave = [mes, unidade, professor, modo].join('|');
+  if (!listas.has(chave)) {
+    const p = dados.professoresAlunos(mes, unidade, professor, { modo });
+    listas.set(chave, p);
+    p.then((r) => { if (r?.aviso) listas.delete(chave); }, () => listas.delete(chave));
+  }
+  return listas.get(chave);
+}
 
 export async function render(el, ctx) {
   const hoje = ctx.hoje();
   const meses = [];
   for (let k = 0; k < 6; k++) { const d = new Date(`${hoje.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - k); meses.push(d.toISOString().slice(0, 10)); }
   escolhido ||= meses[0];
+  listas = new Map();
   const [r, tr] = await Promise.all([dados.professoresPainel(escolhido), dados.professoresTreinos(escolhido).catch(() => null)]);
   const [a, m] = [+r.mes.slice(0, 4), +r.mes.slice(5, 7)];
   const [a2, m2] = [+r.anterior.mes.slice(0, 4), +r.anterior.mes.slice(5, 7)];
@@ -61,6 +75,7 @@ export async function render(el, ctx) {
     ${blocos.length ? blocos.join('') : `<div class="cartao">${vazio(modo === 'grade' ? 'Ainda não há turmas lidas da EVO para este mês. A leitura roda sozinha; volte em algumas horas.' : 'Sem dados da carteira neste mês: a carteira dos professores começa no mês antes da 1ª leitura da EVO (lida toda madrugada).')}</div>`}`;
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
   el.querySelectorAll('[data-ver-alunos]').forEach((b) => b.addEventListener('click', () => verAlunos(r.mes, b.dataset.unidade, b.dataset.professor, ctx, b.dataset.modo)));
+  el.querySelectorAll('[data-ret]').forEach((b) => b.addEventListener('click', () => verRetencao(r.mes, b.dataset, ctx)));
   el.querySelectorAll('[data-ver-treino]').forEach((b) => b.addEventListener('click', () => verAlunosTreino(tr.mes, b.dataset.unidade, b.dataset.professor, ctx)));
   el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx)));
 }
@@ -78,20 +93,23 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
     const desde = u.carteira_desde ? nomeMesCap(+String(u.carteira_desde).slice(0, 4), +String(u.carteira_desde).slice(5, 7)) : null;
     return `<div class="cartao"><h2>${esc(nome)}</h2>${vazio(desde ? `Sem dados da carteira neste mês: a carteira dos professores começa em ${desde}.` : 'A carteira dos professores ainda não foi lida da EVO. A leitura roda sozinha toda madrugada.')}</div>`;
   }
+  // números clicáveis (03/12/2026): cada número da linha abre a parte da lista do professor que forma ele
+  const nr = (n, lista, p) => numLista(n, { ret: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
   return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${u.alunos} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${u.sairam} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
     ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}${p.alunos
       ? `<span class="sub"><button class="btn sec peq" data-ver-alunos data-unidade="${esc(u.unidade)}" data-modo="${esc(u.modo || 'carteira')}" data-professor="${esc(p.professor)}">Ver alunos</button></span>` : ''}</td>
-      <td>${p.alunos || '—'}</td>
-      <td>${p.alunos ? `<b>${p.sairam}</b><span class="sub">${p.cancelaram} cancelaram · ${p.venceram} venceram</span>` : '—'}</td>
+      <td>${p.alunos ? nr(p.alunos, 'alunos', p) : '—'}</td>
+      <td>${p.alunos ? `<b>${nr(p.sairam, 'sairam', p)}</b><span class="sub">${nr(p.cancelaram, 'cancelaram', p)} cancelaram · ${nr(p.venceram, 'venceram', p)} venceram</span>` : '—'}</td>
       <td><b>${pc(p.taxa)}</b></td>
       <td>${pc(p.taxaAnt)}</td>
-      <td>${p.alunos ? p.em_risco : '—'}</td>
+      <td>${p.alunos ? nr(p.em_risco, 'em_risco', p) : '—'}</td>
       <td>${p.experimentais ? `${p.viraram_cliente} de ${p.experimentais} viraram cliente<span class="sub">${pc(p.conversao)}</span>` : '<span class="dica">nenhuma</span>'}</td>
       <td><span class="selo ${cor}">${rot}</span></td></tr>
       <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
     </tbody></table></div>
-    <p class="dica">Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${esc(txtFunil)}</b>` : u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
+    <p class="dica">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).
+    Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${esc(txtFunil)}</b>` : u.experimentais ? `Na unidade, ${u.experimentais} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
 }
 
 // Cartão Treinos (plano E): a leitura pronta (os mesmos avisos do Painel) e a tabela como prova
@@ -106,12 +124,12 @@ function cartaoTreinos(t, ctx, tr) {
   const desde = av.lidos_desde ? ` (desde ${nomeMesCap(+String(av.lidos_desde).slice(0, 4), +String(av.lidos_desde).slice(5, 7))})` : '';
   const aviso = av.incompleto ? `<p class="dica" style="margin-top:6px">⚠️ Leitura dos treinos ainda incompleta: ${av.meses_lidos ?? 0} de 12 meses lidos da EVO${desde}. Até completar (a leitura continua sozinha toda madrugada), "sem treino" pode estar maior que o real: o aluno pode ter um treino mais antigo.</p>` : '';
   // 233: cada número abre a lista de quem está nele (zero não abre nada)
-  const nl = (n, lista, prof, conteudo = n) => (n ? `<button class="num-lista" data-lista="${lista}" data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}" title="Ver a lista">${conteudo}</button>` : conteudo);
+  const nl = (n, lista, prof, conteudo = n) => numLista(n, { lista, unidade: t.unidade, professor: prof }, conteudo);
   const verBtn = (prof) => `<span class="sub"><button class="btn sec peq" data-ver-treino data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}">Ver alunos</button></span>`;
   const linha = (p) => { const [cor, rot] = SIT_TREINO[p.status]; return `<tr><td>${p.posicao ? `${p.posicao}º` : '—'}</td>
       <td class="nome">${esc(nomeProf(p.professor))}${p.vencido + p.sem_treino ? verBtn(p.professor) : ''}</td>
       <td>${nl(p.semana, 'montados_semana', p.professor)}</td><td><b>${nl(p.mes, 'montados_mes', p.professor)}</b></td>
-      <td>${p.mes ? `<b${temPrazoLongo(p) ? ' style="color:var(--danger)"' : ''}>${nl(p.acima, 'acima', p.professor)}</b> de ${p.mes}` : '—'}</td>
+      <td>${p.mes ? `<b${temPrazoLongo(p) ? ' style="color:var(--danger)"' : ''}>${nl(p.acima, 'acima', p.professor)}</b> de ${nl(p.mes, 'montados_mes', p.professor)}` : '—'}</td>
       <td>${faixaPrazo(p) ? nl(p.mes, 'prazos', p.professor, esc(faixaPrazo(p).replace(/^metade /, ''))) : '—'}</td>
       <td>${p.alunos ? nl(p.alunos, 'carteira', p.professor) : '—'}</td><td>${p.alunos ? nl(p.em_dia, 'em_dia', p.professor) : '—'}</td>
       <td>${p.alunos ? `<b>${nl(p.vencido, 'treino_vencido', p.professor)}</b><span class="sub">${pc(p.pctVencido)}</span>` : '—'}</td>
@@ -133,97 +151,71 @@ function cartaoTreinos(t, ctx, tr) {
 
 // 233 (Kaique, 03/12/2026: "cada item desse com números tem que ser clicável para mostrar a lista de quem são as pessoas que estão
 // ali"): a lista de um número da tabela Treinos — exatamente quem (ou qual treino) forma o número, com planilha para auditar
-async function verLista(tr, unidade, professor, lista, ctx) {
+function verLista(tr, unidade, professor, lista, ctx) {
   const L = LISTAS_TREINO[lista];
   if (!L) return;
   const sem = professor === SEM_PROFESSOR;
   const titulo = `${L.titulo}${sem ? '' : ` — ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
-  const espera = esperar(titulo);
-  let r;
-  try { r = await dados.professoresAlunos(tr.mes, unidade, professor, { lista }); } catch (e) { espera.fechar(); erro(e); return; }
-  if (espera.fechou) return;
-  espera.fechar();
-  const itens = r.alunos || [];
-  const treino = L.tipo === 'treino';
-  const cab = treino ? ['Código EVO', 'Aluno', 'Montado em', 'Prazo', 'Vale até', ...(lista === 'prazos' ? ['Metade do meio'] : [])] : ['Código EVO', 'Aluno', 'Treino'];
-  const linhas = treino ? linhasTreinosMontados(itens, { metade: lista === 'prazos' }) : linhasTreinoAlunos(itens);
-  const mesNome = nomeMesCap(+tr.mes.slice(0, 4), +tr.mes.slice(5, 7)).replace(/\/\d{4}$/, '').toLowerCase();
-  const resumo = resumoLista(lista, itens.length, { mesNome, semana_de: tr.semana_de, ate: tr.ate, limite: r.limite });
-  const corpo = `<p class="dica" style="margin-bottom:8px">${esc(resumo)}${r.aviso ? ` ${esc(r.aviso)}` : ''}
-      Os nomes vêm da EVO agora e não ficam guardados na plataforma.</p>
-    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
-    ${linhas.map((l) => `<tr>${l.map((c, i) => `<td${i === 1 ? ' class="nome"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')
-      || `<tr><td colspan="${cab.length}" class="dica">Ninguém nesta lista.</td></tr>`}
-    </tbody></table></div>`;
-  const v = await modal(titulo, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] });
-  if (v !== 'csv') return;
-  baixarCsv([cab, ...linhas], `${lista.replace(/_/g, '-')}-${sem ? 'sem-professor' : arquivo(nomeProf(professor))}-${String(tr.mes).slice(0, 7)}.csv`);
+  return abrirLista(titulo, async () => {
+    const r = await dados.professoresAlunos(tr.mes, unidade, professor, { lista });
+    const itens = r.alunos || [];
+    const treino = L.tipo === 'treino';
+    return {
+      resumo: resumoLista(lista, itens.length, { mesNome: mesMinusculo(tr.mes), semana_de: tr.semana_de, ate: tr.ate, limite: r.limite }),
+      aviso: r.aviso,
+      cab: treino ? ['Código EVO', 'Aluno', 'Montado em', 'Prazo', 'Vale até', ...(lista === 'prazos' ? ['Metade do meio'] : [])] : ['Código EVO', 'Aluno', 'Treino'],
+      linhas: treino ? linhasTreinosMontados(itens, { metade: lista === 'prazos' }) : linhasTreinoAlunos(itens),
+      arquivo: `${lista.replace(/_/g, '-')}-${sem ? 'sem-professor' : nomeArquivo(nomeProf(professor))}-${String(tr.mes).slice(0, 7)}.csv`,
+    };
+  });
 }
 
-// espera enquanto a EVO responde: devolve como fechar a janela de espera e se a pessoa já fechou
-function esperar(titulo) {
-  const estado = { fechou: false };
-  modal(titulo, '<p class="dica">Buscando os alunos na EVO…</p>', { acoes: [{ rotulo: 'Fechar', valor: 'fechar' }] }).then(() => { estado.fechou = true; });
-  estado.fechar = () => { if (!estado.fechou) document.querySelector('.modal-fundo .modal-acoes [data-i="0"]')?.click(); };
-  return estado;
+// Números da retenção (03/12/2026, números clicáveis): Alunos, Saíram, cancelaram, venceram e Em risco de um professor abrem a parte
+// da lista dele que forma o número (a mesma lista do "Ver alunos", filtrada aqui)
+function verRetencao(mes, { ret, unidade, professor, modo }, ctx) {
+  const L = LISTAS_RETENCAO[ret];
+  if (!L) return;
+  return abrirLista(`${L.titulo} — ${nomeProf(professor)} — ${nomeUni(ctx, unidade)}`, async () => {
+    const r = await alunosDoProfessor(mes, unidade, professor, modo);
+    const itens = filtrarRetencao(r.alunos, ret);
+    return {
+      resumo: resumoRetencao(ret, itens.length, { mesNome: mesMinusculo(mes), modo: r.modo || modo }),
+      aviso: r.aviso, cab: ['Código EVO', 'Aluno', 'No mês', 'Em risco'], linhas: linhasAlunos(itens), negrito: (c, i) => i === 2 && c !== 'Ativo',
+      arquivo: `${ret.replace(/_/g, '-')}-${nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`,
+    };
+  });
 }
-function baixarCsv(linhas, nome) {
-  const cel = (t) => `"${semFormula(t).replace(/"/g, '""')}"`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + linhas.map((l) => l.map(cel).join(';')).join('\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = nome;
-  a.click();
-}
-const arquivo = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/gi, '-');
 
 // "Ver alunos" (Kaique, 01/12/2026): a lista do professor no mês — códigos do banco, nomes da EVO na hora (não ficam guardados).
 // Em "As duas", o modo do cartão (grade ou carteira) decide de onde vêm os alunos.
-async function verAlunos(mes, unidade, professor, ctx, modo) {
-  const titulo = `${nomeProf(professor)} — ${ctx.nomeUnidade(unidade).replace('Positiva ', '')}`;
-  const espera = esperar(titulo);
-  let r;
-  try { r = await dados.professoresAlunos(mes, unidade, professor, { modo }); } catch (e) { espera.fechar(); erro(e); return; }
-  if (espera.fechou) return;   // a pessoa fechou antes de chegar
-  espera.fechar();
-  const linhas = linhasAlunos(r.alunos);
-  const sairam = (r.alunos || []).filter((a) => a.situacao !== 'ativo').length;
-  const corpo = `<p class="dica" style="margin-bottom:8px">${linhas.length} aluno(s) no mês · ${sairam} saíram${r.aviso ? ` · ${esc(r.aviso)}` : ''}.
-      Os nomes vêm da EVO agora e não ficam guardados na plataforma.</p>
-    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Código EVO</th><th>Aluno</th><th>No mês</th><th>Em risco</th></tr></thead><tbody>
-    ${linhas.map(([cod, nome, sit, risco]) => `<tr><td>${esc(cod)}</td><td class="nome">${esc(nome)}</td><td>${sit === 'Ativo' ? esc(sit) : `<b>${esc(sit)}</b>`}</td><td>${esc(risco)}</td></tr>`).join('')
-      || '<tr><td colspan="4" class="dica">Nenhum aluno neste mês.</td></tr>'}
-    </tbody></table></div>`;
-  const v = await modal(titulo, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] });
-  if (v !== 'csv') return;
-  baixarCsv([['Código EVO', 'Aluno', 'No mês', 'Em risco'], ...linhas], `alunos-${arquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv`);
+function verAlunos(mes, unidade, professor, ctx, modo) {
+  return abrirLista(`${nomeProf(professor)} — ${ctx.nomeUnidade(unidade).replace('Positiva ', '')}`, async () => {
+    const r = await alunosDoProfessor(mes, unidade, professor, modo);
+    const linhas = linhasAlunos(r.alunos);
+    const sairam = filtrarRetencao(r.alunos, 'sairam').length;
+    return { resumo: `${linhas.length} aluno(s) no mês · ${sairam} saíram.`, aviso: r.aviso, cab: ['Código EVO', 'Aluno', 'No mês', 'Em risco'], linhas,
+      negrito: (c, i) => i === 2 && c !== 'Ativo', vazio: 'Nenhum aluno neste mês.', arquivo: `alunos-${nomeArquivo(nomeProf(professor))}-${String(mes).slice(0, 7)}.csv` };
+  });
 }
 
 // "Ver alunos" do cartão Treinos (plano E): do professor, os alunos ativos da carteira de hoje com treino vencido e sem treino;
 // na linha "Sem professor responsável", os alunos ativos sem professor na ficha — para o gestor colocar o professor na EVO
-async function verAlunosTreino(mes, unidade, professor, ctx) {
+function verAlunosTreino(mes, unidade, professor, ctx) {
   const sem = professor === SEM_PROFESSOR;
   const titulo = `${sem ? 'Sem professor responsável' : `Treinos de ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
-  const espera = esperar(titulo);
-  const pedidos = sem ? [{ lista: 'sem_professor' }] : [{ lista: 'treino_vencido' }, { lista: 'sem_treino' }];
-  let respostas;
-  try { respostas = await Promise.all(pedidos.map((p) => dados.professoresAlunos(mes, unidade, professor, p))); }
-  catch (e) { espera.fechar(); erro(e); return; }
-  if (espera.fechou) return;
-  espera.fechar();
-  const alunos = respostas.flatMap((x) => x.alunos || []);
-  const avisos = [...new Set(respostas.map((x) => x.aviso).filter(Boolean))].join(' ');
-  const linhas = linhasTreinoAlunos(alunos);
-  const nV = alunos.filter((a) => a.treino === 'vencido').length;
-  const nS = alunos.filter((a) => a.treino === 'sem_treino').length;
-  const corpo = `<p class="dica" style="margin-bottom:8px">${sem
-      ? `${linhas.length} aluno(s) ativo(s) sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`
-      : `${nV} com treino vencido · ${nS} sem treino nos últimos 12 meses (alunos ativos da carteira de hoje).`}${avisos ? ` ${esc(avisos)}` : ''}
-      Os nomes vêm da EVO agora e não ficam guardados na plataforma.</p>
-    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Código EVO</th><th>Aluno</th><th>Treino</th></tr></thead><tbody>
-    ${linhas.map(([cod, nome, sit]) => `<tr><td>${esc(cod)}</td><td class="nome">${esc(nome)}</td><td>${sit.startsWith('Em dia') ? esc(sit) : `<b>${esc(sit)}</b>`}</td></tr>`).join('')
-      || '<tr><td colspan="3" class="dica">Nenhum aluno nesta lista.</td></tr>'}
-    </tbody></table></div>`;
-  const v = await modal(titulo, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] });
-  if (v !== 'csv') return;
-  baixarCsv([['Código EVO', 'Aluno', 'Treino'], ...linhas], `alunos-${sem ? 'sem-professor' : `treinos-${arquivo(nomeProf(professor))}`}-${nomeUni(ctx, unidade).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`);
+  return abrirLista(titulo, async () => {
+    const pedidos = sem ? [{ lista: 'sem_professor' }] : [{ lista: 'treino_vencido' }, { lista: 'sem_treino' }];
+    const respostas = await Promise.all(pedidos.map((p) => dados.professoresAlunos(mes, unidade, professor, p)));
+    const alunos = respostas.flatMap((x) => x.alunos || []);
+    const linhas = linhasTreinoAlunos(alunos);
+    const nV = alunos.filter((a) => a.treino === 'vencido').length;
+    const nS = alunos.filter((a) => a.treino === 'sem_treino').length;
+    return {
+      resumo: sem ? `${linhas.length} aluno(s) ativo(s) sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`
+        : `${nV} com treino vencido · ${nS} sem treino nos últimos 12 meses (alunos ativos da carteira de hoje).`,
+      aviso: [...new Set(respostas.map((x) => x.aviso).filter(Boolean))].join(' '),
+      cab: ['Código EVO', 'Aluno', 'Treino'], linhas, negrito: (c, i) => i === 2 && !String(c).startsWith('Em dia'), vazio: 'Nenhum aluno nesta lista.',
+      arquivo: `alunos-${sem ? 'sem-professor' : `treinos-${nomeArquivo(nomeProf(professor))}`}-${nomeArquivo(nomeUni(ctx, unidade))}.csv`,
+    };
+  });
 }
