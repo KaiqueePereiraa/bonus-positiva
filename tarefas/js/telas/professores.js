@@ -6,13 +6,14 @@
 // saídas, da leitura de saldo do mês. Experimental com falta não conta (227).
 // 02/12/2026 (plano E, professores × treinos): na academia ("carteira" ou "As duas") com treinos lidos da EVO, um cartão Treinos
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
-// e menos, o prazo do meio de cada professor, quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
+// e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261203003849';
-import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203003849';
+import * as dados from '../dados.js?v=20261203005704';
+import { esc, vazio, nomeMesCap, dataCurta, modal, erro } from '../ui.js?v=20261203005704';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
-  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental } from '../professores-regras.js?v=20261203003849';
-import { semFormula } from '../planilha-segura.js?v=20261203003849';
+  linhasTreinoAlunos, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
+  faixaPrazo } from '../professores-regras.js?v=20261203005704';
+import { semFormula } from '../planilha-segura.js?v=20261203005704';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -100,15 +101,15 @@ function cartaoTreinos(t, ctx, tr) {
   const itens = itensTreinos([t], () => nome, tr.mes);
   const leitura = itens.length
     ? `<ul class="lista-atencao">${itens.map((i) => `<li><b>⚠️ ${esc(i.texto)}</b><span>O que fazer: ${esc(i.acao)}</span></li>`).join('')}</ul>`
-    : `<p class="dica">✓ Nada fora do normal nos treinos: nenhum professor com prazo do meio acima de ${av.limite} dias (entre quem montou ${MIN_TREINOS_PRAZO} ou mais no mês), nenhum deixando vencer mais que a média e todos os alunos ativos com professor.</p>`;
+    : `<p class="dica">✓ Nada fora do normal nos treinos: nenhum professor com mais da metade dos treinos acima de ${av.limite} dias (entre quem montou ${MIN_TREINOS_PRAZO} ou mais no mês), nenhum deixando vencer mais que a média e todos os alunos ativos com professor.</p>`;
   const desde = av.lidos_desde ? ` (desde ${nomeMesCap(+String(av.lidos_desde).slice(0, 4), +String(av.lidos_desde).slice(5, 7))})` : '';
   const aviso = av.incompleto ? `<p class="dica" style="margin-top:6px">⚠️ Leitura dos treinos ainda incompleta: ${av.meses_lidos ?? 0} de 12 meses lidos da EVO${desde}. Até completar (a leitura continua sozinha toda madrugada), "sem treino" pode estar maior que o real: o aluno pode ter um treino mais antigo.</p>` : '';
   const verBtn = (prof) => `<span class="sub"><button class="btn sec peq" data-ver-treino data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}">Ver alunos</button></span>`;
   const linha = (p) => { const [cor, rot] = SIT_TREINO[p.status]; return `<tr><td>${p.posicao ? `${p.posicao}º` : '—'}</td>
       <td class="nome">${esc(nomeProf(p.professor))}${p.vencido + p.sem_treino ? verBtn(p.professor) : ''}</td>
       <td>${p.semana}</td><td><b>${p.mes}</b></td>
-      <td>${p.prazo_meio == null ? '—' : `${p.prazo_meio} dias`}</td>
-      <td>${p.acima ? `<b${temPrazoLongo(p, av.limite) ? ' style="color:var(--danger)"' : ''}>${p.acima}</b>` : '0'}</td>
+      <td>${p.mes ? `<b${temPrazoLongo(p) ? ' style="color:var(--danger)"' : ''}>${p.acima}</b> de ${p.mes}` : '—'}</td>
+      <td>${faixaPrazo(p) ? esc(faixaPrazo(p).replace(/^metade /, '')) : '—'}</td>
       <td>${p.alunos || '—'}</td><td>${p.alunos ? p.em_dia : '—'}</td>
       <td>${p.alunos ? `<b>${p.vencido}</b><span class="sub">${pc(p.pctVencido)}</span>` : '—'}</td>
       <td>${p.alunos ? p.sem_treino : '—'}</td>
@@ -118,12 +119,12 @@ function cartaoTreinos(t, ctx, tr) {
       <td>—</td><td>—</td><td>—</td><td>—</td><td>${av.semProfessor.alunos}</td><td colspan="3" class="dica">sem professor na ficha</td>
       <td><span class="selo ${SIT_TREINO.sem_professor[0]}">${SIT_TREINO.sem_professor[1]}</span></td></tr>
       <tr><td colspan="11" class="dica" style="padding-top:0">💡 ${esc(av.semProfessor.leitura)}</td></tr>` : '';
-  return `<div class="cartao"><h2>Treinos — ${esc(nome)} <span class="selo cinza">${av.alunos_ativos} alunos ativos · ${av.montados_mes} treinos montados em ${esc(mesNome)}${av.prazo_meio != null ? ` · prazo do meio ${av.prazo_meio} dias` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
+  return `<div class="cartao"><h2>Treinos — ${esc(nome)} <span class="selo cinza">${av.alunos_ativos} alunos ativos · ${av.montados_mes} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${av.acima} de ${av.montados_mes} treinos acima de ${av.limite} dias` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
     ${leitura}${aviso}
-    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Prazo do meio</th><th>Acima de ${av.limite} dias</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino</th><th>Situação</th></tr></thead><tbody>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Acima de ${av.limite} dias</th><th>Metade dos treinos</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino (12 meses)</th><th>Situação</th></tr></thead><tbody>
     ${av.linhas.map(linha).join('')}${sem}${!av.linhas.length && !sem ? `<tr><td colspan="11">${vazio('Nenhum professor com treino ou carteira nesta unidade.')}</td></tr>` : ''}
     </tbody></table></div>
-    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado); o prazo do meio é o do treino do meio: metade dos treinos tem prazo menor e metade maior (um treino de 600 dias não puxa a conta). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); o prazo longo só vira atenção (em vermelho) para quem montou ${MIN_TREINOS_PRAZO} ou mais treinos no mês: com menos, um treino só decide a conta. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino nos meses lidos. A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details></div>`;
+    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); vira atenção (em vermelho) quando passa da metade dos treinos do professor no mês, e só para quem montou ${MIN_TREINOS_PRAZO} ou mais: com menos, um treino só decide a conta. Metade dos treinos = a faixa onde fica a metade do meio dos treinos do mês (um quarto tem prazo menor e um quarto maior): um treino de 600 dias não puxa a conta, e o professor que usa dois prazos bem diferentes aparece com os dois. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino montado nos últimos 12 meses (a plataforma lê 12 meses de treinos da EVO; a ficha pode ter um mais antigo). A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details></div>`;
 }
 
 // espera enquanto a EVO responde: devolve como fechar a janela de espera e se a pessoa já fechou
@@ -183,7 +184,7 @@ async function verAlunosTreino(mes, unidade, professor, ctx) {
   const nS = alunos.filter((a) => a.treino === 'sem_treino').length;
   const corpo = `<p class="dica" style="margin-bottom:8px">${sem
       ? `${linhas.length} aluno(s) ativo(s) sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`
-      : `${nV} com treino vencido · ${nS} sem treino (alunos ativos da carteira de hoje).`}${avisos ? ` ${esc(avisos)}` : ''}
+      : `${nV} com treino vencido · ${nS} sem treino nos últimos 12 meses (alunos ativos da carteira de hoje).`}${avisos ? ` ${esc(avisos)}` : ''}
       Os nomes vêm da EVO agora e não ficam guardados na plataforma.</p>
     <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Código EVO</th><th>Aluno</th><th>Treino</th></tr></thead><tbody>
     ${linhas.map(([cod, nome, sit]) => `<tr><td>${esc(cod)}</td><td class="nome">${esc(nome)}</td><td>${sit.startsWith('Em dia') ? esc(sit) : `<b>${esc(sit)}</b>`}</td></tr>`).join('')

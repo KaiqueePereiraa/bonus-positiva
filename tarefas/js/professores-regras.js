@@ -137,7 +137,7 @@ export function funilExperimental(f) {
 
 export function alertasProfessores(unidades) {
   return unidades.flatMap((u) => u.linhas.filter((p) => p.status === 'perde_mais')
-    .map((p) => ({ unidade: u.unidade, modo: u.modo, professor: p.professor, taxa: p.taxa, media: u.media })));
+    .map((p) => ({ unidade: u.unidade, modo: u.modo, professor: p.professor, taxa: p.taxa, media: u.media, impacto: p.sairam })));
 }
 
 // ── Treinos (plano E, 02/12/2026; Kaique: treinos montados por professor na semana e no mês, o prazo que cada um coloca, o treino
@@ -145,10 +145,19 @@ export function alertasProfessores(unidades) {
 // Situação do professor pela mesma régua da retenção: só avalia quem tem MIN_ALUNOS+ alunos na carteira, folga de FOLGA pontos
 // em relação à média da unidade (vencidos ÷ alunos ativos com professor).
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-// Prazo longo só para quem montou MIN_TREINOS_PRAZO+ treinos no mês (228, revisão final): com 2 ou 3 treinos o prazo do meio é um
-// treino só, e no começo do mês todo mundo viraria "prazo longo". A mesma regra na leitura, na lista do Painel e no vermelho da tabela.
+// Prazo longo (232, Kaique 03/12: "como mostra o prazo do treino, vamos fazer da forma que você recomendou"): MAIS DA METADE dos
+// treinos do mês com prazo acima do limite da academia (o "acima" já vem contado com esse limite). Só para quem montou
+// MIN_TREINOS_PRAZO+ treinos no mês (228): com 2 ou 3, um treino só decide, e no começo do mês todo mundo viraria "prazo longo".
+// A mesma regra na leitura, na lista do Painel e no vermelho da tabela.
 export const MIN_TREINOS_PRAZO = 5;
-export const temPrazoLongo = (p, limite) => p.prazo_meio != null && (p.mes ?? 0) >= MIN_TREINOS_PRAZO && p.prazo_meio > limite;
+export const temPrazoLongo = (p) => (p.mes ?? 0) >= MIN_TREINOS_PRAZO && (p.acima ?? 0) * 2 > p.mes;
+// A faixa dos prazos: a metade do meio dos treinos do mês (percentil 25 a 75 do banco, sempre o prazo de um treino de verdade).
+// Mostra os dois grupos quando o professor tem dois (Mayara em novembro: metade entre 49 e 280 dias), coisa que um número só escondia.
+export function faixaPrazo(p) {
+  if (p?.prazo_de == null || p?.prazo_ate == null) return '';
+  return p.prazo_de === p.prazo_ate ? `metade com ${p.prazo_de} dias` : `metade entre ${p.prazo_de} e ${p.prazo_ate} dias`;
+}
+const provaPrazo = (p) => `${p.acima} de ${p.mes}${faixaPrazo(p) ? `; ${faixaPrazo(p)}` : ''}`;
 export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
   const media = pct(u.vencidos, u.com_professor);
   const ordem = [...(u.professores || [])].sort((a, b) => b.mes - a.mes || b.alunos - a.alunos || String(a.professor).localeCompare(String(b.professor)));
@@ -163,9 +172,9 @@ export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
     else if (status === 'em_dia') leitura = `Carteira com os treinos em dia: ${br(pctVencido)}% vencidos, contra ${br(media)}% da unidade.`;
     else if (status === 'na_media') leitura = `Treinos vencidos dentro da média da unidade (${br(media)}%).`;
     else leitura = p.alunos ? `Poucos alunos na carteira para avaliar (${p.alunos}).` : 'Sem alunos na carteira.';
-    if (p.sem_treino) leitura += ` ${p.sem_treino} sem treino nos meses lidos.`;
+    if (p.sem_treino) leitura += ` ${p.sem_treino} sem treino nos últimos 12 meses.`;
     if (!p.mes) leitura += ' Não montou treino neste mês.';
-    if (temPrazoLongo(p, limite)) leitura += ` Prazo do meio de ${p.prazo_meio} dias, acima do limite de ${limite}: pergunte o motivo.`;
+    if (temPrazoLongo(p)) leitura += ` Mais da metade dos treinos com prazo acima de ${limite} dias (${provaPrazo(p)}): pergunte o motivo.`;
     return { ...p, posicao: p.mes ? i + 1 : null, pctVencido, status, leitura };
   });
   const semProfessor = u.sem_professor > 0 ? { professor: SEM_PROFESSOR, alunos: u.sem_professor, status: 'sem_professor',
@@ -173,8 +182,8 @@ export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
   return {
     unidade: u.unidade, limite, media, incompleto: (u.meses_lidos ?? 0) < 12, meses_lidos: u.meses_lidos, lidos_desde: u.lidos_desde, lido_em: u.lido_em,
     alunos_ativos: u.alunos_ativos, sem_professor: u.sem_professor, montados_mes: u.montados_mes, montados_semana: u.montados_semana,
-    prazo_meio: u.prazo_meio, acima: u.acima, linhas, semProfessor,
-    prazoLongo: linhas.filter((p) => temPrazoLongo(p, limite)).sort((a, b) => b.acima - a.acima),
+    acima: u.acima, linhas, semProfessor,
+    prazoLongo: linhas.filter((p) => temPrazoLongo(p)).sort((a, b) => b.acima - a.acima),
     venceMais: linhas.filter((p) => p.status === 'vence_mais').sort((a, b) => b.vencido - a.vencido),
   };
 }
@@ -190,7 +199,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
     const itens = [];
     if (av.venceMais.length) {
       const v = av.venceMais;
-      itens.push({ ...base, chave: `treinos_vencer:${u.unidade}`, periodo: 'semana', valor: v.length,
+      itens.push({ ...base, chave: `treinos_vencer:${u.unidade}`, periodo: 'semana', valor: v.length, impacto: v.reduce((s, p) => s + p.vencido, 0),
         texto: v.length === 1
           ? `${nomeProfessor(v[0].professor)} tem ${br(v[0].pctVencido)}% da carteira com treino vencido (${v[0].vencido} aluno${v[0].vencido === 1 ? '' : 's'}; ${nome}: média ${br(av.media)}%).`
           : `${v.length} professores deixam mais treinos vencerem que a média (${nome}: ${br(av.media)}%): ${v.map((p) => `${nomeProfessor(p.professor)} (${br(p.pctVencido)}%, ${p.vencido} alunos)`).join(', ')}.`,
@@ -198,15 +207,15 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
     }
     if (av.semProfessor) {
       const n = av.semProfessor.alunos;
-      itens.push({ ...base, chave: `treinos_sem_prof:${u.unidade}`, periodo: 'semana', valor: n,
+      itens.push({ ...base, chave: `treinos_sem_prof:${u.unidade}`, periodo: 'semana', valor: n, impacto: n,
         texto: `${n} aluno${n === 1 ? ' ativo está' : 's ativos estão'} sem professor responsável na EVO (${nome}).`,
         acao: 'Nesta semana, abra Análises → Professores ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
     }
     if (av.prazoLongo.length) {
       const l = av.prazoLongo;
-      const lista = l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (o do meio é ${p.prazo_meio} dias; ${p.acima} de ${p.mes} treinos acima de ${av.limite})`).join(', ');
+      const lista = l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (${provaPrazo(p)})`).join(', ');
       itens.push({ ...base, chave: `treinos_prazo:${u.unidade}`, periodo: 'mes', valor: l.length,
-        texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} treinos com prazo do meio acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
+        texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} mais da metade dos treinos com prazo acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
         acao: `${l.length === 1 ? 'Pergunte ao professor' : 'Pergunte a cada um'} o motivo do prazo longo e combine treinos de até ${av.limite} dias ainda neste mês.` });
     }
     return itens;
@@ -216,7 +225,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
 // "Ver alunos" dos treinos: código, nome e a situação do treino (tela e planilha)
 export function linhasTreinoAlunos(alunos) {
   const dmy = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}`;
-  const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino'
+  const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino nos últimos 12 meses'
     : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
   return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a)]);
 }

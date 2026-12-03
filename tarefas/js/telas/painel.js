@@ -1,18 +1,19 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica em Análises (abas Comercial, Kanban, Contatos da equipe, Resultados).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203003849';
-import * as dados from '../dados.js?v=20261203003849';
-import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203003849';
-import { somarDias, semanaDe } from '../regras.js?v=20261203003849';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261203005704';
+import * as dados from '../dados.js?v=20261203005704';
+import { esc, vazio, barra, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261203005704';
+import { somarDias, semanaDe } from '../regras.js?v=20261203005704';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
-import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203003849';
-import { separarFeitos } from '../atencao-feitos.js?v=20261203003849';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203003849';
-import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203003849';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203003849';
+import { sinais, atencao, reais, itensBonus } from '../painel-regras.js?v=20261203005704';
+import { separarFeitos } from '../atencao-feitos.js?v=20261203005704';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261203005704';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261203005704';
+import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo } from '../painel-comercial.js?v=20261203005704';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261203005704';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -126,17 +127,22 @@ export async function render(el, ctx) {
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-// "Precisa da sua atenção" com ✓ Feito: o aviso some e só volta se o padrão continuar (próximo dia/semana/mês ou piorar)
+// "Precisa da sua atenção" com ✓ Feito: o aviso some e só volta se o padrão continuar (próximo dia/semana/mês ou piorar).
+// 03/12/2026 (Kaique): ordenado por impacto, os 5 primeiros na tela e o resto no botão "Ver mais" (painel-ordem.js)
 let verFeitos = false;
+let verMais = false;
 function cartaoAtencao(lista, feitos, hoje, ctx) {
   const { abertos, marcados } = separarFeitos(lista, feitos, hoje);
+  const { primeiros, resto } = dividirAtencao(ordenarAtencao(abertos));
   const item = (a, feito) => `<li class="${feito ? 'feito' : ''}"><b>${esc(a.texto)}</b>${a.acao && !feito ? `<span>${esc(a.acao)}</span>` : ''}
     ${feito ? `<span>✓ Marcado como feito por ${esc(ctx.nomeDe(a.feito.feito_por))} em ${dataHora(a.feito.feito_em)}. Volta ${a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã'} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
     ${a.rota && !feito ? ` <a href="${a.rota}">Abrir →</a>` : ''}${a.verComo && !feito ? ` <button class="btn sec peq" data-ver-como="${a.verComo}">👁 Ver a tela dela</button>` : ''}
     ${a.chave ? (feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
       : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="Já cuidei disso: some até o padrão se repetir">✓ Feito</button>`) : ''}</li>`;
   return `<h2>Precisa da sua atenção ${abertos.length ? `<span class="selo vermelho">${abertos.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
-    ${abertos.length ? `<ul class="lista-atencao">${abertos.map((a) => item(a, false)).join('')}</ul>`
+    ${abertos.length ? `<ul class="lista-atencao">${[...primeiros, ...(verMais ? resto : [])].map((a) => item(a, false)).join('')}</ul>
+      ${resto.length ? `<p class="dica" style="margin-top:8px"><button class="btn sec peq" data-ver-mais>${verMais ? `Mostrar só os ${MAX_ATENCAO} mais importantes`
+        : `Ver mais ${resto.length === 1 ? '1 aviso' : `${resto.length} avisos`}`}</button> os ${MAX_ATENCAO} de cima são os de maior impacto</p>` : ''}`
       : `<p class="dica">${marcados.length ? 'Tudo o que apareceu já foi cuidado. 🎉' : 'Nada fora do normal agora. 🎉'}</p>`}
     ${marcados.length ? `<p class="dica" style="margin-top:10px"><button class="btn sec peq" data-ver-feitos>${verFeitos ? 'Esconder' : 'Ver'} ${marcados.length === 1 ? 'o 1 marcado' : `os ${marcados.length} marcados`} como feito</button></p>
       ${verFeitos ? `<ul class="lista-atencao feitos">${marcados.map((a) => item(a, true)).join('')}</ul>` : ''}` : ''}`;
@@ -147,9 +153,10 @@ function ligarAtencao(caixa, lista, feitos, hoje, ctx) {
   caixa.addEventListener('click', async (e) => {
     const v = e.target.closest('[data-ver-como]');
     if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
-    const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos]');
+    const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos],[data-ver-mais]');
     if (!b) return;
     if (b.hasAttribute('data-ver-feitos')) { verFeitos = !verFeitos; redesenhar(); return; }
+    if (b.hasAttribute('data-ver-mais')) { verMais = !verMais; redesenhar(); return; }
     b.disabled = true;
     try {
       if (b.dataset.feito) {
