@@ -216,6 +216,16 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 // A mesma regra na leitura, na lista do Painel e no vermelho da tabela.
 export const MIN_TREINOS_PRAZO = 5;
 export const temPrazoLongo = (p) => (p.mes ?? 0) >= MIN_TREINOS_PRAZO && (p.acima ?? 0) * 2 > p.mes;
+// 291 (04/12/2026; Kaique: "conseguimos saber quanto exercicios o professor mudou do ultimo treino para o atual treino?"): a integração
+// da EVO não manda os exercícios dos treinos dos alunos, só as séries (A, B, C…) — docs/specs/2026-12-04-treinos-series-leitura.md.
+// O banco manda, por professor e na unidade, sem_serie (treinos do mês sem nenhuma série cadastrada) e series_lidas (treinos do mês já
+// lidos com a contagem; 0 = mês ainda não relido pela madrugada → a tela mostra "—", nunca zero). A leitura de cada professor mostra
+// a partir de 1; o aviso do Painel, a partir de MIN_SEM_SERIE no mês. A regra de "em dia" não muda (decisão do Kaique).
+export const MIN_SEM_SERIE = 3;
+const semSerieLido = (p) => (p?.series_lidas ?? 0) > 0;
+export const temSemSerie = (p) => semSerieLido(p) && (p.sem_serie ?? 0) >= MIN_SEM_SERIE;
+export const textoSemSerie = (p) => (p?.mes && semSerieLido(p) ? `${p.sem_serie ?? 0} de ${p.mes}` : null);
+const abrir = (n) => (n === 1 ? 'abra o treino' : n === 2 ? 'abra os 2' : 'abra 3 deles');
 // A faixa dos prazos: a metade do meio dos treinos do mês (percentil 25 a 75 do banco, sempre o prazo de um treino de verdade).
 // Mostra os dois grupos quando o professor tem dois (Mayara em novembro: metade entre 49 e 280 dias), coisa que um número só escondia.
 export function faixaPrazo(p) {
@@ -240,6 +250,7 @@ export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
     if (p.sem_treino) leitura += ` ${p.sem_treino} sem treino nos últimos 12 meses.`;
     if (!p.mes) leitura += ' Não montou treino neste mês.';
     if (temPrazoLongo(p)) leitura += ` Mais da metade dos treinos com prazo acima de ${limite} dias (${provaPrazo(p)}): pergunte o motivo.`;
+    if (semSerieLido(p) && p.sem_serie > 0) leitura += ` ${p.sem_serie} de ${p.mes} treinos montados no mês sem nenhuma série cadastrada na EVO: ${abrir(p.sem_serie)} na EVO e confira.`;
     return { ...p, posicao: p.mes ? i + 1 : null, pctVencido, status, leitura };
   });
   const semProfessor = u.sem_professor > 0 ? { professor: SEM_PROFESSOR, alunos: u.sem_professor, status: 'sem_professor',
@@ -247,9 +258,10 @@ export function avaliarTreinos(u, limite = limitePrazo(u?.limite)) {
   return {
     unidade: u.unidade, limite, media, incompleto: (u.meses_lidos ?? 0) < 12, meses_lidos: u.meses_lidos, lidos_desde: u.lidos_desde, lido_em: u.lido_em,
     alunos_ativos: u.alunos_ativos, sem_professor: u.sem_professor, montados_mes: u.montados_mes, montados_semana: u.montados_semana,
-    acima: u.acima, linhas, semProfessor,
+    acima: u.acima, sem_serie: u.sem_serie ?? 0, series_lidas: u.series_lidas ?? 0, linhas, semProfessor,
     prazoLongo: linhas.filter((p) => temPrazoLongo(p)).sort((a, b) => b.acima - a.acima),
     venceMais: linhas.filter((p) => p.status === 'vence_mais').sort((a, b) => b.vencido - a.vencido),
+    semSerie: linhas.filter((p) => temSemSerie(p)).sort((a, b) => b.sem_serie - a.sem_serie),
   };
 }
 
@@ -283,6 +295,14 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
         texto: `${l.length === 1 ? '1 professor montou' : `${l.length} professores montaram`} mais da metade dos treinos com prazo acima de ${av.limite} dias${noMes} (${nome}): ${lista}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
         acao: `${l.length === 1 ? 'Pergunte ao professor' : 'Pergunte a cada um'} o motivo do prazo longo e combine treinos de até ${av.limite} dias ainda neste mês.` });
     }
+    if (av.semSerie.length) {   // 291
+      const l = av.semSerie;
+      itens.push({ ...base, chave: `treinos_sem_serie:${u.unidade}`, periodo: 'mes', valor: l.length, impacto: l.reduce((s, p) => s + p.sem_serie, 0),
+        texto: l.length === 1
+          ? `${nomeProfessor(l[0].professor)} montou ${l[0].sem_serie} de ${l[0].mes} treinos sem nenhuma série cadastrada na EVO${noMes} (${nome}).`
+          : `${l.length} professores montaram treinos sem nenhuma série cadastrada na EVO${noMes} (${nome}): ${l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (${p.sem_serie} de ${p.mes})`).join(', ')}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
+        acao: 'Abra 3 desses treinos na EVO (Professores e treinos → número da coluna Sem série) para confirmar que estão sem exercícios; se estiverem, peça ao professor para montar os exercícios de cada aluno ainda nesta semana.' });
+    }
     return itens;
   });
 }
@@ -300,6 +320,7 @@ export const LISTAS_TREINO = {
   montados_mes: { tipo: 'treino', titulo: 'Treinos montados no mês' },
   acima: { tipo: 'treino', titulo: 'Treinos com prazo acima do limite' },
   prazos: { tipo: 'treino', titulo: 'Treinos do mês por prazo' },
+  sem_serie: { tipo: 'treino', titulo: 'Treinos sem nenhuma série na EVO' },   // 291
   carteira: { tipo: 'aluno', titulo: 'Alunos na carteira', tituloUnidade: 'Alunos ativos da unidade' },
   em_dia: { tipo: 'aluno', titulo: 'Alunos com treino em dia' },
   treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
@@ -312,7 +333,8 @@ export function metadeDoMeio(n) {
 }
 // linhas dos treinos montados (tela e planilha): código, aluno, quando foi montado, prazo e até quando vale; interessado não tem
 // ficha de aluno. Em "metade", marca a metade do meio (a lista já vem do menor prazo para o maior; sem prazo fica fora da conta).
-export function linhasTreinosMontados(treinos, { metade = false } = {}) {
+// Em "sessoes" (291, lista Sem série), a coluna Sessões feitas: a prova de que o aluno não usou o treino.
+export function linhasTreinosMontados(treinos, { metade = false, sessoes = false } = {}) {
   const l = treinos || [];
   const faixa = metade ? metadeDoMeio(l.filter((t) => t.prazo != null).length) : null;
   let pos = 0;
@@ -320,27 +342,31 @@ export function linhasTreinosMontados(treinos, { metade = false } = {}) {
     const interessado = t.id_member == null && t.id_prospect != null;
     const linha = [interessado ? `Interessado ${t.id_prospect}` : String(t.id_member ?? ''), interessado ? 'Interessado (ainda não é aluno)' : t.nome || '',
       t.criado ? dmy(t.criado) : '—', t.prazo == null ? '—' : `${t.prazo} dias`, t.validade ? dmy(t.validade) : '—'];
+    if (sessoes) linha.push(t.sessoes_feitas == null ? '—' : String(t.sessoes_feitas));
     if (!metade) return linha;
     if (t.prazo != null) pos += 1;
     return [...linha, t.prazo != null && faixa && pos >= faixa.de && pos <= faixa.ate ? '✓' : ''];
   });
 }
+const SEM_SERIE_FRASE = 'que a EVO informa, pela integração, sem nenhuma série cadastrada. Abra alguns na EVO para conferir se estão mesmo sem exercícios.';
 // a frase no topo de cada lista: o que o número conta (unidade: a lista da unidade inteira, o total do topo do cartão, 235)
 export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, unidade = false } = {}) {
   const meio = metadeDoMeio(n);
   if (unidade) {
-    if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável).`;
+    if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável). Do maior prazo de treino para o menor.`;
     if (lista === 'montados_mes') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade.`;
     if (lista === 'acima') return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias na unidade, do maior prazo para o menor.`;
+    if (lista === 'sem_serie') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade ${SEM_SERIE_FRASE}`;
   }
   switch (lista) {
     case 'montados_semana': return `${pl(n, 'treino montado', 'treinos montados')} de ${ddmm(semana_de)} a ${ddmm(ate)}.`;
     case 'montados_mes': return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome}.`;
     case 'acima': return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias, do maior prazo para o menor.`;
+    case 'sem_serie': return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} ${SEM_SERIE_FRASE}`;
     case 'prazos': return `${pl(n, 'treino', 'treinos')} de ${mesNome}, do menor prazo para o maior.${meio ? ` A metade do meio (✓) vai do ${meio.de}º ao ${meio.ate}º.` : ''}`;
-    case 'carteira': return `${pl(n, 'aluno ativo', 'alunos ativos')} na carteira hoje.`;
-    case 'em_dia': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino em dia hoje.`;
-    case 'treino_vencido': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino vencido hoje.`;
+    case 'carteira': return `${pl(n, 'aluno ativo', 'alunos ativos')} na carteira hoje. Do maior prazo de treino para o menor.`;
+    case 'em_dia': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino em dia hoje. Do maior prazo de treino para o menor.`;
+    case 'treino_vencido': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino vencido hoje. Do maior prazo de treino para o menor.`;
     case 'sem_treino': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses.`;
     case 'sem_professor': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`;
     default: return '';
@@ -352,9 +378,13 @@ export function linhasComProfessor(linhas, itens) {
   return (linhas || []).map((l, i) => [l[0], l[1], nomeProfessor(itens?.[i]?.professor), ...l.slice(2)]);
 }
 
-// "Ver alunos" dos treinos: código, nome e a situação do treino (tela e planilha)
+// "Ver alunos" dos treinos: código, nome, a situação do treino e o prazo do treino atual (tela e planilha). 290 (Kaique, 04/12/2026:
+// "coloca mais uma coluna com a quantidade de tempo que foi o treino do maior tempo para os menores"): o banco manda o prazo e já
+// ordena do maior para o menor (sem treino no fim); aqui não se reordena, porque a lista da unidade casa a coluna Professor pela posição
+export const COLUNAS_TREINO_ALUNOS = ['Código EVO', 'Aluno', 'Treino', 'Prazo do treino'];
 export function linhasTreinoAlunos(alunos) {
   const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino nos últimos 12 meses'
     : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
-  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a)]);
+  const prazo = (a) => (a.prazo == null ? '—' : pl(a.prazo, 'dia', 'dias'));
+  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a), prazo(a)]);
 }
