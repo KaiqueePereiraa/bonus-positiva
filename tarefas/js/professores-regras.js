@@ -274,6 +274,16 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
     const nome = nomeUnidade(u.unidade);
     const base = { rota: '#/professores' };
     const itens = [];
+    const esp = u.novos_espera;   // 294: aluno novo que já veio e espera o 1º treino há 3+ dias (retrato de hoje)
+    if (esp?.esperando > 0) {
+      const n = esp.esperando;
+      const ps = esp.professores || [];
+      const semProf = ps.some((p) => p.professor === SEM_PROFESSOR);
+      const quem = ps.slice(0, 3).map((p) => `${p.professor === SEM_PROFESSOR ? 'sem professor responsável' : nomeProfessor(p.professor)} (${p.esperando})`).join(', ');
+      itens.push({ ...base, chave: `treinos_novo_espera:${u.unidade}`, periodo: 'semana', valor: n, impacto: n,
+        texto: `${n === 1 ? '1 aluno novo já veio à academia e está' : `${n} alunos novos já vieram à academia e estão`} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais (${nome}): ${quem}${ps.length > 3 ? ` e mais ${ps.length - 3}` : ''}.`,
+        acao: `Peça hoje ${ps.length === 1 && !semProf ? 'ao professor' : 'a cada professor'} para montar o 1º treino ${n === 1 ? 'desse aluno' : 'desses alunos'}: a lista está em Professores e treinos → 1º treino do aluno novo → "esperando hoje".${semProf ? ' Aluno sem professor: coloque o professor na ficha da EVO (aba Conexões) e peça o treino.' : ''}` });
+    }
     if (av.venceMais.length) {
       const v = av.venceMais;
       itens.push({ ...base, chave: `treinos_vencer:${u.unidade}`, periodo: 'semana', valor: v.length, impacto: v.reduce((s, p) => s + p.vencido, 0),
@@ -321,6 +331,15 @@ export const LISTAS_TREINO = {
   acima: { tipo: 'treino', titulo: 'Treinos com prazo acima do limite' },
   prazos: { tipo: 'treino', titulo: 'Treinos do mês por prazo' },
   sem_serie: { tipo: 'treino', titulo: 'Treinos sem nenhuma série na EVO' },   // 291
+  // 292–295: 1º treino do aluno novo (uma linha por aluno que entrou)
+  novos: { tipo: 'novo', titulo: 'Alunos que entraram no mês' },
+  novo_montado: { tipo: 'novo', titulo: 'Alunos novos com o 1º treino montado' },
+  novo_rapido: { tipo: 'novo', titulo: 'Alunos novos com o treino em até 2 dias' },
+  novo_esperando: { tipo: 'novo', titulo: 'Alunos novos do mês que vieram e estão sem treino' },
+  novo_nao_veio: { tipo: 'novo', titulo: 'Alunos novos que ainda não vieram' },
+  novo_ja_tinha: { tipo: 'novo', titulo: 'Voltaram com o treino de antes valendo' },
+  novo_nao_lido: { tipo: 'novo', titulo: 'Alunos novos com a catraca ainda não lida' },
+  novo_espera_hoje: { tipo: 'novo', titulo: 'Esperando o 1º treino hoje (3+ dias)' },
   carteira: { tipo: 'aluno', titulo: 'Alunos na carteira', tituloUnidade: 'Alunos ativos da unidade' },
   em_dia: { tipo: 'aluno', titulo: 'Alunos com treino em dia' },
   treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
@@ -351,6 +370,7 @@ export function linhasTreinosMontados(treinos, { metade = false, sessoes = false
 const SEM_SERIE_FRASE = 'que a EVO informa, pela integração, sem nenhuma série cadastrada. Abra alguns na EVO para conferir se estão mesmo sem exercícios.';
 // a frase no topo de cada lista: o que o número conta (unidade: a lista da unidade inteira, o total do topo do cartão, 235)
 export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, unidade = false } = {}) {
+  if (RESUMO_NOVOS[lista]) return RESUMO_NOVOS[lista](n, mesNome);
   const meio = metadeDoMeio(n);
   if (unidade) {
     if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável). Do maior prazo de treino para o menor.`;
@@ -372,6 +392,50 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
     default: return '';
   }
 }
+
+// ── 1º treino do aluno novo (292–295, 04/12/2026; Kaique: "gostei desse dias até o primeiro treino do aluno novo. Isso aí mostra quanto
+// tempo o professor demora, né? Até montar esse treino") ── O relógio começa na 1ª vinda pela catraca (o aluno que some depois da
+// matrícula não é atraso do professor) e para no 1º treino que serve. O banco manda, por unidade, "novos" (quem entrou no mês: a
+// velocidade de cada professor, com a mediana de dias) e "novos_espera" (HOJE: entrou nos últimos 60 dias, já veio e está sem treino há
+// NOVO_ESPERA_DIAS+ dias — o aviso não some na virada do mês). docs/specs/2026-12-04-treinos-aluno-novo.md
+export const NOVO_RAPIDO_DIAS = 2;
+export const NOVO_ESPERA_DIAS = 3;
+export const textoMediana = (d) => (d == null ? null : d === 0 ? 'no mesmo dia da 1ª vinda' : `em até ${pl(d, 'dia', 'dias')} da 1ª vinda`);
+export function avaliarNovos(novos, espera) {
+  const n = novos || {};
+  const esperaHoje = espera?.esperando ?? 0;
+  if (!(n.alunos > 0) && !(esperaHoje > 0)) return null;
+  const porProf = new Map();
+  const linha = (professor) => {
+    if (!porProf.has(professor)) porProf.set(professor, { professor, montados: 0, ate_2_dias: 0, dias_mediana: null, esperaHoje: 0 });
+    return porProf.get(professor);
+  };
+  for (const p of n.professores || []) if (p.montados > 0) Object.assign(linha(p.professor), { montados: p.montados, ate_2_dias: p.ate_2_dias ?? 0, dias_mediana: p.dias_mediana ?? null });
+  for (const p of espera?.professores || []) if (p.esperando > 0) linha(p.professor).esperaHoje = p.esperando;
+  const linhas = [...porProf.values()].sort((a, b) => (a.professor === SEM_PROFESSOR) - (b.professor === SEM_PROFESSOR)
+    || b.esperaHoje - a.esperaHoje || b.montados - a.montados || String(a.professor).localeCompare(String(b.professor)));
+  return { alunos: n.alunos ?? 0, montados: n.montados ?? 0, ate_2_dias: n.ate_2_dias ?? 0, dias_mediana: n.dias_mediana ?? null, ja_tinha: n.ja_tinha ?? 0,
+    esperando: n.esperando ?? 0, nao_veio: n.nao_veio ?? 0, nao_lido: n.nao_lido ?? 0, esperaHoje, linhas };
+}
+export const COLUNAS_NOVOS = ['Código EVO', 'Aluno', 'Entrou em', 'Tipo', '1ª vinda', '1º treino em', 'Dias', 'Situação'];
+const SIT_NOVO = { montado: 'Treino montado', ja_tinha: 'Já tinha treino', esperando: 'Esperando treino', nao_veio: 'Ainda não veio', nao_lido: 'Catraca ainda não lida' };
+export function linhasNovos(itens) {
+  const dias = (a) => (a.dias == null ? '—' : a.situacao === 'esperando' ? `esperando há ${pl(a.dias, 'dia', 'dias')}`
+    : a.primeira_vinda ? `${pl(a.dias, 'dia', 'dias')} até o treino` : `${pl(a.dias, 'dia', 'dias')} do início até o treino`);
+  return (itens || []).map((a) => [String(a.id_member), a.nome || '', a.inicio ? dmy(a.inicio) : '—', a.tipo === 're-enrollment' ? 'Rematrícula' : 'Matrícula',
+    a.primeira_vinda ? dmy(a.primeira_vinda) : '—', a.treino_em ? dmy(a.treino_em) : '—', dias(a), SIT_NOVO[a.situacao] || '—']);
+}
+const alunosNovos = (n) => pl(n, 'aluno novo', 'alunos novos');
+const RESUMO_NOVOS = {
+  novos: (n, m) => `${pl(n, 'aluno entrou', 'alunos entraram')} em ${m} (matrícula ou rematrícula), com a situação do 1º treino de cada um.`,
+  novo_montado: (n, m) => `${alunosNovos(n)} de ${m} com o 1º treino montado. Dias = da 1ª vinda à academia até o treino.`,
+  novo_rapido: (n, m) => `${alunosNovos(n)} de ${m} com o 1º treino montado em até ${NOVO_RAPIDO_DIAS} dias da 1ª vinda à academia.`,
+  novo_esperando: (n, m) => `${alunosNovos(n)} de ${m} que já ${n === 1 ? 'veio' : 'vieram'} à academia e ${n === 1 ? 'está' : 'estão'} sem treino: peça o treino ao professor.`,
+  novo_nao_veio: (n, m) => `${alunosNovos(n)} de ${m} que ainda não ${n === 1 ? 'veio' : 'vieram'} à academia desde o início do plano (o relógio do treino só começa na 1ª vinda).`,
+  novo_ja_tinha: (n, m) => `${pl(n, 'aluno voltou', 'alunos voltaram')} em ${m} (rematrícula) com um treino de antes ainda valendo: não precisa${n === 1 ? '' : 'm'} de treino novo.`,
+  novo_nao_lido: (n, m) => `${alunosNovos(n)} de ${m} com a catraca ainda não lida (a leitura roda toda madrugada).`,
+  novo_espera_hoje: (n) => `${alunosNovos(n)} (${n === 1 ? 'entrou' : 'entraram'} nos últimos 60 dias) já ${n === 1 ? 'veio' : 'vieram'} à academia e ${n === 1 ? 'está' : 'estão'} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais: peça hoje o 1º treino ao professor.`,
+};
 
 // lista da unidade inteira (235): a coluna Professor logo depois do nome (cada item traz o professor do banco)
 export function linhasComProfessor(linhas, itens) {
