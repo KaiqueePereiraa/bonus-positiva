@@ -1,6 +1,6 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261204190655';
+import { semanaDe } from './regras.js?v=20261204191245';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

@@ -400,6 +400,10 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
 // NOVO_ESPERA_DIAS+ dias — o aviso não some na virada do mês). docs/specs/2026-12-04-treinos-aluno-novo.md
 export const NOVO_RAPIDO_DIAS = 2;
 export const NOVO_ESPERA_DIAS = 3;
+// mês sem ninguém que entrou: no mês atual é "ainda"; num mês passado, falta o registro (as entradas por aluno só existem desde a 1ª
+// leitura do Saldo — na Positiva, novembro de 2026) e a tela não pode dizer que ninguém entrou
+export const textoSemEntradas = (mes, hoje) => (String(mes).slice(0, 7) === String(hoje).slice(0, 7) ? 'Nenhum aluno entrou neste mês ainda.'
+  : 'Sem registro de quem entrou neste mês: a plataforma guarda as entradas de cada aluno só a partir da 1ª leitura do Saldo da EVO.');
 export const textoMediana = (d) => (d == null ? null : d === 0 ? 'no mesmo dia da 1ª vinda' : `em até ${pl(d, 'dia', 'dias')} da 1ª vinda`);
 export function avaliarNovos(novos, espera) {
   const n = novos || {};

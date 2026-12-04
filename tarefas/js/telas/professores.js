@@ -8,14 +8,14 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261204190655';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261204190655';
+import * as dados from '../dados.js?v=20261204191245';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261204191245';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
   faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor,
   LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL, textoSemSerie, temSemSerie, avaliarNovos, textoMediana, linhasNovos,
-  COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS } from '../professores-regras.js?v=20261204190655';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261204190655';
+  COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas } from '../professores-regras.js?v=20261204191245';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261204191245';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -161,20 +161,20 @@ function cartaoTreinos(t, ctx, tr) {
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Acima de ${av.limite} dias</th><th>Metade dos treinos</th><th>Sem série</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino (12 meses)</th><th>Situação</th></tr></thead><tbody>
     ${av.linhas.map(linha).join('')}${sem}${!av.linhas.length && !sem ? `<tr><td colspan="12">${vazio('Nenhum professor com treino ou carteira nesta unidade.')}</td></tr>` : ''}
     </tbody></table></div>
-    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); vira atenção (em vermelho) quando passa da metade dos treinos do professor no mês, e só para quem montou ${MIN_TREINOS_PRAZO} ou mais: com menos, um treino só decide a conta. Metade dos treinos = a faixa onde fica a metade do meio dos treinos do mês (um quarto tem prazo menor e um quarto maior): um treino de 600 dias não puxa a conta, e o professor que usa dois prazos bem diferentes aparece com os dois. Sem série = treino montado no mês que a EVO informa, pela integração, sem nenhuma série (A, B, C…) cadastrada; fica em vermelho a partir de 3 no mês. Abra alguns na EVO para conferir se estão mesmo sem exercícios antes de cobrar o professor. A EVO não informa pela integração quais exercícios cada treino tem, só as séries: por isso não dá para contar quantos exercícios o professor trocou de um treino para o outro. Aparece "—" enquanto a leitura da madrugada não relê o mês com essa contagem. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino montado nos últimos 12 meses (a plataforma lê 12 meses de treinos da EVO; a ficha pode ter um mais antigo). A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details>${secaoNovos(t, nl, nt, mesNome)}</div>`;
+    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); vira atenção (em vermelho) quando passa da metade dos treinos do professor no mês, e só para quem montou ${MIN_TREINOS_PRAZO} ou mais: com menos, um treino só decide a conta. Metade dos treinos = a faixa onde fica a metade do meio dos treinos do mês (um quarto tem prazo menor e um quarto maior): um treino de 600 dias não puxa a conta, e o professor que usa dois prazos bem diferentes aparece com os dois. Sem série = treino montado no mês que a EVO informa, pela integração, sem nenhuma série (A, B, C…) cadastrada; fica em vermelho a partir de 3 no mês. Abra alguns na EVO para conferir se estão mesmo sem exercícios antes de cobrar o professor. A EVO não informa pela integração quais exercícios cada treino tem, só as séries: por isso não dá para contar quantos exercícios o professor trocou de um treino para o outro. Aparece "—" enquanto a leitura da madrugada não relê o mês com essa contagem. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino montado nos últimos 12 meses (a plataforma lê 12 meses de treinos da EVO; a ficha pode ter um mais antigo). A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details>${secaoNovos(t, nl, nt, mesNome, tr.mes, ctx.hoje())}</div>`;
 }
 
 // 292–295 (Kaique, 04/12/2026: "gostei desse dias até o primeiro treino do aluno novo. Isso aí mostra quanto tempo o professor demora,
 // né? Até montar esse treino"): dentro do cartão Treinos, a velocidade de cada professor com os alunos que entraram no mês (da 1ª vinda
 // pela catraca até o 1º treino) e quem está esperando o treino HOJE. O aviso (⚠️ no topo do cartão e no Painel) vem de itensTreinos.
 const pv = (n, um, varios) => (n === 1 ? um : varios);
-function secaoNovos(t, nl, nt, mesNome) {
+function secaoNovos(t, nl, nt, mesNome, mes, hojeIso) {
   const nv = avaliarNovos(t.novos, t.novos_espera);
   if (!nv) return '';
   const med = textoMediana(nv.dias_mediana);
   const topo = nv.alunos
     ? `${nt(nv.alunos, 'novos')} ${pv(nv.alunos, 'aluno entrou', 'alunos entraram')} (matrícula ou rematrícula) · ${nt(nv.montados, 'novo_montado')} com o 1º treino${nv.montados ? ` (${nt(nv.ate_2_dias, 'novo_rapido')} em até ${NOVO_RAPIDO_DIAS} dias${med ? `; metade ${esc(med)}` : ''})` : ''} · ${nt(nv.esperando, 'novo_esperando')} ${pv(nv.esperando, 'veio e está', 'vieram e estão')} sem treino · ${nt(nv.nao_veio, 'novo_nao_veio')} ainda não ${pv(nv.nao_veio, 'veio', 'vieram')}${nv.ja_tinha ? ` · ${nt(nv.ja_tinha, 'novo_ja_tinha')} ${pv(nv.ja_tinha, 'voltou', 'voltaram')} com o treino de antes valendo` : ''}${nv.nao_lido ? ` · ${nt(nv.nao_lido, 'novo_nao_lido')} com a catraca ainda não lida` : ''}.`
-    : 'Nenhum aluno entrou neste mês ainda.';
+    : textoSemEntradas(mes, hojeIso);
   const hoje = nv.esperaHoje
     ? `<b style="color:var(--danger)">Hoje: ${nt(nv.esperaHoje, 'novo_espera_hoje')} ${pv(nv.esperaHoje, 'aluno novo já veio e está', 'alunos novos já vieram e estão')} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais.</b>`
     : `✓ Hoje nenhum aluno novo está esperando o 1º treino há ${NOVO_ESPERA_DIAS} dias ou mais.`;
