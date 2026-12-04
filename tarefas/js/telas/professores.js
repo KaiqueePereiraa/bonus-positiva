@@ -8,14 +8,14 @@
 // por unidade — leitura pronta no topo (problema, causa e ação, os mesmos avisos do Painel) e a tabela como prova: quem monta mais
 // e menos, quantos treinos de cada professor passam do prazo limite e a faixa dos prazos (232), quem deixa vencer (pela carteira de hoje) e os alunos ativos sem professor, com
 // "Ver alunos". Em "As duas" a unidade aparece pela grade (natação) e pela carteira (academia), cada professor na parte do seu tipo.
-import * as dados from '../dados.js?v=20261204190432';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261204190432';
+import * as dados from '../dados.js?v=20261204190655';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261204190655';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, SEM_PROFESSOR, textoModo, semCarteiraNoMes, linhasAlunos, avaliarTreinos, itensTreinos,
   linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, chaveUM, unidadesDuas, nomeProfessor, temPrazoLongo, MIN_TREINOS_PRAZO, avisoAgenda, funilExperimental,
   faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor,
   LISTAS_EXPERIMENTAL, resumoExperimental, linhasExperimental, CAB_EXPERIMENTAL, textoSemSerie, temSemSerie, avaliarNovos, textoMediana, linhasNovos,
-  COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS } from '../professores-regras.js?v=20261204190432';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261204190432';
+  COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS } from '../professores-regras.js?v=20261204190655';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261204190655';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -197,7 +197,8 @@ function verLista(tr, unidade, professor, lista, ctx, todos = false) {
   const L = LISTAS_TREINO[lista];
   if (!L) return;
   const sem = professor === SEM_PROFESSOR;
-  const titulo = `${todos && L.tituloUnidade ? L.tituloUnidade : L.titulo}${todos || sem ? '' : ` — ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
+  // a lista 'sem_professor' já diz no título; as do aluno novo (292–295) abertas da linha "Sem professor responsável" dizem de quem são
+  const titulo = `${todos && L.tituloUnidade ? L.tituloUnidade : L.titulo}${todos || (sem && L.tipo !== 'novo') ? '' : ` — ${nomeProf(professor)}`} — ${nomeUni(ctx, unidade)}`;
   return abrirLista(titulo, async () => {
     const r = await (todos ? guardada([tr.mes, unidade, '*', 'treinos', lista].join('|'), () => dados.professoresAlunos(tr.mes, unidade, null, { lista, todos: true }))
       : dados.professoresAlunos(tr.mes, unidade, professor, { lista }));
