@@ -11,13 +11,13 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261207193717';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261207193717';
+import * as dados from '../dados.js?v=20261207200514';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261207200514';
 import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261207193717';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261207193717';
-import { mensagemDoContato } from '../cadencia.js?v=20261207193717';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207193717';
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261207200514';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261207200514';
+import { mensagemDoContato } from '../cadencia.js?v=20261207200514';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207200514';
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
