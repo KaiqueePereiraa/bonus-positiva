@@ -3,7 +3,7 @@
 //   • no próximo período do aviso (dia, semana ou mês, conforme o tipo) o aviso ainda existir; ou
 //   • ainda no mesmo período, o número que gerou o aviso PIORAR (ex.: marcou com 3 atrasados e agora são 5).
 // Testado em tests/atencao-feitos.test.js.
-import { semanaDe } from './regras.js?v=20261207183106';
+import { semanaDe } from './regras.js?v=20261207191301';
 
 // Chave do período em que a marcação vale
 export function refPeriodo(periodo, hoje) {

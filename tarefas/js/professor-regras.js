@@ -161,18 +161,21 @@ export function janelaTexto(j = {}) {
 // e o R$ são só os daquela unidade (a régua continua sendo a da academia toda); professor sem aula nela sai da lista.
 export function linhasGestor(g = {}, unidade = '') {
   const valor = num(g.cfg?.valor), ativo = !!g.ativo;
+  // seria: o R$ "se valesse" (mês antes do início do bônus, 07/12/2026): a mesma conta, sem olhar se o mês vale; não vai para a planilha
+  const seria = (p, pagas) => (p.passa ? Math.round(num(pagas) * valor * 100) / 100 : 0);
   const professores = (g.professores || []).map((p) => {
     const unidades = Object.entries(p.por_unidade || {}).map(([u, x]) => ({ u, experimentais: num(x.experimentais), compras: num(x.compras),
       pagas: num(x.pagas), pendentes: num(x.sem_plano) + num(x.abertas) }));
-    if (!unidade) return { ...p, unidades };
+    if (!unidade) return { ...p, unidades, seria: seria(p, p.pagas) };
     const x = unidades.find((y) => y.u === unidade);
     if (!x) return null;
     return { ...p, unidades: [x], experimentais: x.experimentais, compras: x.compras, pagas: x.pagas, pendentes: x.pendentes,
-      total: ativo && p.passa ? Math.round(x.pagas * valor * 100) / 100 : 0 };
+      total: ativo && p.passa ? Math.round(x.pagas * valor * 100) / 100 : 0, seria: seria(p, x.pagas) };
   }).filter(Boolean);
   const sem = Object.entries(g.sem_professor || {}).filter(([u]) => !unidade || u === unidade)
     .reduce((s, [, x]) => ({ experimentais: s.experimentais + num(x.experimentais), compras: s.compras + num(x.compras) }), { experimentais: 0, compras: 0 });
-  return { professores, sem, total: unidade ? professores.reduce((s, p) => s + num(p.total), 0) : num(g.total) };
+  return { professores, sem, total: unidade ? professores.reduce((s, p) => s + num(p.total), 0) : num(g.total),
+    seria: Math.round(professores.reduce((s, p) => s + num(p.seria), 0) * 100) / 100 };
 }
 
 // planilha para pagar (cartão do gestor): professor, compras e R$; a última linha é o total
@@ -187,13 +190,13 @@ export function linhasPlanilha(g = {}) {
 }
 
 // avisos do Painel do gestor ("Precisa da sua atenção", grupo das decisões de dinheiro): contestações abertas e planos não lidos de
-// cada mês (professores_bonus_pendencias); o link abre a tela Professores já no mês
+// cada mês (professores_bonus_pendencias); o link abre a tela Bônus professores já no mês (antes, a tela Professores; 07/12/2026)
 export function itensBonusProfessores(p = []) {
   return (p || []).filter((x) => num(x.contestacoes) || num(x.planos)).map((x) => {
     const c = num(x.contestacoes), pl = num(x.planos);
     const partes = [c ? plural(c, 'contestação de professor', 'contestações de professores') : '', pl ? plural(pl, 'compra com o plano ainda não lido', 'compras com o plano ainda não lido') : ''].filter(Boolean);
     return { texto: `${partes.join(' e ')} ${c + pl === 1 ? 'espera' : 'esperam'} sua decisão no bônus dos professores de ${mesNome(x.mes)}.`,
-      acao: 'Em Professores, no cartão do bônus, decida Vale ou Não vale. Até lá fica em R$ 0 para o professor.',
-      rota: `#/professores/${String(x.mes).slice(0, 10)}`, chave: `prof-contestacoes:${String(x.mes).slice(0, 7)}`, periodo: 'dia', valor: c + pl };
+      acao: 'Em Bônus professores, decida Vale ou Não vale. Até lá fica em R$ 0 para o professor.',
+      rota: `#/bonus-professores/${String(x.mes).slice(0, 10)}`, chave: `prof-contestacoes:${String(x.mes).slice(0, 7)}`, periodo: 'dia', valor: c + pl };
   });
 }

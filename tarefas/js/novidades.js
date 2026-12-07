@@ -87,4 +87,6 @@ export const NOVIDADES = [
   { em: '2026-12-07', para: 'gestor', texto: 'Resumo da Central no WhatsApp: agora chega às 22h (antes às 18h), com o dia quase inteiro das consultoras. Quase 1 em cada 10 contatos era feito depois das 18h e ficava fora do resumo. Começa amanhã.' },
   { em: '2026-12-07', para: 'gestor', texto: 'Professores: o aluno VIP também fica fora de alunos, saídas e em risco de cada professor, com a mesma escolha do cartão Treinos por professor (começa desligado; o gestor liga em Treinos dos alunos → Treinos por professor → Como é contado).' },
   { em: '2026-12-07', para: 'todos', texto: 'Novo sinal de carregando: ao abrir uma tela (e o Bônus, que é maior), aparece a marca da WasFit girando num anel, no lugar dos blocos cinza e da tela em branco.' },
+  { em: '2026-12-07', para: 'gestor', texto: 'Bônus separado em dois no menu, em Equipe: Bônus recepção (o da equipe de vendas, igual antes) e Bônus professores (o cartão que ficava no fim da tela Professores). Em mês antes do início do bônus dos professores, a tela mostra quanto seria (simulação), sem a planilha de pagar.' },
+  { em: '2026-12-07', para: 'consultora', texto: 'O item Bônus do menu agora se chama Bônus recepção. Dentro, continua tudo igual.' },
 ];

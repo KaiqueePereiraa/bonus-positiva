@@ -4,10 +4,12 @@
 // Logo abaixo, o que espera o coordenador: contestações dos professores e contratos ainda não lidos (Vale / Não vale). "Ver o painel"
 // abre a tela do professor só para olhar; a planilha é a de pagar (professor, compras e R$).
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
-import * as dados from '../dados.js?v=20261207183106';
-import { esc, modal, toast, erro } from '../ui.js?v=20261207183106';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207183106';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207183106';
+// 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o cartão saiu da tela Professores e mora na tela Bônus professores (telas/bonus-professores.js).
+// Mês antes do início do bônus: simulação — o R$ "se valesse" por professor e no total, sem a planilha de pagar.
+import * as dados from '../dados.js?v=20261207191301';
+import { esc, modal, toast, erro } from '../ui.js?v=20261207191301';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207191301';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207191301';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
@@ -28,7 +30,7 @@ export function cartao(g, ctx) {
   const v = linhasGestor(g, ctx.unidade || '');
   const regua = !!g.cfg?.regua_ligada;
   const mes = mesNome(g.mes);
-  const status = !g.ativo ? `o bônus dos professores começa em ${mesNome(g.cfg?.inicio)}`
+  const status = !g.ativo ? `simulação: o bônus começa em ${mesNome(g.cfg?.inicio)}`
     : g.fechado_em ? `fechado em ${dm(String(g.fechado_em).slice(0, 10))}` : 'prévia até o fechamento (dia 11)';
   const n = (num, lista, extra = {}) => numLista(num, { bl: lista, ...extra });
   const linhas = v.professores.map((p) => {
@@ -40,7 +42,7 @@ export function cartao(g, ctx) {
       <td>${n(p.experimentais, 'experimentais', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${n(p.compras, 'compras', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${p.pct == null ? '—' : `${p.pct}%`}${regua ? `<span class="sub">${p.passa ? '✓ acima da régua' : 'abaixo da régua'}</span>` : ''}</td>
-      <td><b>${esc(brl(p.total))}</b>${p.pendentes ? `<span class="sub">pendente: ${n(p.pendentes, 'pendentes', { prof: p.professor, un: ctx.unidade || '' })}</span>` : ''}</td>
+      <td>${g.ativo ? `<b>${esc(brl(p.total))}</b>` : `<b style="color:var(--mid)">${esc(brl(p.seria))}</b><span class="sub">se valesse</span>`}${p.pendentes ? `<span class="sub">pendente: ${n(p.pendentes, 'pendentes', { prof: p.professor, un: ctx.unidade || '' })}</span>` : ''}</td>
       <td class="acoes"><button class="btn sec" style="padding:6px 10px;font-size:12px" data-ver-prof="${esc(p.professor)}">Ver o painel</button></td>
     </tr>`;
   }).join('');
@@ -65,13 +67,17 @@ export function cartao(g, ctx) {
 
   return `<div class="cartao" id="bonus-prof">
     <h2>Bônus dos professores — ${esc(mes)} <span class="selo ${g.fechado_em ? 'verde' : 'azul'}" style="text-transform:none;letter-spacing:0">${esc(status)}</span>
-      <span class="mais"><button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha para pagar</button></span></h2>
+      ${g.ativo ? `<span class="mais"><button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha para pagar</button></span>` : ''}</h2>
+    ${g.ativo ? '' : `<div class="faixa" style="display:block;margin-bottom:12px"><b>Simulação: ${esc(mes)} não é pago.</b> O bônus dos professores começa em ${esc(mesNome(g.cfg?.inicio))}.
+      Se valesse em ${esc(mes)}, seriam <b>${esc(brl(v.seria))}</b> (abaixo, por professor). Para pagar ${esc(mes)} também: ${ctx.ehSuper
+        ? '<a href="#/configuracoes/professores">Configurações → Professores</a>, "Vale a partir de"'
+        : 'o gestor da academia muda "Vale a partir de" em Configurações → Professores'}.</div>`}
     ${abertas.length || planosAbertos.length ? `<div class="faixa" style="display:block;margin-bottom:12px"><b>Esperando você: ${[abertas.length ? plural(abertas.length, 'contestação', 'contestações') : '', planosAbertos.length ? plural(planosAbertos.length, 'plano não lido', 'planos não lidos') : ''].filter(Boolean).join(' e ')}</b>
       Enquanto você não decide, fica em R$ 0 e aparece como "pendente" na planilha; o professor vê a resposta no painel dele.</div>` : ''}
     <p class="dica" style="margin-bottom:10px">Paga ${esc(brl(g.cfg?.valor))} por compra no mesmo dia da aula experimental${regua ? `, para quem passa de ${esc(g.cfg?.regua_pct)}% de fechamento no dia (somando as unidades)` : ''}.
       ${g.janela?.aberta && bonusValeNoMes(g.cfg, g.janela.mes) ? `Os professores conferem ${esc(mesNome(g.janela.mes))} e contestam pelo painel deles até ${esc(dm(g.janela.ate))}.` : ''}</p>
-    ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Compras no dia</th><th>Fechou no dia</th><th>Bônus</th><th></th></tr></thead>
-      <tbody>${linhas}${sem}<tr><td class="nome">Total do mês</td><td></td><td></td><td></td><td><b>${esc(brl(v.total))}</b></td><td></td></tr></tbody></table></div>`
+    ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Compras no dia</th><th>Fechou no dia</th><th>${g.ativo ? 'Bônus' : 'Se valesse'}</th><th></th></tr></thead>
+      <tbody>${linhas}${sem}<tr><td class="nome">Total do mês</td><td></td><td></td><td></td><td><b>${esc(brl(g.ativo ? v.total : v.seria))}</b>${g.ativo ? '' : '<span class="sub">se valesse</span>'}</td><td></td></tr></tbody></table></div>`
       : '<div class="vazio">Nenhuma experimental com professor neste mês ainda.</div>'}
     ${abertas.length || planosAbertos.length || decididas.length ? `<h2 style="margin-top:18px">Contestações e planos não lidos</h2>
       ${abertas.map(contestacao).join('')}${planosAbertos.map(plano).join('')}${decididas.map(contestacao).join('')}` : ''}

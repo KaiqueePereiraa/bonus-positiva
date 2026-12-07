@@ -9,6 +9,8 @@
 // comprou no mesmo dia e o bônus); qualquer outro endereço volta para lá. O gestor vê o mesmo painel pelo "Ver como professor".
 // 07/12/2026 (Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba separada."): o Bônus virou tela da Central (#/bonus, telas/bonus.js, a página do Bônus numa moldura); não abre mais
 // outra área. Desenho: docs/specs/2026-12-07-bonus-na-central-design.md.
+// 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o item Bônus virou Bônus recepção, e o bônus dos professores (antes um cartão no fim da tela
+// Professores) ganhou item próprio logo abaixo: Bônus professores (telas/bonus-professores.js; só o gestor, sem depender do Bônus recepção).
 
 export const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -30,7 +32,8 @@ export const ICONES = {
   funil: '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',   // conversão
   halter: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',   // treinos dos alunos
   professor: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M17 11l2 2 4-4"/>',   // professores
-  medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus
+  medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus recepção
+  taca: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',   // bônus dos professores
   dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
   prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
@@ -61,7 +64,8 @@ export const ROTAS = {
   treinos: { titulo: 'Treinos dos alunos', modulo: 'treinos', icone: 'halter', quem: 'admin', grupo: 'retencao', soComTreinos: true, frase: 'Quem está esperando o 1º treino, treino vencido, aluno sem professor e prazo longo. Comece pelo que pede atenção.' },
   inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
   desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
-  bonus: { titulo: 'Bônus', modulo: 'bonus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', frase: 'Seu bônus do mês: vendas, semanas, contestações e ranking.' },
+  bonus: { titulo: 'Bônus recepção', modulo: 'bonus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', frase: 'Seu bônus do mês: vendas, semanas, contestações e ranking.' },
+  'bonus-professores': { titulo: 'Bônus professores', modulo: 'bonus-professores', icone: 'taca', quem: 'admin', grupo: 'equipe', frase: 'Quanto cada professor recebe por compra no dia da aula experimental, e o que espera sua decisão (Vale ou Não vale).' },
   // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.
   // Para abrir para as consultoras: trocar quem para 'todos' e religar o cron (supabase/migrations/021_escala_pausar_lembretes.sql).
   escala: { titulo: 'Escala', modulo: 'escala', icone: 'escala', quem: 'admin', grupo: 'equipe', frase: 'Quem trabalha em cada fim de semana.' },
