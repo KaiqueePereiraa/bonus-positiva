@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261207172746';
+import { sb } from '../../shared/sessao.js?v=20261207175931';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -17,7 +17,8 @@ export const vendoComoProfessor = () => comoProf;
 export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo nada é salvo e as contestações não são enviadas.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
   'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
-  'meu_painel_professor', 'minha_conta', 'minha_lista_professor']);   // 312/314: painel e lista de 15 dias do professor (ver como professor)
+  'meu_painel_professor', 'minha_conta', 'minha_lista_professor',   // 312/314: painel e lista de 15 dias do professor (ver como professor)
+  'tem_bonus']);   // 07/12: o Bônus está ligado nesta academia? (item Bônus do menu, também no "ver como")
 const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
   if ((comoId || comoProf) && !SO_LEITURA.has(nome)) travar();
@@ -222,6 +223,8 @@ export const painelPessoas = (p) => rpc('painel_pessoas', { p_numero: p.numero, 
 export const bonusPendencias = () => rpc('bonus_pendencias', {});
 // a academia de quem está logado (nome e logos para o topo da plataforma WasFit)
 export const minhaConta = () => rpc('minha_conta', {});
+// (07/12/2026) Bônus na Central: true = quem está logado tem o Bônus E a academia ativa está com o Bônus ligado (o login fazia isto antes)
+export const temBonusAcademia = () => rpc('tem_bonus', {});
 export const contaSalvarLicenca = (vence, plano) => rpc('conta_salvar_licenca', { p_vence: vence || null, p_plano: plano || null });
 // Plano do dia
 export const justificativaPendente = () => rpc('justificativa_pendente', {});

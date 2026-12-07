@@ -1,20 +1,22 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207172746';
-import * as dados from './dados.js?v=20261207172746';
-import { seloLicenca } from './conta-regras.js?v=20261207172746';
-import { hojeSP } from './regras.js?v=20261207172746';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207172746';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207172746';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207172746';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207172746';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207172746';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207172746';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207175931';
+import * as dados from './dados.js?v=20261207175931';
+import { seloLicenca } from './conta-regras.js?v=20261207175931';
+import { hojeSP } from './regras.js?v=20261207175931';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207175931';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207175931';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207175931';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207175931';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207175931';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207175931';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
 let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
 // Bônus no menu: quem está logado tem o Bônus; no "Ver como consultora", ela também (senão o item some, como na tela dela) (07/12/2026)
-const temBonus = () => areasDoPerfil(perfilReal).bonus && (!verComoId || areasDoPerfil(perfil).bonus);
+// e a academia está com o Bônus ligado (academia nova começa desligada: o item só aparece quando o gestor liga; antes o login escondia)
+let bonusDaAcademia = true;
+const temBonus = () => areasDoPerfil(perfilReal).bonus && bonusDaAcademia && (!verComoId || areasDoPerfil(perfil).bonus);
 const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor });
 
 const $ = (id) => document.getElementById(id);
@@ -284,7 +286,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261207172746`);
+    const tela = await import(`./telas/${modulo}.js?v=20261207175931`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -441,6 +443,8 @@ if (!souAdmin && !modoProfessor) await pedirJustificativas();
 if (!ehAdmin && !modoProfessor) atualizarHud();
 // Treinos lidos da EVO? (em paralelo com a trilha; sem resposta, o item não aparece e o endereço continua abrindo)
 const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
+// Bônus ligado nesta academia? (sem resposta, mantém o item: o próprio Bônus explica se estiver desligado)
+const pBonus = areasDoPerfil(perfilReal).bonus ? dados.temBonusAcademia().catch(() => true) : false;
 // Academia nova ainda não ativada: o administrador geral cai nos "Primeiros passos" (a não ser que tenha escolhido "Fazer depois")
 if (ehAdmin && souSuper) {
   try {
@@ -454,6 +458,7 @@ if (ehAdmin && souSuper) {
   } catch { /* banco sem a trilha ainda: segue normal */ }
 }
 temTreinos = ctx.temTreinos = (await pTreinos) === true;
+bonusDaAcademia = (await pBonus) !== false;
 montarMenu();
 window.addEventListener('hashchange', navegar);
 if (!modoProfessor) {

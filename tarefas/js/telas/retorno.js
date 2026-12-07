@@ -1,9 +1,9 @@
 // Retorno do mês — quanto a Central trouxe de volta: alunos que voltaram, cobranças recebidas, matrículas.
 // Conta só o que aconteceu DEPOIS do contato da equipe (quem resolveu sozinho fica à parte, como comparação).
-import * as dados from '../dados.js?v=20261207172746';
-import { esc, toast, erro, nomeMesCap } from '../ui.js?v=20261207172746';
-import { retornoTotais, reais } from '../painel-regras.js?v=20261207172746';
-import { abasRelatorios } from './_comum.js?v=20261207172746';
+import * as dados from '../dados.js?v=20261207175931';
+import { esc, toast, erro, nomeMesCap } from '../ui.js?v=20261207175931';
+import { retornoTotais, reais } from '../painel-regras.js?v=20261207175931';
+import { abasRelatorios } from './_comum.js?v=20261207175931';
 
 let escolhido = null;
 
