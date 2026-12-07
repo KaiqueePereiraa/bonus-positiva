@@ -7,12 +7,12 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207181830';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207181830';
+import * as dados from '../dados.js?v=20261207182821';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207182821';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, itensTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207181830';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207181830';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207182821';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207182821';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
