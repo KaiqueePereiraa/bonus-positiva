@@ -7,12 +7,12 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261206224222';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261206224222';
+import * as dados from '../dados.js?v=20261207160237';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207160237';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, itensTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas } from '../professores-regras.js?v=20261206224222';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261206224222';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora } from '../professores-regras.js?v=20261207160237';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207160237';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -64,6 +64,16 @@ export async function render(el, ctx) {
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
   el.querySelectorAll('[data-ver-treino]').forEach((b) => b.addEventListener('click', () => verAlunosTreino(tr.mes, b.dataset.unidade, b.dataset.professor, ctx)));
   el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx, !!b.dataset.todos)));
+  // 297: contratos que não entram na conta do 1º treino (a lista é da academia; só o gestor salva — config_central)
+  el.querySelectorAll('[data-fora-salvar]').forEach((b) => b.addEventListener('click', async () => {
+    const campo = b.parentElement.querySelector('[data-fora-palavras]');
+    b.disabled = true;
+    try {
+      await dados.salvarConfig('treinos_contratos_fora', palavrasFora(campo.value));
+      toast('Lista salva. A conta do 1º treino já usa a lista nova.');
+      await render(el, ctx);
+    } catch (err) { erro(err); b.disabled = false; }
+  }));
 }
 
 // 1. a leitura pronta (problema, causa e ação): os mesmos avisos do Painel, de todas as unidades da tela
@@ -86,14 +96,23 @@ function cartaoAtencao(treinos, ctx, tr, mesNome) {
 function cartaoNovos(t, ctx, tr, mesNome) {
   const { nl, nt } = numeros(t);
   return `<div class="cartao"><h2>1º treino do aluno novo — ${esc(nomeUni(ctx, t.unidade))} <span class="selo cinza">${esc(mesNome)}</span></h2>
-    ${secaoNovos(t, nl, nt, tr.mes, ctx.hoje())}</div>`;
+    ${secaoNovos(t, nl, nt, tr.mes, ctx.hoje(), ctx)}</div>`;
 }
-function secaoNovos(t, nl, nt, mes, hojeIso) {
+function secaoNovos(t, nl, nt, mes, hojeIso, ctx) {
   const nv = avaliarNovos(t.novos, t.novos_espera) || { alunos: 0, esperaHoje: 0, linhas: [] };
   const med = textoMediana(nv.dias_mediana);
+  // 297 (Kaique, 07/12: "precisa ter um campo para a pessoa falar os contratos que não entram nessa conta igual temos contratos de cross
+  // e as pessoas não tem treino"): quem entrou só num contrato da lista sai de todos os números do cartão; o total abre quem saiu
+  const f = t.novos_fora || {};
+  const tf = textoFora(t.novos_fora);
+  const fora = tf ? ` · ${f.fora > 0 ? `${nt(f.fora, 'novo_fora')} ` : ''}${esc(tf)}` : '';
+  const palavras = Array.isArray(f.palavras) ? f.palavras : [];
+  const campoFora = `<p class="dica" style="margin-top:10px"><b>Contratos que não entram nesta conta</b>: para o aluno que entra num plano sem treino com professor (como o Cross). Escreva uma parte do nome do contrato, separando por vírgula; sem acento e sem maiúscula também vale. Sai da conta quem entrou só em contratos com essas palavras (quem entrou também num plano de academia continua). O nome do contrato de cada aluno novo vem da leitura do Saldo, toda manhã.${(f.contratos || []).length ? ` Em ${esc(mesMinusculo(mes))}, saíram pelos contratos: ${esc(f.contratos.map((k) => k.nome).join(', '))}.` : ''}</p>
+    ${ctx.ehSuper ? `<div class="linha-acoes" style="margin-top:6px"><input class="ctrl" data-fora-palavras value="${esc(palavras.join(', '))}" placeholder="domínio, cross" style="max-width:360px"><button class="btn sec peq" data-fora-salvar>Salvar</button></div>`
+      : `<p class="dica">${palavras.length ? `Hoje: ${esc(palavras.join(', '))}.` : 'Hoje nenhum contrato fica fora.'} Quem muda é o gestor da academia.</p>`}`;
   const topo = nv.alunos
-    ? `${nt(nv.alunos, 'novos')} ${pv(nv.alunos, 'aluno entrou', 'alunos entraram')} (matrícula ou rematrícula) · ${nt(nv.montados, 'novo_montado')} com o 1º treino${nv.montados ? ` (${nt(nv.ate_2_dias, 'novo_rapido')} em até ${NOVO_RAPIDO_DIAS} dias${med ? `; metade ${esc(med)}` : ''})` : ''} · ${nt(nv.esperando, 'novo_esperando')} ${pv(nv.esperando, 'veio e está', 'vieram e estão')} sem treino · ${nt(nv.nao_veio, 'novo_nao_veio')} ainda não ${pv(nv.nao_veio, 'veio', 'vieram')}${nv.ja_tinha ? ` · ${nt(nv.ja_tinha, 'novo_ja_tinha')} ${pv(nv.ja_tinha, 'voltou', 'voltaram')} com o treino de antes valendo` : ''}${nv.nao_lido ? ` · ${nt(nv.nao_lido, 'novo_nao_lido')} com a catraca ainda não lida` : ''}.`
-    : textoSemEntradas(mes, hojeIso);
+    ? `${nt(nv.alunos, 'novos')} ${pv(nv.alunos, 'aluno entrou', 'alunos entraram')} (matrícula ou rematrícula) · ${nt(nv.montados, 'novo_montado')} com o 1º treino${nv.montados ? ` (${nt(nv.ate_2_dias, 'novo_rapido')} em até ${NOVO_RAPIDO_DIAS} dias${med ? `; metade ${esc(med)}` : ''})` : ''} · ${nt(nv.esperando, 'novo_esperando')} ${pv(nv.esperando, 'veio e está', 'vieram e estão')} sem treino · ${nt(nv.nao_veio, 'novo_nao_veio')} ainda não ${pv(nv.nao_veio, 'veio', 'vieram')}${nv.ja_tinha ? ` · ${nt(nv.ja_tinha, 'novo_ja_tinha')} ${pv(nv.ja_tinha, 'voltou', 'voltaram')} com o treino de antes valendo` : ''}${nv.nao_lido ? ` · ${nt(nv.nao_lido, 'novo_nao_lido')} com a catraca ainda não lida` : ''}${fora}.`
+    : `${textoSemEntradas(mes, hojeIso)}${fora}`;
   const hoje = nv.esperaHoje
     ? `<b style="color:var(--danger)">Hoje: ${nt(nv.esperaHoje, 'novo_espera_hoje')} ${pv(nv.esperaHoje, 'aluno novo já veio e está', 'alunos novos já vieram e estão')} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais.</b>`
     : `✓ Hoje nenhum aluno novo está esperando o 1º treino há ${NOVO_ESPERA_DIAS} dias ou mais.`;
@@ -105,7 +124,7 @@ function secaoNovos(t, nl, nt, mes, hojeIso) {
   return `<p class="dica">${topo}</p><p class="dica" style="margin-top:4px">${hoje}</p>
     ${nv.linhas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>1º treinos montados</th><th>Em até ${NOVO_RAPIDO_DIAS} dias</th><th>Metade dos 1º treinos</th><th>Esperando hoje (${NOVO_ESPERA_DIAS}+ dias)</th></tr></thead><tbody>
     ${nv.linhas.map(linha).join('')}</tbody></table></div>` : ''}
-    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Conta quem entrou no mês (matrícula ou rematrícula, como no Saldo; entradas lidas desde novembro de 2026). O relógio começa na 1ª vinda pela catraca a partir do início do plano (entrada barrada não conta): se o aluno some depois da matrícula, não é atraso do professor. Ele para no 1º treino montado na EVO para o aluno a partir de 30 dias antes do início (o treino da aula experimental vale, e conta como 0 dia); treino excluído ou sem nenhuma série não vale. 1º treinos montados = do professor que montou o treino; esperando = do professor da carteira de hoje (sem professor na ficha = "Sem professor responsável"). Metade dos 1º treinos = metade dos alunos novos do professor recebeu o treino em até esse número de dias (a outra metade esperou mais). Rematrícula com um treino de antes ainda valendo = já tinha treino (não precisa de outro). Esperando hoje = quem entrou nos últimos 60 dias, já veio e está sem treino há ${NOVO_ESPERA_DIAS} dias ou mais — o mesmo em qualquer mês escolhido, para o aviso não sumir na virada do mês. A catraca de cada aluno novo é lida toda madrugada; enquanto não é lida, o treino conta os dias desde o início do plano.</p></details>`;
+    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Conta quem entrou no mês (matrícula ou rematrícula, como no Saldo; entradas lidas desde novembro de 2026). O relógio começa na 1ª vinda pela catraca a partir do início do plano (entrada barrada não conta): se o aluno some depois da matrícula, não é atraso do professor. Ele para no 1º treino montado na EVO para o aluno a partir de 30 dias antes do início (o treino da aula experimental vale, e conta como 0 dia); treino excluído ou sem nenhuma série não vale. 1º treinos montados = do professor que montou o treino; esperando = do professor da carteira de hoje (sem professor na ficha = "Sem professor responsável"). Metade dos 1º treinos = metade dos alunos novos do professor recebeu o treino em até esse número de dias (a outra metade esperou mais). Rematrícula com um treino de antes ainda valendo = já tinha treino (não precisa de outro). Esperando hoje = quem entrou nos últimos 60 dias, já veio e está sem treino há ${NOVO_ESPERA_DIAS} dias ou mais — o mesmo em qualquer mês escolhido, para o aviso não sumir na virada do mês. A catraca de cada aluno novo é lida toda madrugada; enquanto não é lida, o treino conta os dias desde o início do plano.</p>${campoFora}</details>`;
 }
 
 // 3. Treinos por professor (plano E): a tabela como prova dos avisos do topo

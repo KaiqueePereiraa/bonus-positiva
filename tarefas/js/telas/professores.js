@@ -7,12 +7,12 @@
 // 06/12/2026 (Kaique: "não deixar ele escondido… pode colocar separado construa"): os treinos (cartão Treinos e o 1º treino do aluno
 // novo) saíram do fim desta tela e viraram a tela Treinos dos alunos (telas/treinos.js, item próprio no menu). Aqui ficam a retenção e
 // a aula experimental; onde a academia tem treinos, o topo aponta para lá.
-import * as dados from '../dados.js?v=20261206224222';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261206224222';
+import * as dados from '../dados.js?v=20261207160237';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261207160237';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, textoModo, semCarteiraNoMes, linhasAlunos, chaveUM, unidadesDuas, nomeProfessor, avisoAgenda,
   funilExperimental, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor, LISTAS_EXPERIMENTAL, resumoExperimental,
-  linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261206224222';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261206224222';
+  linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261207160237';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207160237';
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],

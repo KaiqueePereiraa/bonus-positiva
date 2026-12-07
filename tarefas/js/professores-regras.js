@@ -340,6 +340,7 @@ export const LISTAS_TREINO = {
   novo_ja_tinha: { tipo: 'novo', titulo: 'Voltaram com o treino de antes valendo' },
   novo_nao_lido: { tipo: 'novo', titulo: 'Alunos novos com a catraca ainda não lida' },
   novo_espera_hoje: { tipo: 'novo', titulo: 'Esperando o 1º treino hoje (3+ dias)' },
+  novo_fora: { tipo: 'novo', titulo: 'Alunos novos fora da conta (contrato sem treino)' },   // 297
   carteira: { tipo: 'aluno', titulo: 'Alunos na carteira', tituloUnidade: 'Alunos ativos da unidade' },
   em_dia: { tipo: 'aluno', titulo: 'Alunos com treino em dia' },
   treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
@@ -426,8 +427,21 @@ const SIT_NOVO = { montado: 'Treino montado', ja_tinha: 'Já tinha treino', espe
 export function linhasNovos(itens) {
   const dias = (a) => (a.dias == null ? '—' : a.situacao === 'esperando' ? `esperando há ${pl(a.dias, 'dia', 'dias')}`
     : a.primeira_vinda ? `${pl(a.dias, 'dia', 'dias')} até o treino` : `${pl(a.dias, 'dia', 'dias')} do início até o treino`);
+  const sit = (a) => (a.situacao === 'fora' ? `Fora da conta: ${a.contrato || 'contrato da lista'}` : SIT_NOVO[a.situacao] || '—');   // 297
   return (itens || []).map((a) => [String(a.id_member), a.nome || '', a.inicio ? dmy(a.inicio) : '—', a.tipo === 're-enrollment' ? 'Rematrícula' : 'Matrícula',
-    a.primeira_vinda ? dmy(a.primeira_vinda) : '—', a.treino_em ? dmy(a.treino_em) : '—', dias(a), SIT_NOVO[a.situacao] || '—']);
+    a.primeira_vinda ? dmy(a.primeira_vinda) : '—', a.treino_em ? dmy(a.treino_em) : '—', dias(a), sit(a)]);
+}
+// 297 (07/12/2026, Kaique: "precisa ter um campo para a pessoa falar os contratos que não entram nessa conta igual temos contratos de
+// cross e as pessoas não tem treino"): a lista da academia (config treinos_contratos_fora) = partes do nome do contrato. O banco tira da
+// conta do 1º treino quem entrou só em contratos com essas partes e manda, por unidade, "novos_fora": quantos saíram, por quais
+// contratos, a lista e quantas entradas ainda não têm o nome do contrato lido (a leitura do Saldo grava às 6h40).
+export const palavrasFora = (texto) => [...new Set(String(texto ?? '').split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+export function textoFora(f) {
+  if (!f || !(f.palavras || []).length) return '';
+  const partes = [];
+  if (f.fora > 0) partes.push(`fora da conta (contrato sem treino: ${(f.contratos || []).map((k) => k.nome).join(', ')})`);
+  if (f.sem_contrato > 0) partes.push('contrato dos alunos novos ainda não lido (a leitura das 6h40 traz): até lá ninguém sai da conta');
+  return partes.join(' · ');
 }
 const alunosNovos = (n) => pl(n, 'aluno novo', 'alunos novos');
 const RESUMO_NOVOS = {
@@ -438,6 +452,7 @@ const RESUMO_NOVOS = {
   novo_nao_veio: (n, m) => `${alunosNovos(n)} de ${m} que ainda não ${n === 1 ? 'veio' : 'vieram'} à academia desde o início do plano (o relógio do treino só começa na 1ª vinda).`,
   novo_ja_tinha: (n, m) => `${pl(n, 'aluno voltou', 'alunos voltaram')} em ${m} (rematrícula) com um treino de antes ainda valendo: não precisa${n === 1 ? '' : 'm'} de treino novo.`,
   novo_nao_lido: (n, m) => `${alunosNovos(n)} de ${m} com a catraca ainda não lida (a leitura roda toda madrugada).`,
+  novo_fora: (n, m) => `${alunosNovos(n)} de ${m} que ${n === 1 ? 'entrou' : 'entraram'} só em contrato que não pede treino com professor (a lista da academia, em "Como é contado"): ${n === 1 ? 'fica' : 'ficam'} fora da conta do 1º treino.`,
   novo_espera_hoje: (n) => `${alunosNovos(n)} (${n === 1 ? 'entrou' : 'entraram'} nos últimos 60 dias) já ${n === 1 ? 'veio' : 'vieram'} à academia e ${n === 1 ? 'está' : 'estão'} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais: peça hoje o 1º treino ao professor.`,
 };
 
