@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261207200514">
+<link rel="stylesheet" href="../shared/marca.css?v=20261207201104">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -564,7 +564,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 <div class="modal-overlay" id="modal-faltou">
   <div class="modal" style="max-width:680px;max-height:90vh;overflow:auto">
     <h3>Minha venda não apareceu — <span id="faltou-mes"></span></h3>
-    <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Informe cada aluno. A plataforma confere na EVO, com as regras do Bônus, e responde na hora: se a venda devia entrar, entra; se não, vai para o coordenador com o motivo.</p>
+    <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Informe cada aluno. A plataforma confere na EVO, com as regras do Bônus, e responde na hora: se a venda devia entrar, entra; se não, mostra o motivo e você escolhe: "Entendi" ou "Quero a decisão do coordenador". Se o aluno já tem aviso no mês, mostra em que pé ele está.</p>
     <div id="faltou-blocos"></div>
     <button class="btn-add" id="faltou-mais" onclick="adicionarBlocoFaltou()" style="padding:8px 14px;font-size:13px">+ Adicionar outro aluno</button>
     <div class="modal-actions">
@@ -657,7 +657,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261207200514';
+import * as motor from '../shared/bonus-motor.js?v=20261207201104';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1377,7 +1377,7 @@ function switchUnit(uk, btn) {
 // Disputas: contestações abertas e, para o coordenador, também vendas que faltaram e contratos zerados esperando decisão (01/12/2026)
 function contadorDisputas() {
   const abertas = disputes.filter(d => d.status === 'open' && disputaPedeAtencao(d)).length + DISPUTAS_OUTROS_MESES.reduce((s, x) => s + x.n, 0);
-  if (session.role !== 'coordinator') return abertas;
+  if (session.role !== 'coordinator') return abertas + FALTOU.filter(f => f.mes === MONTH && f.situacao === 'consultora').length;   // 07/12: o motivo espera a resposta dela
   const faltou = FALTOU.filter(f => f.mes === MONTH && f.situacao === 'coordenador').length;
   const zerados = getFilteredSales(null, { includeUnassigned: true }).filter(x => x._zerado === 'pendente').length;
   return abertas + faltou + zerados;
@@ -3144,8 +3144,9 @@ function jsArg(v) { return escHtml(JSON.stringify(String(v ?? ''))); }
 const FALTOU_MAX = 10;
 const FALTOU_PARTES = [['matricula', 'Matrícula inteira (cadastro + conversão)'], ['cadastro', 'Só o cadastro'], ['conversao', 'Só a conversão'], ['rematricula', 'Rematrícula / renovação']];
 const FALTOU_SIT = { incluida: 'incluída automaticamente', ja_estava: 'já estava na lista', outro_mes: 'é de outro mês', contestacao: 'contestação aberta',
-  coordenador: 'com o coordenador', nome_nao_confere: 'código não confere', aprovada: 'aprovada pelo coordenador', recusada: 'recusada' };
-const FALTOU_ICONE = { incluida: '✅', ja_estava: '✅', outro_mes: '📅', contestacao: '⚖️', coordenador: '📨', nome_nao_confere: '❓' };
+  coordenador: 'com o coordenador', nome_nao_confere: 'código não confere', aprovada: 'aprovada pelo coordenador', recusada: 'recusada',
+  consultora: 'motivo explicado à consultora (ela ainda não respondeu)', entendida: 'a consultora entendeu o motivo' };
+const FALTOU_ICONE = { incluida: '✅', ja_estava: '✅', outro_mes: '📅', contestacao: '⚖️', coordenador: '📨', nome_nao_confere: '❓', consultora: '🤖', entendida: '👍' };
 let faltouBlocos = 0, faltouMudou = false;
 function blocoFaltouHtml(k) {
   return `<div class="faltou-bloco" data-k="${k}" style="border:1px solid var(--gray);border-radius:12px;padding:12px;margin-bottom:10px">
@@ -3196,6 +3197,72 @@ function respostaFaltouHtml(r) {
   if (!r || r.erro) return `<span style="color:#c62828">⚠️ ${escHtml(r?.erro || 'Não deu certo. Tente de novo.')}</span>`;
   return `${FALTOU_ICONE[r.situacao] || 'ℹ️'} ${escHtml(r.explicacao)}`;
 }
+// ── 07/12/2026 (Kaique: "se o próprio robô já sabe o porquê que não foi computada essa venda para ela, o próprio robô tem que
+// informar para a consultora ... E aí depois bota um botão de tipo assim, entendi ou quero ... uma decisão do coordenador") ──
+// O aviso que a regra deixa de fora chega primeiro à consultora (situação 'consultora', banco 332). Só o que ela pede vai para o
+// Esperando do coordenador. Aviso do mesmo aluno (parte que se cruza) não vira outro: a página mostra o andamento do que existe.
+const AVISO_COM_DONO = ['consultora', 'coordenador', 'aprovada', 'entendida', 'recusada'];
+const partesCruzam = (a, b) => a === b || (a !== 'rematricula' && b !== 'rematricula' && (a === 'matricula' || b === 'matricula'));
+const ddmmFaltou = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '';
+// o aviso do mesmo aluno no mês que já existe: qualquer um dela; de outra consultora, só os que têm dono
+async function avisoQueJaExiste(pedido) {
+  const { data, error } = await db.rpc('bonus_faltou_andamento', { p_mes: MONTH, p_aluno: pedido.aluno });
+  if (error || !Array.isArray(data)) return null;
+  return data.find(x => partesCruzam(x.parte, pedido.parte) && (x.de_voce || AVISO_COM_DONO.includes(x.situacao))) || null;
+}
+// os dois botões do motivo (Entendi só enquanto o aviso está com ela; o coordenador só com a janela aberta, dia 1º–10)
+function botoesFaltouHtml(id, soCoordenador = false) {
+  const pedir = contestacaoAberta(MONTH) ? `<button class="btn-sm btn-transfer" onclick="responderFaltou(${jsArg(id)}, true, this)">Quero a decisão do coordenador</button>` : '';
+  if (soCoordenador && !pedir) return '';
+  return `<div class="faltou-botoes" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    ${soCoordenador ? '' : `<button class="btn-sm btn-approve" onclick="responderFaltou(${jsArg(id)}, false, this)">Entendi</button>`}${pedir}</div>`;
+}
+// em que pé está o aviso que já existe (os mesmos textos da função bonus-faltou, pedido.ts → andamento)
+function andamentoFaltouTxt(ja) {
+  const dela = !!ja.de_voce, d = ddmmFaltou;
+  switch (ja.situacao) {
+    case 'consultora': return dela ? `Você já avisou esse aluno em ${d(ja.criado_em)}. A conferência explicou o motivo:`
+      : `Esse aluno já foi avisado por ${ja.quem} em ${d(ja.criado_em)}; a conferência explicou o motivo a ela, que ainda não respondeu.`;
+    case 'coordenador': return `Esse aviso já está com o coordenador desde ${d(ja.consultora_em || ja.criado_em)} (aviso ${dela ? 'seu' : `de ${ja.quem}`}).`;
+    case 'aprovada': return `Esse aviso já foi aprovado pelo coordenador em ${d(ja.decidido_em)}.`;
+    case 'recusada': return `O coordenador já decidiu esse aviso em ${d(ja.decidido_em)}: não incluir${dela && ja.resposta ? ` (${ja.resposta})` : ''}.`;
+    case 'entendida': return dela ? `Você já avisou esse aluno e marcou "Entendi" o motivo em ${d(ja.consultora_em)}.`
+      : `Esse aluno já foi avisado por ${ja.quem}, que entendeu o motivo em ${d(ja.consultora_em)}.`;
+    default: return `Você já avisou esse aluno em ${d(ja.criado_em)}: ${FALTOU_SIT[ja.situacao] || ja.situacao}.`;
+  }
+}
+function andamentoFaltouHtml(ja) {
+  const motivo = ja.de_voce && ja.explicacao && !['coordenador', 'aprovada', 'recusada'].includes(ja.situacao)
+    ? `<div style="margin-top:4px">🤖 ${escHtml(ja.explicacao)}</div>` : '';
+  const botoes = ja.de_voce && ja.situacao === 'consultora' ? botoesFaltouHtml(ja.id) : ja.de_voce && ja.situacao === 'entendida' ? botoesFaltouHtml(ja.id, true) : '';
+  return `<div>📌 ${escHtml(andamentoFaltouTxt(ja))}${motivo}${botoes}</div>`;
+}
+// depois de conferir: o que o banco gravou. A regra deixou de fora → o motivo com os dois botões; repetido → o andamento
+async function respostaFaltouFinal(r, pedido) {
+  if (!r || r.erro || !['coordenador', 'consultora'].includes(r.situacao) && !r.repetido) return respostaFaltouHtml(r);
+  if (!r.repetido) {
+    await recarregarFaltou();
+    const f = r.id ? FALTOU.find(x => x.id === r.id)
+      : FALTOU.find(x => x.aluno === pedido.aluno && x.parte === pedido.parte && Date.now() - Date.parse(x.criado_em) < 10 * 60e3);
+    if (f?.situacao === 'consultora') return `<div>🤖 ${escHtml(f.explicacao)}${botoesFaltouHtml(f.id)}</div>`;
+    if (f) return respostaFaltouHtml({ situacao: f.situacao, explicacao: f.explicacao });
+  }
+  const ja = await avisoQueJaExiste(pedido);   // o banco não gravou: outro aviso do aluno chegou antes
+  return ja ? andamentoFaltouHtml(ja) : respostaFaltouHtml(r);
+}
+async function responderFaltou(id, coordenador, btn) {
+  if (soOlhar()) return;   // "ver como consultora": só para olhar
+  const caixa = btn?.closest('.faltou-botoes');
+  caixa?.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const { data, error } = await db.rpc('bonus_faltou_responder', { p_id: id, p_coordenador: !!coordenador });
+  if (error) { caixa?.querySelectorAll('button').forEach(b => { b.disabled = false; }); alert('Não foi possível salvar: ' + error.message); return; }
+  const f = FALTOU.find(x => x.id === id);
+  if (f) { f.situacao = data; f.consultora_em = new Date().toISOString(); }
+  faltouMudou = true;
+  if (caixa) caixa.outerHTML = `<div style="margin-top:8px;font-weight:700">${data === 'coordenador'
+    ? '📨 Pronto: foi para o coordenador decidir. A resposta dele aparece em "Meus avisos".' : '👍 Pronto: aviso fechado.'}</div>`;
+  if (!btn?.closest('#modal-faltou')) { buildSectionNav(); renderSection(activeSection); }
+}
 async function enviarFaltou() {
   if (soOlhar()) return;   // "ver como consultora": só para olhar
   const btn = document.getElementById('faltou-enviar');
@@ -3208,10 +3275,14 @@ async function enviarFaltou() {
     const res = document.getElementById(`faltou-res-${k}`);
     const erro = validarFaltou(pedido);
     if (erro) { res.innerHTML = `<span style="color:#c62828">${escHtml(erro)}</span>`; continue; }
+    res.textContent = '⏳ Conferindo...';
+    // 07/12/2026 (Kaique): "se já tiver esse ID lá, você tem que falar como que está o andamento desse ID" — não abre outro
+    const ja = await avisoQueJaExiste(pedido);
+    if (ja) { res.innerHTML = andamentoFaltouHtml(ja); bloco.dataset.feito = '1'; continue; }
     res.textContent = '⏳ Conferindo na EVO...';
     const r = await chamarFaltou({ mes: MONTH, ...pedido });
-    res.innerHTML = respostaFaltouHtml(r);
     if (r && r.situacao) { bloco.dataset.feito = '1'; faltouMudou = true; }
+    res.innerHTML = await respostaFaltouFinal(r, pedido);
   }
   btn.disabled = false;
 }
@@ -3220,13 +3291,16 @@ function fecharFaltou() {
   if (faltouMudou) location.reload();   // a lista, as contestações e "Meus avisos" voltam do banco
 }
 function meusAvisosHtml() {
-  const meus = FALTOU.filter(f => f.mes === MONTH);
+  // 07/12/2026: os que esperam a resposta dela (o motivo + Entendi / Quero a decisão do coordenador) vêm primeiro
+  const meus = FALTOU.filter(f => f.mes === MONTH).sort((a, b) => (b.situacao === 'consultora') - (a.situacao === 'consultora'));
   if (!meus.length) return '';
-  const data = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '';
-  return `<div class="table-card" style="margin-top:16px"><div class="table-header"><h3>Meus avisos de ${escHtml(MONTH)}</h3></div>
+  const data = ddmmFaltou, esperando = meus.filter(f => f.situacao === 'consultora').length;
+  const SIT_DELA = { consultora: 'a conferência explicou o motivo: responda', entendida: 'você marcou Entendi' };
+  return `<div class="table-card" style="margin-top:16px"><div class="table-header"><h3>Meus avisos de ${escHtml(MONTH)}${esperando ? ` · ${esperando} esperando sua resposta` : ''}</h3></div>
     ${meus.map(f => `<div style="padding:10px 16px;border-top:1px solid var(--gray);font-size:13px">
-      <b>${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')}</b> — ${escHtml(FALTOU_SIT[f.situacao] || f.situacao)}${f.situacao === 'recusada' && f.resposta ? `: ${escHtml(f.resposta)}` : ''}
-      <span style="color:var(--mid)">· ${data(f.criado_em)}</span><div style="color:var(--mid);margin-top:2px">${escHtml(f.explicacao || '')}</div></div>`).join('')}</div>`;
+      <b>${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')}</b> — ${escHtml(SIT_DELA[f.situacao] || FALTOU_SIT[f.situacao] || f.situacao)}${f.situacao === 'recusada' && f.resposta ? `: ${escHtml(f.resposta)}` : ''}
+      <span style="color:var(--mid)">· ${data(f.criado_em)}</span><div style="color:var(--mid);margin-top:2px">${f.situacao === 'consultora' ? '🤖 ' : ''}${escHtml(f.explicacao || '')}</div>
+      ${f.situacao === 'consultora' ? botoesFaltouHtml(f.id) : f.situacao === 'entendida' ? botoesFaltouHtml(f.id, true) : ''}</div>`).join('')}</div>`;
 }
 
 // Coordenador: avisos do mês que a conferência deixou com ele (a regra não paga) — incluir mesmo assim ou não
@@ -3239,16 +3313,16 @@ function painelFaltou() {
   const data = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '';
   const card = (f) => `<div class="dispute-card">
     <div class="dispute-meta"><span class="tag tag-disputed">Esperando</span> <strong>${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')}</strong>
-      <span style="color:var(--mid);font-size:13px">pedida por ${escHtml(f.quem)} em ${data(f.criado_em)} · ${escHtml(FALTOU_PARTE_TXT[f.parte] || f.parte)}</span></div>
+      <span style="color:var(--mid);font-size:13px">pedida por ${escHtml(f.quem)} em ${data(f.criado_em)} · ${escHtml(FALTOU_PARTE_TXT[f.parte] || f.parte)}${f.consultora_em ? ` · leu o motivo e pediu sua decisão em ${data(f.consultora_em)}` : ''}</span></div>
     ${f.obs ? `<div style="font-size:13px;margin:6px 0">"${escHtml(f.obs)}"</div>` : ''}
     <div style="font-size:13px;margin:6px 0">🤖 ${escHtml(f.explicacao)}</div>
     <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
       <button class="btn-primary" onclick="incluirFaltou(${jsArg(f.id)})">Incluir mesmo assim</button>
       <button class="btn-cancel" onclick="recusarFaltou(${jsArg(f.id)})">Não incluir</button></div></div>`;
   return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Vendas que faltaram (${pend.length} esperando)</h3>
-    <p class="page-sub" style="margin-top:-6px">Avisos das consultoras ("minha venda não apareceu") conferidos na EVO com as regras do Bônus. Aqui ficam os que a regra deixou de fora: decida.</p>
+    <p class="page-sub" style="margin-top:-6px">Avisos das consultoras ("minha venda não apareceu") conferidos na EVO com as regras do Bônus. Quando a regra deixa a venda de fora, o motivo vai primeiro para a consultora; aqui ficam só os que ela pediu a sua decisão.</p>
     ${pend.map(card).join('')}
-    ${outros.length ? `<details style="margin:6px 0 18px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Resolvidos pela conferência ou por você (${outros.length})</summary>
+    ${outros.length ? `<details style="margin:6px 0 18px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Resolvidos, ou com a consultora (${outros.length})</summary>
       ${outros.map(f => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--gray)">${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')} — ${escHtml(FALTOU_SIT[f.situacao] || f.situacao)}${f.resposta ? `: ${escHtml(f.resposta)}` : ''} · ${escHtml(f.quem)} · ${data(f.criado_em)}</div>`).join('')}</details>` : ''}`;
 }
 function incluirFaltou(id) {
@@ -3649,7 +3723,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261207200514'),
+      import('../shared/bonus-config-editor.js?v=20261207201104'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
