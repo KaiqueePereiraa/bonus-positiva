@@ -6,10 +6,10 @@
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
 // 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o cartão saiu da tela Professores e mora na tela Bônus professores (telas/bonus-professores.js).
 // Mês antes do início do bônus: simulação — o R$ "se valesse" por professor e no total, sem a planilha de pagar.
-import * as dados from '../dados.js?v=20261207191301';
-import { esc, modal, toast, erro } from '../ui.js?v=20261207191301';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207191301';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207191301';
+import * as dados from '../dados.js?v=20261207191549';
+import { esc, modal, toast, erro } from '../ui.js?v=20261207191549';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207191549';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207191549';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
@@ -69,7 +69,7 @@ export function cartao(g, ctx) {
     <h2>Bônus dos professores — ${esc(mes)} <span class="selo ${g.fechado_em ? 'verde' : 'azul'}" style="text-transform:none;letter-spacing:0">${esc(status)}</span>
       ${g.ativo ? `<span class="mais"><button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha para pagar</button></span>` : ''}</h2>
     ${g.ativo ? '' : `<div class="faixa" style="display:block;margin-bottom:12px"><b>Simulação: ${esc(mes)} não é pago.</b> O bônus dos professores começa em ${esc(mesNome(g.cfg?.inicio))}.
-      Se valesse em ${esc(mes)}, seriam <b>${esc(brl(v.seria))}</b> (abaixo, por professor). Para pagar ${esc(mes)} também: ${ctx.ehSuper
+      Se valesse em ${esc(mes)}, seriam <b style="display:inline">${esc(brl(v.seria))}</b> (abaixo, por professor). Para pagar ${esc(mes)} também: ${ctx.ehSuper
         ? '<a href="#/configuracoes/professores">Configurações → Professores</a>, "Vale a partir de"'
         : 'o gestor da academia muda "Vale a partir de" em Configurações → Professores'}.</div>`}
     ${abertas.length || planosAbertos.length ? `<div class="faixa" style="display:block;margin-bottom:12px"><b>Esperando você: ${[abertas.length ? plural(abertas.length, 'contestação', 'contestações') : '', planosAbertos.length ? plural(planosAbertos.length, 'plano não lido', 'planos não lidos') : ''].filter(Boolean).join(' e ')}</b>

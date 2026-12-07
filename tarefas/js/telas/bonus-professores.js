@@ -5,9 +5,9 @@
 // Mês: os 6 últimos, como em Professores (o aviso do Painel abre já no mês: #/bonus-professores/AAAA-MM-01). Mês antes do início do
 // bônus aparece como simulação ("se valesse"), sem a planilha de pagar: ver não muda o que é pago.
 // Três estados, cada um com o que fazer: não carregou (tentar de novo), desligado (onde ligar) e ligado (o cartão).
-import * as dados from '../dados.js?v=20261207191301';
-import { esc, nomeMesCap } from '../ui.js?v=20261207191301';
-import * as bonusProf from './_bonus-professores.js?v=20261207191301';
+import * as dados from '../dados.js?v=20261207191549';
+import { esc, nomeMesCap } from '../ui.js?v=20261207191549';
+import * as bonusProf from './_bonus-professores.js?v=20261207191549';
 
 let escolhido = null;
 
