@@ -7,14 +7,16 @@
 //    "Esta não foi minha" e "Faltou uma experimental minha" (o banco recusa fora da janela e no "ver como" nada é enviado);
 //  • você × equipe (sem nome de colega), marcos e meses anteriores.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312) e a função professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261207164313';
-import { esc, toast, erro, modal } from '../ui.js?v=20261207164313';
-import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota } from '../professor-regras.js?v=20261207164313';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207164313';
+import * as dados from '../dados.js?v=20261207165023';
+import { esc, toast, erro, modal } from '../ui.js?v=20261207165023';
+import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota } from '../professor-regras.js?v=20261207165023';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207165023';
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
+// só o primeiro nome do aluno, também no "ver como professor" (o gestor vê exatamente o que o professor vê; a função já corta para ele)
+const primeiro = (n) => (/^\(/.test(String(n || '').trim()) ? String(n).trim() : String(n || '').trim().split(/\s+/)[0] || '—');
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 // dia 10 do mês seguinte (fim da conferência do mês)
 const proximoDia10 = (mes) => { const d = new Date(`${String(mes).slice(0, 7)}-10T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };
@@ -110,7 +112,7 @@ export async function render(el, ctx) {
       const r = await dados.professoresBonusNomes({ mes: p.mes, lista: nome });
       const ls = r.interessados || [];
       return { resumo: `${plural(ls.length, 'pessoa', 'pessoas')} nesta lista.`, aviso: r.aviso || '', cab: CAB,
-        linhas: ls.map((x) => [String(x.id_prospect ?? '—'), x.nome || '—', nomeUni(x.unidade), dm(x.data), hh(x.hora), x.atividade || '—', situacaoTexto(x.situacao, x.parte, 0).texto]),
+        linhas: ls.map((x) => [String(x.id_prospect ?? '—'), primeiro(x.nome), nomeUni(x.unidade), dm(x.data), hh(x.hora), x.atividade || '—', situacaoTexto(x.situacao, x.parte, 0).texto]),
         arquivo: `${nomeArquivo(`${TITULOS[nome] || 'lista'} ${mesNome(p.mes)}`)}.csv` };
     }, 'Buscando os nomes na EVO…');
   }));
@@ -124,7 +126,7 @@ async function preencherNomes(el, mes) {
   try {
     const r = await dados.professoresBonusNomes({ mes, lista: 'todas' });
     if (escolhido !== mes) return;
-    const nomes = new Map((r.interessados || []).map((x) => [chave(x.unidade, x.id_prospect, x.data), x.nome]));
+    const nomes = new Map((r.interessados || []).map((x) => [chave(x.unidade, x.id_prospect, x.data), primeiro(x.nome)]));
     el.querySelectorAll('[data-nome]').forEach((td) => { td.textContent = nomes.get(td.dataset.nome) || '—'; });
     if (r.aviso) el.querySelector('#aviso-nomes').textContent = r.aviso;
   } catch {

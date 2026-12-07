@@ -1,14 +1,14 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207164313';
-import * as dados from './dados.js?v=20261207164313';
-import { seloLicenca } from './conta-regras.js?v=20261207164313';
-import { hojeSP } from './regras.js?v=20261207164313';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207164313';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207164313';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207164313';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207164313';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207164313';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207164313';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207165023';
+import * as dados from './dados.js?v=20261207165023';
+import { seloLicenca } from './conta-regras.js?v=20261207165023';
+import { hojeSP } from './regras.js?v=20261207165023';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207165023';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207165023';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207165023';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207165023';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207165023';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207165023';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -198,7 +198,7 @@ function montarMenu() {
       navegar();
     });
   } else if (modoProfessor) {
-    $('sino').hidden = true;   // o professor não tem listas, avisos nem placar
+    $('sino').style.display = 'none';   // o professor não tem listas, avisos nem placar (o CSS do botão vence o hidden)
   } else if (perfil.unidade) {
     $('papel-usuario').textContent = `Consultora · ${ctx.nomeUnidade(perfil.unidade).replace('Positiva ', '')}`;
   }
@@ -282,7 +282,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261207164313`);
+    const tela = await import(`./telas/${modulo}.js?v=20261207165023`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
