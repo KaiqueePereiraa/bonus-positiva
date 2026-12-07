@@ -89,4 +89,5 @@ export const NOVIDADES = [
   { em: '2026-12-07', para: 'todos', texto: 'Novo sinal de carregando: ao abrir uma tela (e o Bônus, que é maior), aparece a marca da WasFit girando num anel, no lugar dos blocos cinza e da tela em branco.' },
   { em: '2026-12-07', para: 'gestor', texto: 'Bônus separado em dois no menu, em Equipe: Bônus recepção (o da equipe de vendas, igual antes) e Bônus professores (o cartão que ficava no fim da tela Professores). Em mês antes do início do bônus dos professores, a tela mostra quanto seria (simulação), sem a planilha de pagar.' },
   { em: '2026-12-07', para: 'consultora', texto: 'O item Bônus do menu agora se chama Bônus recepção. Dentro, continua tudo igual.' },
+  { em: '2026-12-07', para: 'gestor', texto: 'Bônus professores: agora mostra os alunos de cada aula experimental com o nome (da EVO) e a situação — fechou no dia, fechou depois do dia (não paga) ou não fechou —, com filtro por professor e por situação e a planilha. As colunas Fechou depois e Não fechou abrem os nomes. No mês da conferência (dia 1º ao 10), um aviso diz até quando os professores contestam e quantos ainda não têm login.' },
 ];

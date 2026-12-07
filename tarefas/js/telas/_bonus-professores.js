@@ -6,17 +6,18 @@
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
 // 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o cartão saiu da tela Professores e mora na tela Bônus professores (telas/bonus-professores.js).
 // Mês antes do início do bônus: simulação — o R$ "se valesse" por professor e no total, sem a planilha de pagar.
-import * as dados from '../dados.js?v=20261207191549';
-import { esc, modal, toast, erro } from '../ui.js?v=20261207191549';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207191549';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207191549';
+import * as dados from '../dados.js?v=20261207193132';
+import { esc, modal, toast, erro } from '../ui.js?v=20261207193132';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261207193132';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207193132';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
 const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
 const CAB = ['Código EVO', 'Nome', 'Unidade', 'Data', 'Hora', 'Atividade', 'Professor', 'Situação'];
 const TITULOS = { experimentais: 'Experimentais', compras: 'Compras no mesmo dia', pendentes: 'Pendentes', sem_professor: 'Experimentais sem professor na agenda',
-  sem_professor_compras: 'Compras no dia sem professor na agenda', candidatos: 'Quem teve aula, presença, cadastro ou compra no dia' };
+  sem_professor_compras: 'Compras no dia sem professor na agenda', depois: 'Fecharam depois do dia (não pagam)',
+  nao: 'Não fecharam (ou fecharam e cancelaram no mês)', candidatos: 'Quem teve aula, presença, cadastro ou compra no dia' };
 const TIPO = { nao_foi_minha: 'Esta não foi minha', faltou: 'Faltou uma experimental minha' };
 
 export async function carregar(mes) {
@@ -41,13 +42,15 @@ export function cartao(g, ctx) {
       <td class="nome">${esc(p.professor)}<span class="sub">${u ? (u.ativo ? 'tem usuário' : 'usuário desativado') : 'sem usuário'}</span>${porUnidade}</td>
       <td>${n(p.experimentais, 'experimentais', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${n(p.compras, 'compras', { prof: p.professor, un: ctx.unidade || '' })}</td>
+      <td>${n(p.depois || 0, 'depois', { prof: p.professor, un: ctx.unidade || '' })}</td>
+      <td>${n(p.nao || 0, 'nao', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${p.pct == null ? '—' : `${p.pct}%`}${regua ? `<span class="sub">${p.passa ? '✓ acima da régua' : 'abaixo da régua'}</span>` : ''}</td>
       <td>${g.ativo ? `<b>${esc(brl(p.total))}</b>` : `<b style="color:var(--mid)">${esc(brl(p.seria))}</b><span class="sub">se valesse</span>`}${p.pendentes ? `<span class="sub">pendente: ${n(p.pendentes, 'pendentes', { prof: p.professor, un: ctx.unidade || '' })}</span>` : ''}</td>
       <td class="acoes"><button class="btn sec" style="padding:6px 10px;font-size:12px" data-ver-prof="${esc(p.professor)}">Ver o painel</button></td>
     </tr>`;
   }).join('');
   const sem = v.sem.experimentais ? `<tr><td class="nome">Sem professor na agenda<span class="sub">não entra no bônus de ninguém</span></td>
-      <td>${n(v.sem.experimentais, 'sem_professor', { un: ctx.unidade || '' })}</td><td>${n(v.sem.compras, 'sem_professor_compras', { un: ctx.unidade || '' })}</td>
+      <td>${n(v.sem.experimentais, 'sem_professor', { un: ctx.unidade || '' })}</td><td>${n(v.sem.compras, 'sem_professor_compras', { un: ctx.unidade || '' })}</td><td></td><td></td>
       <td></td><td>—</td><td></td></tr>` : '';
   const abertas = (g.contestacoes || []).filter((c) => c.status === 'aberta' && (!ctx.unidade || c.unidade === ctx.unidade));
   const decididas = (g.contestacoes || []).filter((c) => c.status !== 'aberta' && (!ctx.unidade || c.unidade === ctx.unidade));
@@ -65,19 +68,26 @@ export function cartao(g, ctx) {
       <span class="linha-acoes" style="flex:none"><button class="btn verde" style="padding:6px 12px;font-size:12px" data-plano="${esc(x.unidade)}|${esc(x.id_prospect)}|${esc(String(x.data).slice(0, 10))}" data-vale="1">Vale</button>
       <button class="btn sec" style="padding:6px 12px;font-size:12px" data-plano="${esc(x.unidade)}|${esc(x.id_prospect)}|${esc(String(x.data).slice(0, 10))}" data-vale="0">Não vale</button></span></div>`;
 
+  // 331: a conferência do mês (dia 1º ao 10): cada professor contesta pelo painel dele, e só com login
+  const janelaAberta = !!(g.ativo && g.janela?.aberta && g.janela.mes === g.mes);
+  const semLogin = v.professores.filter((p) => !p.usuario?.ativo).length;
   return `<div class="cartao" id="bonus-prof">
     <h2>Bônus dos professores — ${esc(mes)} <span class="selo ${g.fechado_em ? 'verde' : 'azul'}" style="text-transform:none;letter-spacing:0">${esc(status)}</span>
       ${g.ativo ? `<span class="mais"><button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha para pagar</button></span>` : ''}</h2>
     ${g.ativo ? '' : `<div class="faixa" style="display:block;margin-bottom:12px"><b>Simulação: ${esc(mes)} não é pago.</b> O bônus dos professores começa em ${esc(mesNome(g.cfg?.inicio))}.
-      Se valesse em ${esc(mes)}, seriam <b style="display:inline">${esc(brl(v.seria))}</b> (abaixo, por professor). Para pagar ${esc(mes)} também: ${ctx.ehSuper
-        ? '<a href="#/configuracoes/professores">Configurações → Professores</a>, "Vale a partir de"'
-        : 'o gestor da academia muda "Vale a partir de" em Configurações → Professores'}.</div>`}
+      Se valesse em ${esc(mes)}, seriam <b style="display:inline">${esc(brl(v.seria))}</b> (abaixo, por professor).${g.janela?.aberta && g.janela.mes === g.mes ? ` Para pagar ${esc(mes)} também, ${ctx.ehSuper
+        ? 'mude "Vale a partir de" em <a href="#/configuracoes/professores">Configurações → Professores</a>'
+        : 'o gestor da academia muda "Vale a partir de" em Configurações → Professores'}: o mês passa a valer, os professores contestam até ${esc(dm(g.janela.ate))} e o valor fecha no dia 11.` : ''}</div>`}
+    ${janelaAberta ? `<div class="faixa" style="display:block;margin-bottom:12px;background:#F4F7FB;border-color:#D8E1EC;color:var(--dark)"><b>Conferência de ${esc(mes)}: aberta até ${esc(dm(g.janela.ate))}.</b>
+      Cada professor confere os alunos dele e contesta pelo painel dele ("Esta não foi minha" e "Faltou uma experimental minha"); você decide aqui embaixo.
+      ${semLogin ? `${semLogin === v.professores.length ? 'Nenhum professor tem login ainda' : `${plural(semLogin, 'professor ainda não tem', 'professores ainda não têm')} login`}: sem login, ele não consegue contestar.
+        ${ctx.ehSuper ? '<a href="#/configuracoes/usuarios">Criar o login em Configurações → Usuários</a> (papel Professor).' : 'Peça ao gestor da academia para criar o login (Configurações → Usuários, papel Professor).'}` : 'Todos os professores têm login.'}</div>` : ''}
     ${abertas.length || planosAbertos.length ? `<div class="faixa" style="display:block;margin-bottom:12px"><b>Esperando você: ${[abertas.length ? plural(abertas.length, 'contestação', 'contestações') : '', planosAbertos.length ? plural(planosAbertos.length, 'plano não lido', 'planos não lidos') : ''].filter(Boolean).join(' e ')}</b>
       Enquanto você não decide, fica em R$ 0 e aparece como "pendente" na planilha; o professor vê a resposta no painel dele.</div>` : ''}
     <p class="dica" style="margin-bottom:10px">Paga ${esc(brl(g.cfg?.valor))} por compra no mesmo dia da aula experimental${regua ? `, para quem passa de ${esc(g.cfg?.regua_pct)}% de fechamento no dia (somando as unidades)` : ''}.
       ${g.janela?.aberta && bonusValeNoMes(g.cfg, g.janela.mes) ? `Os professores conferem ${esc(mesNome(g.janela.mes))} e contestam pelo painel deles até ${esc(dm(g.janela.ate))}.` : ''}</p>
-    ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Compras no dia</th><th>Fechou no dia</th><th>${g.ativo ? 'Bônus' : 'Se valesse'}</th><th></th></tr></thead>
-      <tbody>${linhas}${sem}<tr><td class="nome">Total do mês</td><td></td><td></td><td></td><td><b>${esc(brl(g.ativo ? v.total : v.seria))}</b>${g.ativo ? '' : '<span class="sub">se valesse</span>'}</td><td></td></tr></tbody></table></div>`
+    ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Fechou no dia</th><th>Fechou depois</th><th>Não fechou</th><th>% no dia</th><th>${g.ativo ? 'Bônus' : 'Se valesse'}</th><th></th></tr></thead>
+      <tbody>${linhas}${sem}<tr><td class="nome">Total do mês</td><td></td><td></td><td></td><td></td><td></td><td><b>${esc(brl(g.ativo ? v.total : v.seria))}</b>${g.ativo ? '' : '<span class="sub">se valesse</span>'}</td><td></td></tr></tbody></table></div>`
       : '<div class="vazio">Nenhuma experimental com professor neste mês ainda.</div>'}
     ${abertas.length || planosAbertos.length || decididas.length ? `<h2 style="margin-top:18px">Contestações e planos não lidos</h2>
       ${abertas.map(contestacao).join('')}${planosAbertos.map(plano).join('')}${decididas.map(contestacao).join('')}` : ''}
@@ -94,8 +104,10 @@ export function ligar(el, g, ctx, deNovo) {
     const { bl: lista, prof, un } = b.dataset;
     const titulo = `${TITULOS[lista] || 'Lista'}${prof ? ` · ${prof}` : ''}${un ? ` · ${nomeUni(un)}` : ''} · ${mesNome(g.mes)}`;
     abrirLista(titulo, async () => {
-      const r = await dados.professoresBonusNomes({ mes: g.mes, lista, professor: prof || null, unidade: un || null });
-      const ls = r.interessados || [];
+      // 331: fechou depois / não fechou saem da lista "todas" do professor, separadas aqui pela situação (mesmo filtro das contagens)
+      const separar = { depois: 'depois', nao: 'nao' }[lista];
+      const r = await dados.professoresBonusNomes({ mes: g.mes, lista: separar ? 'todas' : lista, professor: prof || null, unidade: un || null });
+      const ls = (r.interessados || []).filter((x) => !separar || grupoSituacao(x.situacao) === separar);
       return { resumo: `${plural(ls.length, 'pessoa', 'pessoas')} nesta lista.`, aviso: r.aviso || '', cab: CAB,
         linhas: ls.map((x) => [String(x.id_prospect ?? '—'), x.nome || '—', nomeUni(x.unidade), dm(x.data), hh(x.hora), x.atividade || '—',
           x.professor || '—', situacaoTexto(x.situacao, x.parte, 0).texto]),

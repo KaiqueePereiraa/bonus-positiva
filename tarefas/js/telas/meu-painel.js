@@ -11,13 +11,13 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261207191549';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261207191549';
-import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261207191549';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261207191549';
-import { mensagemDoContato } from '../cadencia.js?v=20261207191549';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207191549';
+import * as dados from '../dados.js?v=20261207193132';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261207193132';
+import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261207193132';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261207193132';
+import { mensagemDoContato } from '../cadencia.js?v=20261207193132';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207193132';
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -48,6 +48,7 @@ export async function render(el, ctx) {
   const contestadas = new Set((p.contestacoes || []).filter((c) => c.tipo === 'nao_foi_minha').map((c) => chave(c.unidade, c.id_prospect, c.data)));
   const lista = (n, nomeLista, texto) => numLista(n, { lista: nomeLista }, esc(texto));
   const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
+  const grupos = contarGrupos(p.linhas);   // 331: fechou no dia · fechou depois · não fechou (somam as experimentais)
 
   const regua = topo.regua ? `<div style="margin-top:12px">
       <div class="barra" role="progressbar" aria-valuenow="${topo.regua.pct}" aria-valuemin="0" aria-valuemax="100" style="position:relative">
@@ -59,7 +60,7 @@ export async function render(el, ctx) {
     const s = situacaoTexto(l.cat, l.parte, l.valor);
     const k = chave(l.u, l.p, l.d);
     const jaContestou = contestadas.has(k);
-    return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line)">
+    return `<div data-grupo="${grupoSituacao(l.cat)}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line)">
       <div style="min-width:0"><b data-nome="${esc(k)}">…</b>
         <small style="display:block;color:var(--mid)">${esc(dm(l.d))} ${esc(hh(l.h))} · ${esc(l.a || 'aula')}${variasUnidades ? ` · ${esc(nomeUni(l.u))}` : ''}</small>
         ${l.era ? `<small style="display:block;color:var(--mid)">veio de ${esc(l.era)} (contestação aceita)</small>` : ''}</div>
@@ -98,6 +99,10 @@ export async function render(el, ctx) {
     ${cartaoContato(lc, nomeUni)}
     <div class="cartao">
       <h2>Minhas experimentais de ${esc(mesNome(p.mes))}</h2>
+      ${linhas ? `<div class="linha-acoes" style="margin-bottom:6px;flex-wrap:wrap">${Object.entries(GRUPOS_SITUACAO).map(([k, r]) =>
+        `<button class="btn sec" style="padding:6px 10px;font-size:12px" data-grupo-filtro="${k}">${esc(r)}: <b>${grupos[k]}</b></button>`).join('')}
+        <button class="btn sec" style="padding:6px 10px;font-size:12px" data-grupo-filtro="">Todas</button></div>
+        <p class="dica" style="margin-bottom:6px">Fechou depois do dia = o aluno comprou, mas não no dia da aula: não paga. Toque num grupo para ver só esses alunos.</p>` : ''}
       ${linhas ? `<div>${linhas}</div>
         <p class="dica" id="aviso-nomes" style="margin-top:8px">Os nomes vêm da EVO agora (só o primeiro nome) e não ficam guardados.</p>${nota ? `<p class="dica" style="margin-top:4px">${esc(nota)}</p>` : ''}`
         : '<div class="vazio">Nenhuma experimental com você neste mês ainda.</div>'}
@@ -127,6 +132,12 @@ export async function render(el, ctx) {
   el.querySelectorAll('[data-nao-foi]').forEach((b) => b.addEventListener('click', () => naoFoiMinha(p, b.dataset.naoFoi, ctx, el)));
   el.querySelector('#faltou')?.addEventListener('click', () => faltou(p, ctx, el));
   ligarContato(el, lc, nomeUni, () => render(el, ctx));
+  // 331: mostra só um grupo das experimentais (as linhas e os nomes já estão na tela; não vai à EVO). N linhas para o número N.
+  el.querySelectorAll('[data-grupo-filtro]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.grupoFiltro;
+    el.querySelectorAll('[data-grupo]').forEach((r) => { r.style.display = !k || r.dataset.grupo === k ? '' : 'none'; });
+    el.querySelectorAll('[data-grupo-filtro]').forEach((x) => { x.style.borderColor = k && x === b ? 'var(--dark)' : ''; });
+  }));
   if (linhas) preencherNomes(el, p.mes);
 }
 

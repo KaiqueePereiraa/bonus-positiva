@@ -163,19 +163,38 @@ export function linhasGestor(g = {}, unidade = '') {
   const valor = num(g.cfg?.valor), ativo = !!g.ativo;
   // seria: o R$ "se valesse" (mês antes do início do bônus, 07/12/2026): a mesma conta, sem olhar se o mês vale; não vai para a planilha
   const seria = (p, pagas) => (p.passa ? Math.round(num(pagas) * valor * 100) / 100 : 0);
+  // 331: fechou depois e não fechou (inclui quem cancelou no mês), da unidade escolhida ou de todas; com as compras no dia somam as experimentais
+  const sit = (prof, k) => (g.situacoes || []).filter((s) => s.professor === prof && (!unidade || s.unidade === unidade)).reduce((t, s) => t + num(s[k]), 0);
   const professores = (g.professores || []).map((p) => {
     const unidades = Object.entries(p.por_unidade || {}).map(([u, x]) => ({ u, experimentais: num(x.experimentais), compras: num(x.compras),
       pagas: num(x.pagas), pendentes: num(x.sem_plano) + num(x.abertas) }));
-    if (!unidade) return { ...p, unidades, seria: seria(p, p.pagas) };
+    if (!unidade) return { ...p, unidades, seria: seria(p, p.pagas), depois: sit(p.professor, 'depois'), nao: sit(p.professor, 'nao') };
     const x = unidades.find((y) => y.u === unidade);
     if (!x) return null;
     return { ...p, unidades: [x], experimentais: x.experimentais, compras: x.compras, pagas: x.pagas, pendentes: x.pendentes,
-      total: ativo && p.passa ? Math.round(x.pagas * valor * 100) / 100 : 0, seria: seria(p, x.pagas) };
+      total: ativo && p.passa ? Math.round(x.pagas * valor * 100) / 100 : 0, seria: seria(p, x.pagas),
+      depois: sit(p.professor, 'depois'), nao: sit(p.professor, 'nao') };
   }).filter(Boolean);
   const sem = Object.entries(g.sem_professor || {}).filter(([u]) => !unidade || u === unidade)
     .reduce((s, [, x]) => ({ experimentais: s.experimentais + num(x.experimentais), compras: s.compras + num(x.compras) }), { experimentais: 0, compras: 0 });
   return { professores, sem, total: unidade ? professores.reduce((s, p) => s + num(p.total), 0) : num(g.total),
     seria: Math.round(professores.reduce((s, p) => s + num(p.seria), 0) * 100) / 100 };
+}
+
+// 07/12/2026 (331; Kaique: "cadê quem são os alunos? … Quantas pessoas que fecharam depois de um dia, para ele saber quem ele perdeu"): cada experimental em um de 3 grupos que somam as experimentais — fechou no dia (paga ou plano
+// ainda não lido), fechou depois do dia (comprou, mas não no dia da aula: não paga; é quem o professor "perdeu") e não fechou (inclui
+// quem fechou e cancelou no mês). Gympass/convênio fica fora da conta.
+export function grupoSituacao(cat) {
+  if (cat === 'paga' || cat === 'sem_plano') return 'dia';
+  if (cat === 'depois') return 'depois';
+  if (cat === 'nao' || cat === 'cancelou') return 'nao';
+  return cat === 'fora' ? 'fora' : 'outro';
+}
+export const GRUPOS_SITUACAO = { dia: 'Fechou no dia', depois: 'Fechou depois do dia', nao: 'Não fechou' };
+export function contarGrupos(linhas = []) {
+  const c = { dia: 0, depois: 0, nao: 0 };
+  for (const l of linhas || []) { const k = grupoSituacao(l?.cat ?? l?.situacao); if (k in c) c[k] += 1; }
+  return c;
 }
 
 // planilha para pagar (cartão do gestor): professor, compras e R$; a última linha é o total
