@@ -1,6 +1,6 @@
 // Bônus dentro da Central (07/12/2026, Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba
 // separada.").
-// A página do Bônus (site/bonus/index.html: abas, vendas, contestações, "minha venda não apareceu", disputas, ranking, regras,
+// A página do Bônus (site/tarefas/bonus.html, desde 07/12 junto da Central; antes site/bonus/: abas, vendas, contestações, "minha venda não apareceu", disputas, ranking, regras,
 // publicação, tempo real, planilhas e PDFs) abre aqui numa moldura, sem o cabeçalho dela. O menu, o nome, o tema e o "Sair" são os
 // da Central. Nenhuma regra de cálculo mudou: é a mesma página, no mesmo lugar.
 // Por que moldura e não reescrever a página nos componentes da Central: docs/specs/2026-12-07-bonus-na-central-design.md.
@@ -10,7 +10,7 @@
 // - Mês e aba ficam no endereço (#/bonus/mes=…&aba=…): o F5 e o "voltar" continuam no mesmo mês (bonus-moldura.js).
 // - Altura: a moldura ocupa o resto da tela, abaixo do topo, e rola por dentro. Assim as janelas do Bônus (contestar, defesa,
 //   detalhe da semana) abrem no meio da tela, também no celular.
-import { enderecoDaMoldura, mesEAbaDaRota } from '../bonus-moldura.js?v=20261207171455';
+import { enderecoDaMoldura, mesEAbaDaRota } from '../bonus-moldura.js?v=20261207171606';
 
 const ESTILO = `body[data-rota="bonus"] .principal{height:100vh;height:100dvh}
 body[data-rota="bonus"] .conteudo{flex:1 1 auto;min-height:0;padding:0;max-width:none;gap:0}

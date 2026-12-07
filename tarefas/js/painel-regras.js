@@ -1,6 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261207171455';
+import { semanaDe } from './regras.js?v=20261207171606';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261207171606';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -267,7 +268,7 @@ export function resumoAtividade(a, nomes = {}) {
 // esperando a decisão do coordenador (bonus_pendencias, um objeto por mês)
 export function itensBonus(pend) {
   if (!pend) return [];
-  const rota = `../bonus/index.html?mes=${encodeURIComponent(pend.mes)}`;
+  const rota = rotaDoBonus({ mes: pend.mes, aba: 'disputes' });   // (07/12/2026) o Bônus fica na Central: abre já em Disputas, onde se decide
   const l = [];
   if (pend.faltou > 0) l.push({ texto: pend.faltou === 1 ? `1 venda que uma consultora avisou que não apareceu espera sua decisão no Bônus (${pend.mes}).`
       : `${pend.faltou} vendas que as consultoras avisaram que não apareceram esperam sua decisão no Bônus (${pend.mes}).`,

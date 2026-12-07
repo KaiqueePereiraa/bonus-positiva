@@ -1,4 +1,4 @@
-// Meta da semana do Bônus (resumo do "Meu dia"). Mesmas regras da página do Bônus (site/bonus/index.html):
+// Meta da semana do Bônus (resumo do "Meu dia"). Mesmas regras da página do Bônus (site/tarefas/bonus.html):
 // o mês é dividido em exatamente 4 semanas — dias soltos do começo entram na 1ª e os do fim na 4ª — e as faixas são
 // Club 6/9/12 (4/7/10 a partir de novembro/2026) e Acqua 2/3/4 contratos "de meta" (cadastro, rematrícula ou venda completa) na semana.
 // Dezembro/2026 em diante (comissão aprovada em 24/11/2026): Laranjeiras + República são uma equipe só — contam as vendas
@@ -6,7 +6,8 @@
 // Bônus configurável (27/11/2026): quando minha_meta_semana traz a configuração da equipe dela (config_equipe), as faixas e as
 // unidades que contam vêm dela (site/shared/bonus-motor.js); sem configuração, as regras antigas abaixo.
 // Puro: testado em tests/bonus-meta.test.js e tests/bonus-config-meta.test.js.
-import { faixasSemana, versaoDoMes, equipeDaUnidade } from '../../shared/bonus-motor.js?v=20261207171455';
+import { faixasSemana, versaoDoMes, equipeDaUnidade } from '../../shared/bonus-motor.js?v=20261207171606';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261207171606';
 
 // Equipe da consultora no dia, pela configuração que veio junto com minha_meta_semana (dados.minhaMetaSemana)
 export const equipeDoDia = (meta, hoje, unidade) => equipeDaUnidade(versaoDoMes(meta?.config_versoes, hoje), unidade);
@@ -85,5 +86,6 @@ export function painelMeta(r, hoje, unidade) {
   return { marcos, pct: Math.min(100, Math.round((100 * r.feitos) / topo)), dias, frase, topo };
 }
 
-// (01/12/2026) link do quadro da meta para o Bônus no mês da meta: do dia 1º ao 10 a página do Bônus abre no mês que fechou
-export const linkBonus = (meta) => (meta?.mes ? `../bonus/index.html?mes=${encodeURIComponent(meta.mes)}` : '../bonus/index.html');
+// (01/12/2026) link do quadro da meta para o Bônus no mês da meta: do dia 1º ao 10 a página do Bônus abre no mês que fechou.
+// (07/12/2026) o Bônus fica dentro da Central: o link é a tela #/bonus, no mesmo mês
+export const linkBonus = (meta) => rotaDoBonus({ mes: meta?.mes });

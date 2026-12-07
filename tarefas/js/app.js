@@ -1,19 +1,21 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207171455';
-import * as dados from './dados.js?v=20261207171455';
-import { seloLicenca } from './conta-regras.js?v=20261207171455';
-import { hojeSP } from './regras.js?v=20261207171455';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207171455';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207171455';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207171455';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207171455';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207171455';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207171455';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207171606';
+import * as dados from './dados.js?v=20261207171606';
+import { seloLicenca } from './conta-regras.js?v=20261207171606';
+import { hojeSP } from './regras.js?v=20261207171606';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207171606';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207171606';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207171606';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207171606';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207171606';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207171606';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
 let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
-const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, ehProfessor: modoProfessor });
+// Bônus no menu: quem está logado tem o Bônus; no "Ver como consultora", ela também (senão o item some, como na tela dela) (07/12/2026)
+const temBonus = () => areasDoPerfil(perfilReal).bonus && (!verComoId || areasDoPerfil(perfil).bonus);
+const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor });
 
 const $ = (id) => document.getElementById(id);
 const icone = (n) => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -174,7 +176,7 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu, temTreinos, ehProfessor: modoProfessor }).map((i) => {
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: temBonus(), trilha: trilhaNoMenu, temTreinos, ehProfessor: modoProfessor }).map((i) => {
     const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
     grupoAtual = i.grupo;
     return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
@@ -183,7 +185,7 @@ function montarMenu() {
   $('papel-usuario').textContent = modoProfessor ? 'Professor' : !ehAdmin ? 'Consultora' : souSuper ? 'Administrador geral'
     : `Coordenador · ${ctx.unidades.map((u) => u.nome.replace('Positiva ', '')).join(', ') || 'sem unidade'}`;
   $('avatar').textContent = (verComoProf || perfil.nome || perfil.email || '?').trim()[0].toUpperCase();
-  $('trocar-area').hidden = !areasDoPerfil(perfilReal).bonus;
+  // "Trocar de área" fica sempre escondido (07/12/2026): o Bônus é uma tela da Central e o login não pergunta mais a área
   if (souAdmin) ligarVerComo();
   if (ehAdmin) {
     const sel = $('sel-unidade');
@@ -282,7 +284,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261207171455`);
+    const tela = await import(`./telas/${modulo}.js?v=20261207171606`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {

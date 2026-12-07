@@ -8,7 +8,7 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261207171455">
+<link rel="stylesheet" href="shared/marca.css?v=20261207171606">
 <script>window.__hashInicial = location.hash;</script>
 <style>
 #tela{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--fundo);position:relative;overflow:hidden;padding:24px}
@@ -19,7 +19,6 @@
 .trocar-tema svg{width:20px;height:20px}
 .marca-wasfit{height:30px;width:auto;margin:0 auto 28px;display:block}
 
-.caixa.larga{max-width:720px}
 .topo{text-align:center;margin-bottom:28px}
 .topo .logo-img{height:84px;width:auto;margin:0 auto 16px}
 .topo h1{font-size:22px;font-weight:600;letter-spacing:-.3px;line-height:1.3;color:var(--texto)}
@@ -46,24 +45,13 @@
 .msg.erro{color:var(--danger)}
 .msg.ok{color:var(--success)}
 .ajuda{color:var(--suave);font-size:14px;line-height:1.5;margin-bottom:20px;text-align:center}
-.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.opcao{display:flex;flex-direction:column;gap:10px;text-align:left;padding:26px 22px;border-radius:18px;border:2px solid var(--line);background:var(--white);cursor:pointer;text-decoration:none;color:var(--dark);transition:border-color .2s,transform .2s,box-shadow .2s;position:relative;overflow:hidden}
-.opcao::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:5px;background:var(--grad-brand);transform:scaleX(0);transform-origin:left;transition:transform .3s}
-.opcao:hover{border-color:var(--primaria-forte);transform:translateY(-2px);box-shadow:var(--shadow)}
-.opcao:hover::after{transform:scaleX(1)}
-.opcao .icone{width:46px;height:46px;border-radius:12px;background:color-mix(in oklch,var(--primaria) 18%,transparent);color:var(--primaria-forte);display:flex;align-items:center;justify-content:center}
-.opcao strong{font-size:16px;font-weight:600;letter-spacing:-.1px}
-.opcao span{font-size:14px;color:var(--suave);line-height:1.45}
-.rodape{display:flex;justify-content:space-between;align-items:center;margin-top:24px;font-size:14px;color:var(--suave)}
-.rodape .link{margin:0}
 [hidden]{display:none!important}
 .btn:active{transform:scale(.98)}
-.rodape-acoes{display:flex;gap:18px;align-items:center}
 .aceite{font-size:13px;color:var(--suave);text-align:center;margin-top:12px;line-height:1.45}
 .aceite a,.legal a{color:var(--primaria-forte)}
 .legal{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;margin-top:18px;font-size:13px;color:var(--suave)}
 .legal a{text-decoration:none}.legal a:hover{text-decoration:underline}
-@media (max-width:560px){.caixa{padding:36px 22px}.opcoes{grid-template-columns:1fr}}
+@media (max-width:560px){.caixa{padding:36px 22px}}
 </style>
 </head>
 <body>
@@ -106,22 +94,6 @@
       <p class="msg" id="msg-nova" role="alert"></p>
     </form>
 
-    <section id="escolha" hidden>
-      <p class="ajuda" id="ola"></p>
-      <div class="opcoes">
-        <a class="opcao" href="bonus/index.html" id="opcao-bonus">
-          <div class="icone"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-          <strong>Controle de Bônus</strong>
-          <span>Bônus, vendas, contestações e pagamentos do mês.</span>
-        </a>
-        <a class="opcao" href="tarefas/index.html">
-          <div class="icone"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-          <strong>Central de Tarefas</strong>
-          <span>Inadimplência, risco de abandono e "Por que não fechou?".</span>
-        </a>
-      </div>
-      <div class="rodape"><span id="quem"></span><span class="rodape-acoes"><button class="link" type="button" id="ir-academias" hidden>← Trocar de academia</button><button class="link" type="button" id="sair">Sair</button></span></div>
-    </section>
 
     <section id="sem-acesso" hidden>
       <p class="ajuda" id="sem-acesso-txt">Seu usuário ainda não tem acesso liberado. Fale com o administrador.</p>
@@ -134,13 +106,12 @@
 </main>
 
 <script type="module">
-import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261207171455';
+import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261207171606';
 
 const $ = (id) => document.getElementById(id);
-const telas = ['form-login', 'form-esqueci', 'form-nova', 'escolha', 'sem-acesso', 'carregando'];
+const telas = ['form-login', 'form-esqueci', 'form-nova', 'sem-acesso', 'carregando'];
 const mostrar = (id) => {
   telas.forEach((t) => { $(t).hidden = t !== id; });
-  $('caixa').classList.toggle('larga', id === 'escolha');
   const foco = $(id).querySelector('input');
   if (foco) foco.focus();
 };
@@ -196,7 +167,6 @@ async function seguir() {
   if (!perfil) return mostrar('form-login');
   let conta = null;
   try { ({ data: conta } = await sb.rpc('minha_conta')); } catch { /* sem conta */ }
-  const nome1 = (perfil.nome || perfil.email).split(' ')[0];
   // academia bloqueada (pagamento em atraso) ou encerrada: só o master entra (27/11/2026)
   if (conta && conta.ativa === false && !conta.master) {
     $('sem-acesso-txt').textContent = conta.encerrada ? 'Esta academia foi encerrada na Wasfit gestão. Fale com a WasFit se precisar da cópia dos dados.'
@@ -205,19 +175,14 @@ async function seguir() {
   }
   // Master admin (WasFit): depois do login cai no painel das academias e escolhe qual acessar (pedido de 26/11/2026)
   if (conta?.master && (busca.has('academias') || !escolheuAcademia())) return location.replace('master/');   // painel master da WasFit
+  // (07/12/2026, Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba separada.")
+  // O Bônus fica dentro da Central (menu → Equipe → Bônus): o login não pergunta mais "Bônus ou Central" e vai direto para a Central.
+  // O master troca de academia pela etiqueta da academia no topo da Central.
   const areas = areasDoPerfil(perfil);
-  let temBonus = areas.bonus;
-  if (temBonus) { try { const { data } = await sb.rpc('tem_bonus'); if (data === false) temBonus = false; } catch { /* mantém */ } }
-  if (areas.tarefas && (temBonus || conta?.master)) {
-    $('titulo').textContent = `Olá, ${nome1}`;
-    $('ola').textContent = conta?.nome ? `${conta.nome} · o que você quer acessar?` : 'O que você quer acessar?';
-    $('opcao-bonus').hidden = !temBonus;
-    $('ir-academias').hidden = !conta?.master;
-    $('quem').textContent = perfil.email;
-    return mostrar('escolha');
-  }
   if (areas.tarefas) return location.replace('tarefas/index.html');
-  if (temBonus) return location.replace('bonus/index.html');
+  // Só o Bônus, sem a Central (ninguém hoje): não há mais página separada para ela, então explica em vez de mandar para lá (sem volta
+  // e sem ficar indo e voltando entre o login e o Bônus)
+  if (areas.bonus) $('sem-acesso-txt').textContent = 'O Bônus agora fica dentro da Central de Tarefas, e seu usuário ainda não tem a Central liberada. Peça ao gestor da academia para liberar a Central para você.';
   mostrar('sem-acesso');
 }
 
@@ -265,8 +230,6 @@ document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click'
   mostrar(b.dataset.ir === 'esqueci' ? 'form-esqueci' : 'form-login');
 }));
 const sairTudo = () => { marcarEscolha(false); sair(); };
-$('sair').addEventListener('click', sairTudo);
-$('ir-academias').addEventListener('click', () => { marcarEscolha(false); location.href = 'master/'; });
 $('trocar-tema').addEventListener('click', () => {
   const escuro = document.documentElement.dataset.tema !== 'escuro';
   if (escuro) document.documentElement.dataset.tema = 'escuro'; else delete document.documentElement.dataset.tema;

@@ -1,6 +1,8 @@
 // Bônus dentro da Central (07/12/2026, Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba
-// separada."). Endereços, sem tela (para dar para testar): a tela é telas/bonus.js; a página do Bônus (site/bonus/index.html) tem a
+// separada."). Endereços, sem tela (para dar para testar): a tela é telas/bonus.js; a página do Bônus (site/tarefas/bonus.html) tem a
 // mesma regra em rotaNaCentral(). Desenho: docs/specs/2026-12-07-bonus-na-central-design.md.
+// (07/12, Kaique: "Apague depois a seção separada do bônus"): a página saiu de site/bonus/ e mora junto da Central; em site/bonus/ ficou
+// só o redirecionamento dos links antigos.
 //
 // O endereço do Bônus na Central guarda o mês e a aba num pedaço só, depois de #/bonus/ (a Central separa o endereço pelas "/", e o mês
 // tem "/": "Novembro/2026" vira "Novembro%2F2026"):
@@ -33,10 +35,10 @@ export function mesEAbaDaRota(params = []) {
 // Endereço da página do Bônus dentro da moldura (relativo a tarefas/index.html)
 export function enderecoDaMoldura({ mes, aba } = {}) {
   const s = soMesEAba({ ...(mes ? { mes } : {}), ...(aba ? { aba } : {}) }).toString();
-  return `../bonus/index.html${s ? `?${s}` : ''}`;
+  return `bonus.html${s ? `?${s}` : ''}`;
 }
 
-// Endereço antigo da página separada (bonus/index.html?mes=…&aba=…) → rota na Central. A página faz o mesmo no <head>.
+// Endereço antigo da página separada (bonus/index.html?mes=…&aba=…) → rota na Central. O redirecionamento de site/bonus/ faz o mesmo.
 export function rotaDoEnderecoAntigo(busca) {
   const p = soMesEAba(busca);
   return rotaDoBonus({ mes: p.get('mes'), aba: p.get('aba') });

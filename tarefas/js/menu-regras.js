@@ -7,6 +7,8 @@
 // alunos, com item próprio em Manter alunos — só onde a EVO manda treinos (temTreinos; o endereço abre sempre, a tela explica).
 // 07/12/2026 (Kaique: "criar a secao de bonus dos professores"): papel novo professor. Ele vê só o Meu painel (as experimentais dele, quem
 // comprou no mesmo dia e o bônus); qualquer outro endereço volta para lá. O gestor vê o mesmo painel pelo "Ver como professor".
+// 07/12/2026 (Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba separada."): o Bônus virou tela da Central (#/bonus, telas/bonus.js, a página do Bônus numa moldura); não abre mais
+// outra área. Desenho: docs/specs/2026-12-07-bonus-na-central-design.md.
 
 export const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -59,7 +61,7 @@ export const ROTAS = {
   treinos: { titulo: 'Treinos dos alunos', modulo: 'treinos', icone: 'halter', quem: 'admin', grupo: 'retencao', soComTreinos: true, frase: 'Quem está esperando o 1º treino, treino vencido, aluno sem professor e prazo longo. Comece pelo que pede atenção.' },
   inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
   desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
-  bonus: { titulo: 'Bônus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', externo: '../bonus/index.html' },
+  bonus: { titulo: 'Bônus', modulo: 'bonus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', frase: 'Seu bônus do mês: vendas, semanas, contestações e ranking.' },
   // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.
   // Para abrir para as consultoras: trocar quem para 'todos' e religar o cron (supabase/migrations/021_escala_pausar_lembretes.sql).
   escala: { titulo: 'Escala', modulo: 'escala', icone: 'escala', quem: 'admin', grupo: 'equipe', frase: 'Quem trabalha em cada fim de semana.' },
