@@ -4,10 +4,10 @@
 // Logo abaixo, o que espera o coordenador: contestações dos professores e contratos ainda não lidos (Vale / Não vale). "Ver o painel"
 // abre a tela do professor só para olhar; a planilha é a de pagar (professor, compras e R$).
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
-import * as dados from '../dados.js?v=20261207180810';
-import { esc, modal, toast, erro } from '../ui.js?v=20261207180810';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207180810';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207180810';
+import * as dados from '../dados.js?v=20261207181638';
+import { esc, modal, toast, erro } from '../ui.js?v=20261207181638';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes } from '../professor-regras.js?v=20261207181638';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207181638';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
