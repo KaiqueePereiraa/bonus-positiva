@@ -476,6 +476,14 @@ export function textoCarteiraVip(v) {
   if (!v.conta && v.sem_leitura > 0) return 'VIP de cada aluno ainda não lido (a leitura da carteira, de madrugada, traz): até lá todos contam';
   return '';
 }
+// 340 (07/12/2026, Kaique: "O VIP não entra nos cartões dos professores, só entraria se a pessoa marcar para contar VIP"): a mesma escolha
+// vale para o cartão de cada unidade na tela Professores (alunos, saídas e em risco). conta = "vip_conta" da unidade (undefined = grade)
+export function textoVipProfessores(conta) {
+  if (conta == null) return '';
+  const onde = '(escolha do gestor da academia, em Treinos dos alunos → Treinos por professor → Como é contado)';
+  return conta ? `Aluno VIP (todos os contratos de hoje numa categoria VIP da EVO) conta em alunos, saídas e em risco dos professores ${onde}.`
+    : `Aluno VIP (todos os contratos de hoje numa categoria VIP da EVO) fica fora de alunos, saídas e em risco dos professores ${onde}.`;
+}
 const CARTEIRA_VIP_FRASE = (n) => `${pl(n, 'aluno VIP ativo', 'alunos VIP ativos')} hoje (todos os contratos de hoje com categoria VIP na EVO, como o painel da EVO separa aluno e VIP), com a situação do treino de cada um. Se o VIP conta nos treinos é a escolha do gestor da academia, em "Como é contado".`;
 const alunosNovos = (n) => pl(n, 'aluno novo', 'alunos novos');
 const RESUMO_NOVOS = {

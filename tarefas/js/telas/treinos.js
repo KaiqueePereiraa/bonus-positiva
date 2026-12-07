@@ -7,12 +7,12 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207181638';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207181638';
+import * as dados from '../dados.js?v=20261207181723';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207181723';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, itensTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207181638';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207181638';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207181723';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207181723';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -80,7 +80,7 @@ export async function render(el, ctx) {
     b.disabled = true;
     try {
       await dados.salvarConfig('treinos_vip', conta);
-      toast(conta ? 'Pronto: o VIP agora conta nos treinos dos professores.' : 'Pronto: o VIP saiu da conta dos treinos dos professores.');
+      toast(conta ? 'Pronto: o VIP agora conta nos treinos e no cartão Professores.' : 'Pronto: o VIP saiu dos treinos e do cartão Professores.');
       await render(el, ctx);
     } catch (err) { erro(err); b.disabled = false; }
   }));
@@ -154,8 +154,8 @@ function cartaoTreinos(t, ctx, tr, mesNome) {
   const cv = t.carteira_vip || {};
   const tcv = textoCarteiraVip(t.carteira_vip);
   const vip = tcv ? ` · ${cv.vip > 0 ? `${nt(cv.vip, 'carteira_vip')} ` : ''}${esc(tcv)}` : '';
-  const campoVip = `<p class="dica" style="margin-top:10px"><b>VIP nos treinos</b>: VIP = aluno com todos os contratos de hoje numa categoria VIP da EVO (a academia marca a categoria de cada contrato na EVO), como o painel da EVO separa aluno e VIP. Quem paga um plano e também tem um contrato VIP continua aluno. ${cv.conta ? 'Hoje o VIP conta: entra em alunos, em dia, vencidos, sem treino e sem professor.' : 'Hoje o VIP não conta (o padrão): fica fora de alunos, em dia, vencidos, sem treino e sem professor, tenha treino ou não.'} A escolha vale para todas as unidades da academia. O VIP de cada aluno vem da leitura da carteira, toda madrugada.</p>
-    ${ctx.ehSuper ? `<div class="linha-acoes" style="margin-top:6px"><button class="btn sec peq" data-vip-salvar data-valor="${cv.conta ? 'false' : 'true'}">${cv.conta ? 'Tirar o VIP da conta' : 'Contar o VIP nos treinos'}</button></div>`
+  const campoVip = `<p class="dica" style="margin-top:10px"><b>VIP nos treinos</b>: VIP = aluno com todos os contratos de hoje numa categoria VIP da EVO (a academia marca a categoria de cada contrato na EVO), como o painel da EVO separa aluno e VIP. Quem paga um plano e também tem um contrato VIP continua aluno. ${cv.conta ? 'Hoje o VIP conta: entra em alunos, em dia, vencidos, sem treino e sem professor.' : 'Hoje o VIP não conta (o padrão): fica fora de alunos, em dia, vencidos, sem treino e sem professor, tenha treino ou não.'} A escolha vale para todas as unidades da academia, aqui e também no cartão de cada unidade na tela Professores (alunos, saídas e em risco de cada professor). O VIP de cada aluno vem da leitura da carteira, toda madrugada.</p>
+    ${ctx.ehSuper ? `<div class="linha-acoes" style="margin-top:6px"><button class="btn sec peq" data-vip-salvar data-valor="${cv.conta ? 'false' : 'true'}">${cv.conta ? 'Tirar o VIP da conta' : 'Contar o VIP nos cartões dos professores'}</button></div>`
       : '<p class="dica">Quem muda é o gestor da academia.</p>'}`;
   const verBtn = (prof) => `<span class="sub"><button class="btn sec peq" data-ver-treino data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}">Ver alunos</button></span>`;
   const linha = (p) => { const [cor, rot] = SIT_TREINO[p.status]; return `<tr><td>${p.posicao ? `${p.posicao}º` : '—'}</td>
