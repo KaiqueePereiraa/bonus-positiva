@@ -11,11 +11,11 @@
 // (não paga) ou não fechou —, com filtro por professor e por situação e a planilha. Os nomes vêm professor por professor (lista "todas"
 // de cada um e a lista "sem professor"), dois de cada vez, e aparecem conforme chegam; uma resposta que chega depois de sair da tela
 // não escreve nada.
-import * as dados from '../dados.js?v=20261207193132';
-import { esc, nomeMesCap } from '../ui.js?v=20261207193132';
-import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261207193132';
-import { baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207193132';
-import * as bonusProf from './_bonus-professores.js?v=20261207193132';
+import * as dados from '../dados.js?v=20261207193717';
+import { esc, nomeMesCap } from '../ui.js?v=20261207193717';
+import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261207193717';
+import { baixarCsv, nomeArquivo } from './_pessoas.js?v=20261207193717';
+import * as bonusProf from './_bonus-professores.js?v=20261207193717';
 
 let escolhido = null;
 let geracao = 0;
@@ -61,7 +61,8 @@ export async function render(el, ctx, [mesPedido] = []) {
     ${bonusProf.cartao(g, ctx)}
     <div class="cartao" id="bp-alunos"></div>`;
   el.querySelector('#bp-mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
-  bonusProf.ligar(el, g, ctx, () => render(el, ctx));
+  // depois de uma decisão (Vale / Não vale) a situação dos alunos muda: a lista com nome é buscada de novo
+  bonusProf.ligar(el, g, ctx, () => { guardados.clear(); render(el, ctx); });
   alunos(el.querySelector('#bp-alunos'), g, ctx);
 }
 

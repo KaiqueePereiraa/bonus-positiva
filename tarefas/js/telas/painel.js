@@ -1,23 +1,23 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261207193132';
-import * as dados from '../dados.js?v=20261207193132';
-import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261207193132';
-import { somarDias, semanaDe } from '../regras.js?v=20261207193132';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261207193717';
+import * as dados from '../dados.js?v=20261207193717';
+import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261207193717';
+import { somarDias, semanaDe } from '../regras.js?v=20261207193717';
 
 // rotinas novas que começam desligadas e precisam ser simuladas antes de ligar
 const ROTINAS_NOVAS = { renovacao: 'Renovação', relacionamento: 'Relacionamento' };
 import { sinais, atencao, reais, itensBonus, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS,
-  partesDoNumero } from '../painel-regras.js?v=20261207193132';
-import { separarFeitos } from '../atencao-feitos.js?v=20261207193132';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261207193132';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261207193132';
+  partesDoNumero } from '../painel-regras.js?v=20261207193717';
+import { separarFeitos } from '../atencao-feitos.js?v=20261207193717';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261207193717';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261207193717';
 import { itensComercial, linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261207193132';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207193132';
-import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261207193132';
-import { itensBonusProfessores, itemPainelContato } from '../professor-regras.js?v=20261207193132';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261207193717';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207193717';
+import { avaliarUnidade, alertasProfessores, itensTreinos, chaveUM, unidadesDuas } from '../professores-regras.js?v=20261207193717';
+import { itensBonusProfessores, itemPainelContato } from '../professor-regras.js?v=20261207193717';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
