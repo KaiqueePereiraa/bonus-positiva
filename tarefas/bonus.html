@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261207180623">
+<link rel="stylesheet" href="../shared/marca.css?v=20261207180810">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -450,6 +450,20 @@ html.dentro #login-screen{min-height:50vh;background:transparent}
 html.dentro .login-box{background:transparent;border:0;box-shadow:none}
 html.dentro .login-logo .marca-wasfit,html.dentro .login-logo h1,html.dentro .login-logo .divider-line{display:none}
 html.dentro .so-fora{display:none}
+/* Carregando dentro da Central (07/12/2026, Kaique: "cria um ícone de carregamento de página melhor"): o mesmo carregador da Central
+   (marca da WasFit num anel que gira). Quando a página troca o texto por um aviso (sem acesso, sem mês publicado, erro), o anel some. */
+.login-logo .carregador-anel{display:none}
+html.dentro #login-screen{display:grid;place-items:center;min-height:100vh;padding:0}   /* mesmo ponto do carregador da Central: sem pulo na troca */
+html.dentro .login-logo{display:flex;flex-direction:column;align-items:center;gap:14px}
+html.dentro .login-logo .carregador-anel{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--superficie);box-shadow:0 0 0 4px var(--muted) inset}
+html.dentro .login-logo .carregador-anel::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,#15EA9E 75%,#9EEA4E 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));animation:carregador-gira .9s linear infinite}
+html.dentro .login-logo .carregador-anel img{width:30px;height:auto;animation:carregador-pulsa 1.6s ease-in-out infinite}
+html.dentro #carregando-msg{color:var(--suave);font-size:14px;font-weight:500;margin:0}
+html.dentro #login-screen.parado .carregador-anel{display:none}
+html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
+@keyframes carregador-gira{to{transform:rotate(360deg)}}
+@keyframes carregador-pulsa{50%{transform:scale(.9);opacity:.75}}
+@media (prefers-reduced-motion:reduce){html.dentro .login-logo .carregador-anel::before{animation-duration:2.4s}html.dentro .login-logo .carregador-anel img{animation:none}}
 @media(max-width:760px){
   html.dentro .header{padding:12px 16px 2px}
   html.dentro .tabs-bar{padding:0 12px}
@@ -467,7 +481,8 @@ html.dentro .so-fora{display:none}
     <div class="login-logo">
       <img class="marca-wasfit so-claro" src="../assets/wasfit/wasfit-logo-light.webp" alt="WasFit"><img class="marca-wasfit so-escuro" src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit">
       <h1>Wasfit gestão</h1>
-      <p id="carregando-msg">Carregando o bônus…</p>
+      <span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span>
+      <p id="carregando-msg" role="status" aria-live="polite">Carregando o Bônus…</p>
       <div class="divider-line"></div>
     </div>
   </div>
@@ -642,7 +657,7 @@ html.dentro .so-fora{display:none}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261207180623';
+import * as motor from '../shared/bonus-motor.js?v=20261207180810';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1068,6 +1083,7 @@ async function carregarPublicacao() {
 // quem coordena pode publicar na hora (a função evo-bonus lê as vendas da EVO agora). Só texto fixo aqui; o que vem da função é escapado.
 function telaSemPublicacao() {
   const coord = !!session && session.role === 'coordinator';
+  document.getElementById('login-screen').classList.add('parado');   // aviso no lugar do carregador
   document.getElementById('carregando-msg').innerHTML =
     '<strong style="display:block;margin-bottom:6px">O Bônus ainda não tem nenhum mês publicado.</strong>'
     + '<span style="display:block">A primeira publicação sai sozinha na próxima madrugada (3h30), com as vendas lidas da EVO.</span>'
@@ -3633,7 +3649,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261207180623'),
+      import('../shared/bonus-config-editor.js?v=20261207180810'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -4274,7 +4290,7 @@ function destroyCharts() {
   if (!s) { sairDaPagina('../index.html'); return; }
   const { data: real } = await db.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
   if (!real || !real.ativo) { sairDaPagina('../index.html'); return; }
-  const avisar = (html) => { document.getElementById('carregando-msg').innerHTML = html; };
+  const avisar = (html) => { document.getElementById('login-screen').classList.add('parado'); document.getElementById('carregando-msg').innerHTML = html; };
   if (!real.acesso_bonus || !real.papel_bonus) { avisar('Você não tem acesso ao Bônus. Fale com o gestor da academia.'); return; }
   // "Ver como consultora" (só o coordenador da Central, como na Central): a página vira a dela, só para olhar
   SO_OLHAR = !!VER_COMO_ID && real.papel_tarefas === 'admin';
@@ -4296,6 +4312,7 @@ function destroyCharts() {
   const pub = await carregarPublicacao();
   if (pub === 'vazio') { telaSemPublicacao(); return; }
   if (!pub) {
+    document.getElementById('login-screen').classList.add('parado');
     document.getElementById('carregando-msg').textContent = 'Não foi possível carregar o bônus. Atualize a página.';
     return;
   }
