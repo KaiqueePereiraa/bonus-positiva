@@ -346,6 +346,8 @@ export const LISTAS_TREINO = {
   treino_vencido: { tipo: 'aluno', titulo: 'Alunos com treino vencido' },
   sem_treino: { tipo: 'aluno', titulo: 'Alunos sem treino nos últimos 12 meses' },
   sem_professor: { tipo: 'aluno', titulo: 'Alunos sem professor responsável' },
+  // 298: aluno sem nenhum treino que só tem contrato da lista da academia (no Club, o Domínio) — fora dos números da carteira
+  carteira_fora: { tipo: 'aluno', titulo: 'Sem treino e só com contrato sem professor', tituloUnidade: 'Fora da conta: sem treino e só com contrato sem professor' },
 };
 // a metade do meio de n treinos em fila pelo prazo: do treino a 1/4 ao treino a 3/4 (o mesmo percentil do banco, 232)
 export function metadeDoMeio(n) {
@@ -375,6 +377,7 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
   const meio = metadeDoMeio(n);
   if (unidade) {
     if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável). Do maior prazo de treino para o menor.`;
+    if (lista === 'carteira_fora') return CARTEIRA_FORA_FRASE(n);
     if (lista === 'montados_mes') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade.`;
     if (lista === 'acima') return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias na unidade, do maior prazo para o menor.`;
     if (lista === 'sem_serie') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade ${SEM_SERIE_FRASE}`;
@@ -389,6 +392,7 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
     case 'em_dia': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino em dia hoje. Do maior prazo de treino para o menor.`;
     case 'treino_vencido': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino vencido hoje. Do maior prazo de treino para o menor.`;
     case 'sem_treino': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses.`;
+    case 'carteira_fora': return CARTEIRA_FORA_FRASE(n);
     case 'sem_professor': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`;
     default: return '';
   }
@@ -443,6 +447,20 @@ export function textoFora(f) {
   if (f.sem_contrato > 0) partes.push('contrato dos alunos novos ainda não lido (a leitura das 6h40 traz): até lá ninguém sai da conta');
   return partes.join(' · ');
 }
+// 298 (07/12/2026, Kaique: "conta os alunos do domínio que já possuem o treino. Agora, aqueles que nem possuem, não conta"): o banco
+// manda, por unidade, "carteira_fora": quantos alunos da carteira de hoje estão sem nenhum treino e só com contratos da lista da academia
+// (saem de alunos, sem treino e sem professor), as palavras da lista e quantos alunos ainda não têm os contratos lidos (a leitura da
+// carteira, de madrugada, grava). Quem tem treino conta normalmente, qualquer que seja o contrato.
+export function textoCarteiraFora(f) {
+  const palavras = f?.palavras || [];
+  if (!palavras.length) return '';
+  if (!f.lido_em) return 'contrato de cada aluno ainda não lido (a leitura da carteira, de madrugada, traz): até lá todos contam';
+  const partes = [];
+  if (f.fora > 0) partes.push(`sem treino e só com contrato ${palavras.join(' ou ')}: fora da conta`);
+  if (f.fora > 0 && f.sem_contrato > 0) partes.push(`${f.sem_contrato} com o contrato ainda não lido contam normalmente`);
+  return partes.join(' · ');
+}
+const CARTEIRA_FORA_FRASE = (n) => `${pl(n, 'aluno ativo', 'alunos ativos')} sem nenhum treino e só com contrato que não pede treino com professor (a lista da academia, em "Como é contado" do 1º treino): ${n === 1 ? 'fica' : 'ficam'} fora de alunos, sem treino e sem professor. Quem ganhar um treino volta a contar sozinho.`;
 const alunosNovos = (n) => pl(n, 'aluno novo', 'alunos novos');
 const RESUMO_NOVOS = {
   novos: (n, m) => `${pl(n, 'aluno entrou', 'alunos entraram')} em ${m} (matrícula ou rematrícula), com a situação do 1º treino de cada um.`,
@@ -467,6 +485,7 @@ export function linhasComProfessor(linhas, itens) {
 export const COLUNAS_TREINO_ALUNOS = ['Código EVO', 'Aluno', 'Treino', 'Prazo do treino'];
 export function linhasTreinoAlunos(alunos) {
   const sit = (a) => (a.treino === 'vencido' ? `Vencido em ${dmy(a.validade)}` : a.treino === 'sem_treino' ? 'Sem treino nos últimos 12 meses'
+    : a.treino === 'fora' ? `Sem treino · fora da conta (${a.contrato || 'contrato da lista'})`   // 298
     : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
   const prazo = (a) => (a.prazo == null ? '—' : pl(a.prazo, 'dia', 'dias'));
   return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a), prazo(a)]);

@@ -7,12 +7,12 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207171606';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207171606';
+import * as dados from '../dados.js?v=20261207172255';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207172255';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, itensTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora } from '../professores-regras.js?v=20261207171606';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207171606';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora } from '../professores-regras.js?v=20261207172255';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207172255';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -70,7 +70,7 @@ export async function render(el, ctx) {
     b.disabled = true;
     try {
       await dados.salvarConfig('treinos_contratos_fora', palavrasFora(campo.value));
-      toast('Lista salva. A conta do 1º treino já usa a lista nova.');
+      toast('Lista salva. O 1º treino do aluno novo e a carteira dos professores já usam a lista nova.');
       await render(el, ctx);
     } catch (err) { erro(err); b.disabled = false; }
   }));
@@ -107,7 +107,7 @@ function secaoNovos(t, nl, nt, mes, hojeIso, ctx) {
   const tf = textoFora(t.novos_fora);
   const fora = tf ? ` · ${f.fora > 0 ? `${nt(f.fora, 'novo_fora')} ` : ''}${esc(tf)}` : '';
   const palavras = Array.isArray(f.palavras) ? f.palavras : [];
-  const campoFora = `<p class="dica" style="margin-top:10px"><b>Contratos que não entram nesta conta</b>: para o aluno que entra num plano sem treino com professor (como o Cross). Escreva uma parte do nome do contrato, separando por vírgula; sem acento e sem maiúscula também vale. Sai da conta quem entrou só em contratos com essas palavras (quem entrou também num plano de academia continua). O nome do contrato de cada aluno novo vem da leitura do Saldo, toda manhã.${(f.contratos || []).length ? ` Em ${esc(mesMinusculo(mes))}, saíram pelos contratos: ${esc(f.contratos.map((k) => k.nome).join(', '))}.` : ''}</p>
+  const campoFora = `<p class="dica" style="margin-top:10px"><b>Contratos que não entram nesta conta</b>: para o aluno que entra num plano sem treino com professor (como o Cross). Escreva uma parte do nome do contrato, separando por vírgula; sem acento e sem maiúscula também vale. Sai da conta quem entrou só em contratos com essas palavras (quem entrou também num plano de academia continua). O nome do contrato de cada aluno novo vem da leitura do Saldo, toda manhã. Vale também no cartão Treinos por professor: lá, o aluno desses contratos só conta se já tem treino (o contrato de cada aluno vem da leitura da carteira, toda madrugada).${(f.contratos || []).length ? ` Em ${esc(mesMinusculo(mes))}, saíram pelos contratos: ${esc(f.contratos.map((k) => k.nome).join(', '))}.` : ''}</p>
     ${ctx.ehSuper ? `<div class="linha-acoes" style="margin-top:6px"><input class="ctrl" data-fora-palavras value="${esc(palavras.join(', '))}" placeholder="domínio, cross" style="max-width:360px"><button class="btn sec peq" data-fora-salvar>Salvar</button></div>`
       : `<p class="dica">${palavras.length ? `Hoje: ${esc(palavras.join(', '))}.` : 'Hoje nenhum contrato fica fora.'} Quem muda é o gestor da academia.</p>`}`;
   const topo = nv.alunos
@@ -134,6 +134,11 @@ function cartaoTreinos(t, ctx, tr, mesNome) {
   const desde = av.lidos_desde ? ` (desde ${nomeMesCap(+String(av.lidos_desde).slice(0, 4), +String(av.lidos_desde).slice(5, 7))})` : '';
   const aviso = av.incompleto ? `<p class="dica" style="margin-top:6px">⚠️ Leitura dos treinos ainda incompleta: ${av.meses_lidos ?? 0} de 12 meses lidos da EVO${desde}. Até completar (a leitura continua sozinha toda madrugada), "sem treino" pode estar maior que o real: o aluno pode ter um treino mais antigo.</p>` : '';
   const { nl, nt } = numeros(t);
+  // 298 (Kaique, 07/12: "conta os alunos do domínio que já possuem o treino. Agora, aqueles que nem possuem, não conta"): o aluno sem
+  // nenhum treino e só com contrato da lista sai de alunos, sem treino e sem professor; o total abre quem saiu
+  const cf = t.carteira_fora || {};
+  const tcf = textoCarteiraFora(t.carteira_fora);
+  const fora = tcf ? ` · ${cf.fora > 0 ? `${nt(cf.fora, 'carteira_fora')} ` : ''}${esc(tcf)}` : '';
   const verBtn = (prof) => `<span class="sub"><button class="btn sec peq" data-ver-treino data-unidade="${esc(t.unidade)}" data-professor="${esc(prof)}">Ver alunos</button></span>`;
   const linha = (p) => { const [cor, rot] = SIT_TREINO[p.status]; return `<tr><td>${p.posicao ? `${p.posicao}º` : '—'}</td>
       <td class="nome">${esc(nomeProf(p.professor))}${p.vencido + p.sem_treino ? verBtn(p.professor) : ''}</td>
@@ -150,13 +155,13 @@ function cartaoTreinos(t, ctx, tr, mesNome) {
       <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${nl(av.semProfessor.alunos, 'sem_professor', SEM_PROFESSOR)}</td><td colspan="3" class="dica">sem professor na ficha</td>
       <td><span class="selo ${SIT_TREINO.sem_professor[0]}">${SIT_TREINO.sem_professor[1]}</span></td></tr>
       <tr><td colspan="12" class="dica" style="padding-top:0">💡 ${esc(av.semProfessor.leitura)}</td></tr>` : '';
-  return `<div class="cartao"><h2>Treinos por professor — ${esc(nome)} <span class="selo cinza">${nt(av.alunos_ativos, 'carteira')} alunos ativos · ${nt(av.montados_mes, 'montados_mes')} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${nt(av.acima, 'acima')} de ${nt(av.montados_mes, 'montados_mes')} treinos acima de ${av.limite} dias` : ''}${av.montados_mes && av.series_lidas ? ` · ${nt(av.sem_serie, 'sem_serie')} sem série` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
+  return `<div class="cartao"><h2>Treinos por professor — ${esc(nome)} <span class="selo cinza">${nt(av.alunos_ativos, 'carteira')} alunos ativos${fora} · ${nt(av.montados_mes, 'montados_mes')} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${nt(av.acima, 'acima')} de ${nt(av.montados_mes, 'montados_mes')} treinos acima de ${av.limite} dias` : ''}${av.montados_mes && av.series_lidas ? ` · ${nt(av.sem_serie, 'sem_serie')} sem série` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
     ${aviso}
     <p class="dica" style="margin:10px 0 4px">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Acima de ${av.limite} dias</th><th>Metade dos treinos</th><th>Sem série</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino (12 meses)</th><th>Situação</th></tr></thead><tbody>
     ${av.linhas.map(linha).join('')}${sem}${!av.linhas.length && !sem ? `<tr><td colspan="12">${vazio('Nenhum professor com treino ou carteira nesta unidade.')}</td></tr>` : ''}
     </tbody></table></div>
-    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); vira atenção (em vermelho) quando passa da metade dos treinos do professor no mês, e só para quem montou ${MIN_TREINOS_PRAZO} ou mais: com menos, um treino só decide a conta. Metade dos treinos = a faixa onde fica a metade do meio dos treinos do mês (um quarto tem prazo menor e um quarto maior): um treino de 600 dias não puxa a conta, e o professor que usa dois prazos bem diferentes aparece com os dois. Sem série = treino montado no mês que a EVO informa, pela integração, sem nenhuma série (A, B, C…) cadastrada; fica em vermelho a partir de 3 no mês. Abra alguns na EVO para conferir se estão mesmo sem exercícios antes de cobrar o professor. A EVO não informa pela integração quais exercícios cada treino tem, só as séries: por isso não dá para contar quantos exercícios o professor trocou de um treino para o outro. Aparece "—" enquanto a leitura da madrugada não relê o mês com essa contagem. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino montado nos últimos 12 meses (a plataforma lê 12 meses de treinos da EVO; a ficha pode ter um mais antigo). A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details></div>`;
+    <details class="como-ler"><summary>Como é contado</summary><p class="dica">Montados = treinos criados na EVO no mês, pelo professor que montou (excluídos não contam); na semana = de ${dataCurta(tr.semana_de)} a ${dataCurta(tr.ate)}. Prazo = validade − início do treino (sem início, a data em que foi montado). Acima = treinos do mês com prazo maior que ${av.limite} dias (${ctx.ehSuper ? 'muda em Configurações → Professores' : 'quem muda é o gestor da academia'}); vira atenção (em vermelho) quando passa da metade dos treinos do professor no mês, e só para quem montou ${MIN_TREINOS_PRAZO} ou mais: com menos, um treino só decide a conta. Metade dos treinos = a faixa onde fica a metade do meio dos treinos do mês (um quarto tem prazo menor e um quarto maior): um treino de 600 dias não puxa a conta, e o professor que usa dois prazos bem diferentes aparece com os dois. Sem série = treino montado no mês que a EVO informa, pela integração, sem nenhuma série (A, B, C…) cadastrada; fica em vermelho a partir de 3 no mês. Abra alguns na EVO para conferir se estão mesmo sem exercícios antes de cobrar o professor. A EVO não informa pela integração quais exercícios cada treino tem, só as séries: por isso não dá para contar quantos exercícios o professor trocou de um treino para o outro. Aparece "—" enquanto a leitura da madrugada não relê o mês com essa contagem. Alunos, em dia, vencidos e sem treino são da carteira de HOJE (professor responsável da ficha na EVO, aba Conexões), mesmo olhando um mês anterior: em dia = o último treino vale até hoje ou depois; vencido = venceu antes de hoje (conta para o professor da carteira, não para quem montou); sem treino = nenhum treino montado nos últimos 12 meses (a plataforma lê 12 meses de treinos da EVO; a ficha pode ter um mais antigo). Aluno sem nenhum treino que só tem contrato da lista "Contratos que não entram nesta conta" (em "Como é contado" do 1º treino do aluno novo; ${(cf.palavras || []).length ? `hoje: ${esc(cf.palavras.join(', '))}` : 'hoje vazia'}) fica fora de alunos, sem treino e sem professor: esse contrato não pede treino com professor. O aluno desse contrato que já tem treino (em dia ou vencido) conta normalmente. O contrato de cada aluno vem da leitura da carteira, toda madrugada. A situação compara o % de vencidos de cada professor com a média da unidade (${pc(av.media)}; folga de ${FOLGA} pontos; só avalia quem tem ${MIN_ALUNOS}+ alunos).</p></details></div>`;
 }
 
 // 233 (Kaique, 03/12/2026: "cada item desse com números tem que ser clicável para mostrar a lista de quem são as pessoas que estão
