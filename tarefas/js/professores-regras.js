@@ -348,6 +348,8 @@ export const LISTAS_TREINO = {
   sem_professor: { tipo: 'aluno', titulo: 'Alunos sem professor responsável' },
   // 298: aluno sem nenhum treino que só tem contrato da lista da academia (no Club, o Domínio) — fora dos números da carteira
   carteira_fora: { tipo: 'aluno', titulo: 'Sem treino e só com contrato sem professor', tituloUnidade: 'Fora da conta: sem treino e só com contrato sem professor' },
+  // 299: VIP (todos os contratos de hoje com categoria VIP na EVO) — se conta ou não nos treinos é a escolha do gestor
+  carteira_vip: { tipo: 'aluno', titulo: 'Alunos VIP na carteira', tituloUnidade: 'Alunos VIP da unidade' },
 };
 // a metade do meio de n treinos em fila pelo prazo: do treino a 1/4 ao treino a 3/4 (o mesmo percentil do banco, 232)
 export function metadeDoMeio(n) {
@@ -378,6 +380,7 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
   if (unidade) {
     if (lista === 'carteira') return `${pl(n, 'aluno ativo', 'alunos ativos')} hoje na unidade (com e sem professor responsável). Do maior prazo de treino para o menor.`;
     if (lista === 'carteira_fora') return CARTEIRA_FORA_FRASE(n);
+    if (lista === 'carteira_vip') return CARTEIRA_VIP_FRASE(n);
     if (lista === 'montados_mes') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade.`;
     if (lista === 'acima') return `${pl(n, 'treino', 'treinos')} de ${mesNome} com prazo acima de ${limite} dias na unidade, do maior prazo para o menor.`;
     if (lista === 'sem_serie') return `${pl(n, 'treino montado', 'treinos montados')} em ${mesNome} na unidade ${SEM_SERIE_FRASE}`;
@@ -393,6 +396,7 @@ export function resumoLista(lista, n, { mesNome = '', semana_de, ate, limite, un
     case 'treino_vencido': return `${pl(n, 'aluno ativo', 'alunos ativos')} com o treino vencido hoje. Do maior prazo de treino para o menor.`;
     case 'sem_treino': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses.`;
     case 'carteira_fora': return CARTEIRA_FORA_FRASE(n);
+    case 'carteira_vip': return CARTEIRA_VIP_FRASE(n);
     case 'sem_professor': return `${pl(n, 'aluno ativo', 'alunos ativos')} sem professor responsável na EVO: coloque o professor na ficha de cada um (aba Conexões).`;
     default: return '';
   }
@@ -461,6 +465,18 @@ export function textoCarteiraFora(f) {
   return partes.join(' · ');
 }
 const CARTEIRA_FORA_FRASE = (n) => `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses e só com contrato que não pede treino com professor (a lista da academia, em "Como é contado" do 1º treino): ${n === 1 ? 'fica' : 'ficam'} fora de alunos, sem treino e sem professor. Quem ganhar um treino volta a contar sozinho.`;
+// 299 (07/12/2026, Kaique: "eu gostaria que a gente pudesse fazer essa divisão igual a Evo faz, de quem é aluno e de quem é VIP. E aí, o
+// gestor ele escolhe se o VIP ele fica ativado ou não... Por padrão, o VIP vai vir desativado"): o banco manda, por unidade,
+// "carteira_vip": quantos VIP há na carteira de hoje (todos os contratos de hoje com categoria VIP na EVO), se contam (config
+// treinos_vip da academia; sem ela, não contam) e quantos alunos ainda não foram lidos (a leitura da carteira, de madrugada, grava).
+// O texto vem depois do número (clicável) no topo do cartão.
+export function textoCarteiraVip(v) {
+  if (!v) return '';
+  if (v.vip > 0) return v.conta ? 'VIP contando (escolha do gestor)' : 'VIP fora da conta (escolha do gestor)';
+  if (!v.conta && v.sem_leitura > 0) return 'VIP de cada aluno ainda não lido (a leitura da carteira, de madrugada, traz): até lá todos contam';
+  return '';
+}
+const CARTEIRA_VIP_FRASE = (n) => `${pl(n, 'aluno VIP ativo', 'alunos VIP ativos')} hoje (todos os contratos de hoje com categoria VIP na EVO, como o painel da EVO separa aluno e VIP), com a situação do treino de cada um. Se o VIP conta nos treinos é a escolha do gestor da academia, em "Como é contado".`;
 const alunosNovos = (n) => pl(n, 'aluno novo', 'alunos novos');
 const RESUMO_NOVOS = {
   novos: (n, m) => `${pl(n, 'aluno entrou', 'alunos entraram')} em ${m} (matrícula ou rematrícula), com a situação do 1º treino de cada um.`,
@@ -488,5 +504,6 @@ export function linhasTreinoAlunos(alunos) {
     : a.treino === 'fora' ? `Sem treino · fora da conta (${a.contrato || 'contrato da lista'})`   // 298
     : a.validade ? `Em dia (vale até ${dmy(a.validade)})` : 'Em dia');
   const prazo = (a) => (a.prazo == null ? '—' : pl(a.prazo, 'dia', 'dias'));
-  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a), prazo(a)]);
+  const vip = (a) => (a.vip ? ` · VIP${a.contrato ? ` (${a.contrato})` : ''}` : '');   // 299
+  return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a) + vip(a), prazo(a)]);
 }
