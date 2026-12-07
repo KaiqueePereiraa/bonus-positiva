@@ -3,6 +3,8 @@
 // objetivo que ela mede, com item, ícone e nome próprios: Conversão e Kanban em Trazer alunos, Professores em Manter alunos,
 // Contatos da equipe, Bônus e Escala em Equipe, Retorno, o que cada lista trouxe e Relatórios em Resultados.
 // Um ícone para cada significado. Pesquisa e esboço: docs/specs/2026-12-03-organizacao-menu-pesquisa.md.
+// 06/12/2026 (Kaique: "pode colocar separado construa"): os treinos saíram do fim da tela Professores e viraram a tela Treinos dos
+// alunos, com item próprio em Manter alunos — só onde a EVO manda treinos (temTreinos; o endereço abre sempre, a tela explica).
 
 export const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -22,7 +24,8 @@ export const ICONES = {
   conf: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   kanban: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>',   // colunas do quadro
   funil: '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',   // conversão
-  halter: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',   // professores e treinos
+  halter: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',   // treinos dos alunos
+  professor: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M17 11l2 2 4-4"/>',   // professores
   medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus
   dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
@@ -34,6 +37,7 @@ export const GRUPOS = { inicio: '', vendas: 'Trazer alunos', retencao: 'Manter a
 // Telas. quem: 'admin' | 'consultora' | 'todos' | 'super' (só o administrador geral). grupo: onde fica no menu (null = fora
 // do menu, só por link). lista: é uma lista de contatos (a consultora só vê as listas em que tem algo). area: precisa do acesso
 // a essa área. externo: o item abre outra área, não uma tela da Central. frase: embaixo do título, o que fazer na tela.
+// soComTreinos: no menu só quando a academia tem treinos lidos da EVO (o endereço abre do mesmo jeito).
 export const ROTAS = {
   painel: { titulo: 'Painel do gestor', modulo: 'painel', icone: 'visao', quem: 'admin', grupo: 'inicio', frase: 'O que pede sua atenção hoje e como a equipe está agora. Comece pela lista "Precisa da sua atenção".' },
   'meu-dia': { titulo: 'Meu dia', modulo: 'meu-dia', icone: 'tarefas', quem: 'consultora', grupo: 'inicio', frase: 'O que fazer hoje, na ordem certa. Toque no botão verde e siga a lista.' },
@@ -47,7 +51,8 @@ export const ROTAS = {
   risco: { titulo: 'Risco de abandono', modulo: 'risco', icone: 'risco', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos que pararam de vir. Pergunte o motivo e convide para voltar.' },
   renovacao: { titulo: 'Renovação', modulo: 'renovacao', icone: 'renov', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Contratos vencendo ou vencidos. Ofereça a renovação ou registre o motivo.' },
   relacionamento: { titulo: 'Relacionamento', modulo: 'relacionamento', icone: 'rel_aluno', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos novos e quem cancelou. Um contato atencioso faz a pessoa ficar.' },
-  professores: { titulo: 'Professores e treinos', modulo: 'professores', icone: 'halter', quem: 'admin', grupo: 'retencao', frase: 'Quanto cada professor segura dos alunos dele, quantas experimentais viram matrícula e como estão os treinos.' },
+  professores: { titulo: 'Professores', modulo: 'professores', icone: 'professor', quem: 'admin', grupo: 'retencao', frase: 'Quanto cada professor segura dos alunos dele e quantas aulas experimentais viram matrícula.' },
+  treinos: { titulo: 'Treinos dos alunos', modulo: 'treinos', icone: 'halter', quem: 'admin', grupo: 'retencao', soComTreinos: true, frase: 'Quem está esperando o 1º treino, treino vencido, aluno sem professor e prazo longo. Comece pelo que pede atenção.' },
   inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
   desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
   bonus: { titulo: 'Bônus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', externo: '../bonus/index.html' },
@@ -68,11 +73,12 @@ export function podeVer(r, { ehAdmin, souSuper, temBonus } = {}) {
   return r.quem === 'todos' || (r.quem === 'super' ? !!(ehAdmin && souSuper) : (r.quem === 'admin') === !!ehAdmin);
 }
 
-// Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos").
-export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false } = {}) {
+// Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos"). temTreinos: a academia
+// tem treinos lidos da EVO (mostra "Treinos dos alunos").
+export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false } = {}) {
   const ordem = Object.keys(GRUPOS);
   return Object.entries(ROTAS)
-    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus }) && (!r.soNaTrilha || trilha))
+    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos))
     .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
     .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
 }

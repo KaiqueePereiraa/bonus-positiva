@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261204191245';
+import { sb } from '../../shared/sessao.js?v=20261206224222';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -272,6 +272,8 @@ export async function pessoasEvo(pedido) {
 export const professoresPainel = (mes) => rpc('professores_painel', { p_mes: mes });
 // Treinos por professor (plano E, 02/12/2026): unidades de academia com treinos lidos da EVO (só o gestor)
 export const professoresTreinos = (mes) => rpc('professores_treinos', { p_mes: mes });
+// 06/12/2026: a academia tem treinos lidos da EVO? (item "Treinos dos alunos" no menu; consultora = falso)
+export const professoresTemTreinos = () => rpc('professores_tem_treinos', {});
 // "As duas": professores com o tipo automático e o escolhido (Configurações → Professores)
 export const professoresTipos = () => rpc('professores_tipos', {});
 // "Ver alunos" de um professor (Edge Function professores-alunos, só o gestor): códigos do banco + nomes da EVO na hora (não guardados).

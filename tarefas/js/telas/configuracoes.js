@@ -1,17 +1,17 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261204191245';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261204191245';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261204191245';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261204191245';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261204191245';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261204191245';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261204191245';
-import { cartaoChaves } from './_evo-chave.js?v=20261204191245';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261204191245';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261204191245';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261204191245';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261204191245';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261204191245';
+import * as dados from '../dados.js?v=20261206224222';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261206224222';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261206224222';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261206224222';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261206224222';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261206224222';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261206224222';
+import { cartaoChaves } from './_evo-chave.js?v=20261206224222';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261206224222';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261206224222';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261206224222';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261206224222';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261206224222';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -168,7 +168,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261204191245');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261206224222');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -723,7 +723,7 @@ async function professores(el) {
   const limite = limitePrazo(cfg.treino_prazo_atencao);
   const tipos = atual === 'ambos' ? await dados.professoresTipos().catch(() => null) : null;
   el.innerHTML = `<h2>O que a academia tem</h2>
-    <p class="dica">Define como a tela Professores e treinos acompanha cada professor: a retenção dos alunos (quem saiu, quem está em risco e a média da unidade) e, na academia, os treinos montados na EVO.</p>
+    <p class="dica">Define como as telas Professores e Treinos dos alunos acompanham cada professor: a retenção dos alunos (quem saiu, quem está em risco e a média da unidade) e, na academia, os treinos montados na EVO.</p>
     ${MODOS_PROFESSORES.map((m) => `<label style="display:block;margin:14px 0;cursor:pointer">
       <input type="radio" name="prof-modo" value="${m.id}" ${m.id === atual ? 'checked' : ''}> <b>${esc(m.nome)}</b>
       <span class="dica" style="display:block;margin:4px 0 0 24px">${esc(m.descricao)}</span></label>`).join('')}
@@ -748,9 +748,9 @@ async function professores(el) {
     try {
       await dados.salvarConfig('professores_modo', v);
       if (v !== 'grade' && dias !== limite) await dados.salvarConfig('treino_prazo_atencao', dias);
-      toast(v === 'grade' ? 'Salvo. A tela Professores e treinos passa a usar a grade de aulas (sem a parte de treinos).'
+      toast(v === 'grade' ? 'Salvo. A tela Professores passa a usar a grade de aulas (sem a tela Treinos dos alunos).'
         : v === 'ambos' ? 'Salvo. A natação usa a grade de aulas e a academia a carteira e os treinos. Abaixo, escolha onde cada professor aparece (ou deixe no automático).'
-        : 'Salvo. A carteira e os treinos de cada professor são lidos da EVO toda madrugada (aparecem em Professores a partir de amanhã, se ainda não foram lidos).');
+        : 'Salvo. A carteira e os treinos de cada professor são lidos da EVO toda madrugada (aparecem em Professores e em Treinos dos alunos a partir de amanhã, se ainda não foram lidos).');
       await professores(el);
     } catch (err) { b.disabled = false; erro(err); }
   });
@@ -760,7 +760,7 @@ async function professores(el) {
     b.disabled = true;
     try {
       await dados.salvarConfig('professores_tipos', tiposParaSalvar(pares));
-      toast('Tipos salvos: a tela Professores e treinos já mostra cada professor na parte escolhida.');
+      toast('Tipos salvos: as telas Professores e Treinos dos alunos já mostram cada professor na parte escolhida.');
       await professores(el);
     } catch (err) { b.disabled = false; erro(err); }
   });

@@ -272,7 +272,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
   return (unidades || []).flatMap((u) => {
     const av = avaliarTreinos(u);
     const nome = nomeUnidade(u.unidade);
-    const base = { rota: '#/professores' };
+    const base = { rota: '#/treinos' };   // 06/12/2026: tela própria (Treinos dos alunos)
     const itens = [];
     const esp = u.novos_espera;   // 294: aluno novo que já veio e espera o 1º treino há 3+ dias (retrato de hoje)
     if (esp?.esperando > 0) {
@@ -282,7 +282,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
       const quem = ps.slice(0, 3).map((p) => `${p.professor === SEM_PROFESSOR ? 'sem professor responsável' : nomeProfessor(p.professor)} (${p.esperando})`).join(', ');
       itens.push({ ...base, chave: `treinos_novo_espera:${u.unidade}`, periodo: 'semana', valor: n, impacto: n,
         texto: `${n === 1 ? '1 aluno novo já veio à academia e está' : `${n} alunos novos já vieram à academia e estão`} sem treino há ${NOVO_ESPERA_DIAS} dias ou mais (${nome}): ${quem}${ps.length > 3 ? ` e mais ${ps.length - 3}` : ''}.`,
-        acao: `Peça hoje ${ps.length === 1 && !semProf ? 'ao professor' : 'a cada professor'} para montar o 1º treino ${n === 1 ? 'desse aluno' : 'desses alunos'}: a lista está em Professores e treinos → 1º treino do aluno novo → "esperando hoje".${semProf ? ' Aluno sem professor: coloque o professor na ficha da EVO (aba Conexões) e peça o treino.' : ''}` });
+        acao: `Peça hoje ${ps.length === 1 && !semProf ? 'ao professor' : 'a cada professor'} para montar o 1º treino ${n === 1 ? 'desse aluno' : 'desses alunos'}: a lista está em Treinos dos alunos → 1º treino do aluno novo → "esperando hoje".${semProf ? ' Aluno sem professor: coloque o professor na ficha da EVO (aba Conexões) e peça o treino.' : ''}` });
     }
     if (av.venceMais.length) {
       const v = av.venceMais;
@@ -290,13 +290,13 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
         texto: v.length === 1
           ? `${nomeProfessor(v[0].professor)} tem ${br(v[0].pctVencido)}% da carteira com treino vencido (${v[0].vencido} aluno${v[0].vencido === 1 ? '' : 's'}; ${nome}: média ${br(av.media)}%).`
           : `${v.length} professores deixam mais treinos vencerem que a média (${nome}: ${br(av.media)}%): ${v.map((p) => `${nomeProfessor(p.professor)} (${br(p.pctVencido)}%, ${p.vencido} alunos)`).join(', ')}.`,
-        acao: 'Peça para renovar os treinos vencidos nesta semana: a lista de cada um está em Professores e treinos → Ver alunos.' });
+        acao: 'Peça para renovar os treinos vencidos nesta semana: a lista de cada um está em Treinos dos alunos → Ver alunos.' });
     }
     if (av.semProfessor) {
       const n = av.semProfessor.alunos;
       itens.push({ ...base, chave: `treinos_sem_prof:${u.unidade}`, periodo: 'semana', valor: n, impacto: n,
         texto: `${n} aluno${n === 1 ? ' ativo está' : 's ativos estão'} sem professor responsável na EVO (${nome}).`,
-        acao: 'Nesta semana, abra Professores e treinos ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
+        acao: 'Nesta semana, abra Treinos dos alunos ("Ver alunos" na linha "Sem professor responsável") e coloque o professor na ficha da EVO (aba Conexões).' });
     }
     if (av.prazoLongo.length) {
       const l = av.prazoLongo;
@@ -311,7 +311,7 @@ export function itensTreinos(unidades, nomeUnidade, mes) {
         texto: l.length === 1
           ? `${nomeProfessor(l[0].professor)} montou ${l[0].sem_serie} de ${l[0].mes} treinos sem nenhuma série cadastrada na EVO${noMes} (${nome}).`
           : `${l.length} professores montaram treinos sem nenhuma série cadastrada na EVO${noMes} (${nome}): ${l.slice(0, 3).map((p) => `${nomeProfessor(p.professor)} (${p.sem_serie} de ${p.mes})`).join(', ')}${l.length > 3 ? ` e mais ${l.length - 3}` : ''}.`,
-        acao: 'Abra 3 desses treinos na EVO (Professores e treinos → número da coluna Sem série) para confirmar que estão sem exercícios; se estiverem, peça ao professor para montar os exercícios de cada aluno ainda nesta semana.' });
+        acao: 'Abra 3 desses treinos na EVO (Treinos dos alunos → número da coluna Sem série) para confirmar que estão sem exercícios; se estiverem, peça ao professor para montar os exercícios de cada aluno ainda nesta semana.' });
     }
     return itens;
   });

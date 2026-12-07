@@ -1,17 +1,18 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261204191245';
-import * as dados from './dados.js?v=20261204191245';
-import { seloLicenca } from './conta-regras.js?v=20261204191245';
-import { hojeSP } from './regras.js?v=20261204191245';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261204191245';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261204191245';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261204191245';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261204191245';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261204191245';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261204191245';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261206224222';
+import * as dados from './dados.js?v=20261206224222';
+import { seloLicenca } from './conta-regras.js?v=20261206224222';
+import { hojeSP } from './regras.js?v=20261206224222';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261206224222';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261206224222';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261206224222';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261206224222';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261206224222';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261206224222';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
+let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
 const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus });
 
 const $ = (id) => document.getElementById(id);
@@ -140,7 +141,7 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu }).map((i) => {
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu, temTreinos }).map((i) => {
     const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
     grupoAtual = i.grupo;
     return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
@@ -246,7 +247,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261204191245`);
+    const tela = await import(`./telas/${modulo}.js?v=20261206224222`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -401,6 +402,8 @@ if (!ehAdmin) window.addEventListener('central:contato', () => { clearTimeout(hu
 
 if (!souAdmin) await pedirJustificativas();
 if (!ehAdmin) atualizarHud();
+// Treinos lidos da EVO? (em paralelo com a trilha; sem resposta, o item não aparece e o endereço continua abrindo)
+const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
 // Academia nova ainda não ativada: o administrador geral cai nos "Primeiros passos" (a não ser que tenha escolhido "Fazer depois")
 if (ehAdmin && souSuper) {
   try {
@@ -413,6 +416,7 @@ if (ehAdmin && souSuper) {
     }
   } catch { /* banco sem a trilha ainda: segue normal */ }
 }
+temTreinos = ctx.temTreinos = (await pTreinos) === true;
 montarMenu();
 ligarSino();
 window.addEventListener('hashchange', navegar);
