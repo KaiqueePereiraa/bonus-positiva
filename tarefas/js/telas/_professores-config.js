@@ -4,9 +4,9 @@
 //  • bônus: liga/desliga, R$ por compra no mesmo dia, régua (liga/desliga e %) e o mês de início — vale para o mês inteiro que ainda
 //    não fechou; mês fechado guarda a configuração que usou;
 //  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
-import * as dados from '../dados.js?v=20261207165023';
-import { esc, toast, erro } from '../ui.js?v=20261207165023';
-import { brl, mesNome } from '../professor-regras.js?v=20261207165023';
+import * as dados from '../dados.js?v=20261207171050';
+import { esc, toast, erro } from '../ui.js?v=20261207171050';
+import { brl, mesNome } from '../professor-regras.js?v=20261207171050';
 
 // a lista de 15 dias do professor (seção 11) entra numa 2ª etapa; até lá o liga/desliga do contato não aparece (não faria nada)
 const CONTATO_PRONTO = false;

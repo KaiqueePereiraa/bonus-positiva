@@ -7,10 +7,10 @@
 //    "Esta não foi minha" e "Faltou uma experimental minha" (o banco recusa fora da janela e no "ver como" nada é enviado);
 //  • você × equipe (sem nome de colega), marcos e meses anteriores.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312) e a função professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261207165023';
-import { esc, toast, erro, modal } from '../ui.js?v=20261207165023';
-import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota } from '../professor-regras.js?v=20261207165023';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207165023';
+import * as dados from '../dados.js?v=20261207171050';
+import { esc, toast, erro, modal } from '../ui.js?v=20261207171050';
+import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota } from '../professor-regras.js?v=20261207171050';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207171050';
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
