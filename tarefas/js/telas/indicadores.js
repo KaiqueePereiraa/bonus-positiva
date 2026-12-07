@@ -1,10 +1,10 @@
 // Resultados — o que os contatos trouxeram (conferido na EVO), o que os números dizem (frases automáticas, antes na
 // tela "Insights"), cumprimento dos prazos e os motivos do "Por que não fechou?". O resultado de cada consultora e o ranking ficam em Desempenho.
-import { resumo, evolucao, contarMotivos, motivosPorConsultora, motivosPorMes, gruposReais, resultadoDe, gerarInsights, POSITIVO } from '../analises.js?v=20261207171050';
-import * as dados from '../dados.js?v=20261207171050';
-import { linha, barras } from '../graficos.js?v=20261207171050';
-import { esc, vazio, NOMES_CONTROLE } from '../ui.js?v=20261207171050';
-import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, ligarPeriodos } from './_analise.js?v=20261207171050';
+import { resumo, evolucao, contarMotivos, motivosPorConsultora, motivosPorMes, gruposReais, resultadoDe, gerarInsights, POSITIVO } from '../analises.js?v=20261207171240';
+import * as dados from '../dados.js?v=20261207171240';
+import { linha, barras } from '../graficos.js?v=20261207171240';
+import { esc, vazio, NOMES_CONTROLE } from '../ui.js?v=20261207171240';
+import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, ligarPeriodos } from './_analise.js?v=20261207171240';
 
 let filtros;
 

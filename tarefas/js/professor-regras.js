@@ -7,6 +7,8 @@ export const mesNome = (mes) => MESES[+String(mes).slice(5, 7) - 1] || '';
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const num = (v) => Number(v) || 0;
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const diaSemana = (d) => (d ? DIAS[new Date(`${String(d).slice(0, 10)}T12:00:00Z`).getUTCDay()] : '');
 
 // R$ 30 · R$ 7,50 · R$ 1.230 (centavos só quando há)
 export function brl(v) {
@@ -62,10 +64,51 @@ export function topoPainel(eu = {}, cfg = {}, { ativo, fechado_em, mes } = {}) {
 // o bônus vale no mês? (ligado e a partir do início) — a conferência de um mês sem bônus não aparece
 export const bonusValeNoMes = (cfg = {}, mes) => !!cfg.ligado && !!mes && (!cfg.inicio || String(mes) >= String(cfg.inicio).slice(0, 10));
 
-// "O que fazer agora": no máximo 3, nesta ordem — contestação decidida, janela aberta, régua, quem não fechou.
+// ── Lista de 15 dias do professor (314, desenho seção 11; "Contato pelo professor", começa desligada) ──
+// quantos dias sem vir abrem o 1º contato (a cadência da academia; sem cadência válida, 15)
+export function diasPrimeiroContato(cadencia) {
+  const d = Array.isArray(cadencia) && cadencia[0] && Number.isInteger(cadencia[0].dias) ? cadencia[0].dias : 15;
+  return d >= 7 && d <= 365 ? d : 15;
+}
+
+// o item do "O que fazer agora" (vem antes do bônus: é um aluno que pode sair); null quando não há aluno esperando mensagem
+export function itemContato(l = {}) {
+  const pend = num(l.pendentes), atr = num(l.atrasados);
+  if (!pend) return null;
+  const dias = diasPrimeiroContato(l.cadencia);
+  if (atr) {
+    return { texto: `${plural(atr, 'aluno seu está', 'alunos seus estão')} há mais de ${dias} dias sem vir e sem a sua mensagem: o prazo passou, mande hoje.`,
+      nivel: 'acao', contato: true };
+  }
+  return { texto: `${plural(pend, 'aluno seu não vem', 'alunos seus não vêm')} há mais de ${dias} dias: mande a mensagem até ${diaSemana(l.prazo)}${l.prazo ? ` (${dm(l.prazo)})` : ''}.`,
+    nivel: 'acao', contato: true };
+}
+
+// situação de um aluno da lista: "Mensagem enviada 08/12" · "Prazo passou (11/12)" · "Até sexta (11/12)"
+export function situacaoContato(a = {}) {
+  if (a.feito_em) return { texto: `Mensagem enviada ${dm(String(a.feito_em).slice(0, 10))}`, cor: 'verde' };
+  if (a.atrasado) return { texto: `Prazo passou (${dm(a.prazo)})`, cor: 'vermelho' };
+  return { texto: `Até ${diaSemana(a.prazo)} (${dm(a.prazo)})`, cor: 'azul' };
+}
+
+// aviso do Painel do gestor: alunos de 15 dias sem a mensagem do professor depois do prazo, com quem cobrar (maior atraso primeiro)
+export function itemPainelContato(g = {}) {
+  const atr = num(g?.atrasados);
+  if (!atr) return [];
+  const quem = (g.professores || []).map((p) => ({ nome: p.professor || p.nome || 'professor', n: (p.lista || []).filter((x) => x.atrasado).length }))
+    .filter((x) => x.n).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [{ texto: `${plural(atr, 'aluno que parou de vir está', 'alunos que pararam de vir estão')} sem a mensagem do professor, e o prazo passou.`,
+    acao: `Cobre ${quem.map((q) => `${q.nome} (${q.n})`).join(', ')}: a lista e o botão do WhatsApp estão no painel dele. Nesta semana o aluno não volta para a recepção (não recebe duas mensagens).`,
+    rota: '#/professores', chave: `prof-contato:${String(g.hoje || '').slice(0, 10)}`, periodo: 'dia', valor: atr }];
+}
+
+// "O que fazer agora": no máximo 3, nesta ordem — alunos para chamar (lista de 15 dias), contestação decidida, janela aberta, régua,
+// quem não fechou.
 // (A agenda vazia saiu daqui: na Acqua os dias marcados são fim de semana sem aula, um alarme falso todo mês; virou nota da lista, agendaNota.)
-export function oQueFazer({ eu = {}, cfg = {}, ativo, janela = {}, contestacoes = [] } = {}) {
+export function oQueFazer({ eu = {}, cfg = {}, ativo, janela = {}, contestacoes = [], contato = null } = {}) {
   const itens = [];
+  const ic = contato ? itemContato(contato) : null;
+  if (ic) itens.push(ic);
   for (const c of contestacoes.filter((x) => x.status === 'vale' || x.status === 'nao_vale')) {
     itens.push(c.status === 'vale'
       ? { texto: `Sua contestação de ${dm(c.data)} foi aceita${num(c.valor) > 0 ? `: +${brl(c.valor)}` : ''}.`, nivel: 'ok' }

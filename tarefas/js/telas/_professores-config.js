@@ -4,12 +4,12 @@
 //  • bônus: liga/desliga, R$ por compra no mesmo dia, régua (liga/desliga e %) e o mês de início — vale para o mês inteiro que ainda
 //    não fechou; mês fechado guarda a configuração que usou;
 //  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
-import * as dados from '../dados.js?v=20261207171050';
-import { esc, toast, erro } from '../ui.js?v=20261207171050';
-import { brl, mesNome } from '../professor-regras.js?v=20261207171050';
+import * as dados from '../dados.js?v=20261207171240';
+import { esc, toast, erro } from '../ui.js?v=20261207171240';
+import { brl, mesNome } from '../professor-regras.js?v=20261207171240';
 
-// a lista de 15 dias do professor (seção 11) entra numa 2ª etapa; até lá o liga/desliga do contato não aparece (não faria nada)
-const CONTATO_PRONTO = false;
+// a lista de 15 dias do professor (seção 11, migração 314): no ar desde 07/12/2026; começa desligada em toda academia
+const CONTATO_PRONTO = true;
 
 export async function montarBonusProfessores(caixa, { titulo = true } = {}) {
   let c;
@@ -34,7 +34,7 @@ export async function montarBonusProfessores(caixa, { titulo = true } = {}) {
     <p class="dica">Exemplo: 3 experimentais e 2 compras no dia = 67%. Com a régua desligada, toda compra no mesmo dia paga.</p>
     ${CONTATO_PRONTO ? `<h3 style="margin:18px 0 6px;font-size:14px">Contato pelo professor (lista de 15 dias)</h3>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pb-contato" ${c.contato ? 'checked' : ''} ${dis}> Ligado</label>
-    <p class="dica">Ligado: o aluno que está há 15 dias sem vir à academia vai para a lista do professor dele (no painel do professor), em vez da lista da recepção. Começa desligado.</p>` : ''}
+    <p class="dica">Ligado: o aluno do 1º contato da lista de risco (15 dias sem vir, na cadência da academia) vai para o painel do professor dele, no lugar da recepção — só se o professor tem usuário na Central; sem usuário, continua com a recepção. Os outros contatos (30, 45, 60 dias) seguem com a recepção, e o aluno nunca recebe duas mensagens. Vale a partir da próxima lista (quarta). Desligado: tudo com a recepção, como hoje.</p>` : ''}
     ${pode ? '<button class="btn" id="pb-salvar" style="margin-top:12px">Salvar o bônus dos professores</button>'
       : `<p class="dica" style="margin-top:10px">${b.ligado ? `Ligado: ${esc(brl(b.valor))} por compra no dia${b.regua_ligada ? `, acima de ${esc(b.regua_pct)}%` : ''}${b.inicio ? `, desde ${esc(mesNome(b.inicio))}` : ''}.` : 'Desligado.'} Só o gestor geral muda.</p>`}`;
   caixa.querySelector('#pb-salvar')?.addEventListener('click', async (e) => {

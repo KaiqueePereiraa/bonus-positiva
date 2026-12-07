@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261207171050';
+import { sb } from '../../shared/sessao.js?v=20261207171240';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -17,7 +17,7 @@ export const vendoComoProfessor = () => comoProf;
 export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo nada é salvo e as contestações não são enviadas.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
   'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
-  'meu_painel_professor', 'minha_conta']);   // 312: painel do professor (ver como professor)
+  'meu_painel_professor', 'minha_conta', 'minha_lista_professor']);   // 312/314: painel e lista de 15 dias do professor (ver como professor)
 const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
   if ((comoId || comoProf) && !SO_LEITURA.has(nome)) travar();
@@ -323,6 +323,11 @@ export async function professoresBonusNomes(pedido) {
   }
   return data;
 }
+// Lista de 15 dias do professor (314, "Contato pelo professor", começa desligada): a lista dele (o gestor vê como, só olhando),
+// marcar o contato (só o professor de verdade; no "ver como" o travar recusa antes) e os números do gestor por professor
+export const minhaListaProfessor = () => rpc('minha_lista_professor', { p_como: comoProf });
+export const professorMarcarContato = (item) => rpc('professor_marcar_contato', { p_item: item });
+export const professoresContatoGestor = () => rpc('professores_contato_gestor', {});
 // LGPD: pedido do titular (admin geral da academia)
 export const lgpdBuscar = (termo) => rpc('lgpd_buscar_titular', { p_termo: termo });
 export const lgpdExportar = (evoId, celular) => rpc('lgpd_exportar_titular', { p_evo_id: evoId || null, p_celular: celular || null });

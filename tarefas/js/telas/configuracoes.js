@@ -1,18 +1,18 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261207171050';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261207171050';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261207171050';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261207171050';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261207171050';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261207171050';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261207171050';
-import { cartaoChaves } from './_evo-chave.js?v=20261207171050';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261207171050';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207171050';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207171050';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207171050';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207171050';
-import { montarBonusProfessores } from './_professores-config.js?v=20261207171050';
+import * as dados from '../dados.js?v=20261207171240';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261207171240';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261207171240';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261207171240';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261207171240';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261207171240';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261207171240';
+import { cartaoChaves } from './_evo-chave.js?v=20261207171240';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261207171240';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207171240';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207171240';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207171240';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207171240';
+import { montarBonusProfessores } from './_professores-config.js?v=20261207171240';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -169,7 +169,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261207171050');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261207171240');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);

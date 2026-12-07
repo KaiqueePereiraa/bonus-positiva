@@ -6,11 +6,18 @@
 //  • minhas experimentais: data, hora, atividade, 1º nome (da EVO na hora, não guardado) e a situação; do dia 1º ao 10 do mês seguinte,
 //    "Esta não foi minha" e "Faltou uma experimental minha" (o banco recusa fora da janela e no "ver como" nada é enviado);
 //  • você × equipe (sem nome de colega), marcos e meses anteriores.
-// Textos: professor-regras.js (testado). Dados: meu_painel_professor (312) e a função professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261207171050';
-import { esc, toast, erro, modal } from '../ui.js?v=20261207171050';
-import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota } from '../professor-regras.js?v=20261207171050';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207171050';
+//  • (314) "Alunos para chamar" — lista de 15 dias, quando a academia liga o "Contato pelo professor" (começa desligado): o aluno
+//    dele que parou de vir, com o botão do WhatsApp (mensagem do 1º contato pronta; tocar = contato feito) e "Seus contatos: N feitos ·
+//    M voltaram". No "ver como professor" o botão não abre nada.
+// Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
+// professores-bonus-nomes (nomes da EVO).
+import * as dados from '../dados.js?v=20261207171240';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261207171240';
+import { topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261207171240';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261207171240';
+import { mensagemDoContato } from '../cadencia.js?v=20261207171240';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261207171240';
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -25,7 +32,7 @@ const CAB = ['Código EVO', 'Nome', 'Unidade', 'Data', 'Hora', 'Atividade', 'Sit
 const TITULOS = { experimentais: 'Suas experimentais', compras: 'Compras no mesmo dia', pagas: 'Compras pagas', pendentes: 'Pendentes', todas: 'Todas as suas experimentais' };
 
 export async function render(el, ctx) {
-  const p = await dados.meuPainelProfessor(escolhido);
+  const [p, lc] = await Promise.all([dados.meuPainelProfessor(escolhido), dados.minhaListaProfessor().catch(() => null)]);
   escolhido = p.mes;
   const cfg = p.cfg || {};
   const ativo = !!p.ativo_no_mes;
@@ -33,7 +40,7 @@ export async function render(el, ctx) {
   const nomeUni = (id) => ctx.nomeUnidade(id).replace('Positiva ', '');
   const variasUnidades = new Set((p.linhas || []).map((l) => l.u)).size > 1 || (ctx.unidades || []).length > 1;
   const topo = topoPainel(eu, cfg, { ativo, fechado_em: p.fechado_em, mes: p.mes });
-  const fazer = oQueFazer({ eu, cfg, ativo, janela: p.janela, contestacoes: p.contestacoes || [] });
+  const fazer = oQueFazer({ eu, cfg, ativo, janela: p.janela, contestacoes: p.contestacoes || [], contato: lc });
   const nota = agendaNota(p.agenda, [...new Set((p.linhas || []).map((l) => l.u))]);
   const eq = vsEquipe(eu, p.equipe);
   const mc = marcos(p.marcos, eu);
@@ -88,6 +95,7 @@ export async function render(el, ctx) {
     </div>
     ${fazer.length ? `<div class="cartao"><h2>O que fazer agora</h2>${fazer.map((f) => `<div class="faixa" style="display:block;margin-bottom:10px;${f.nivel === 'ok' ? 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)' : f.nivel === 'acao' ? 'background:#F4F7FB;border-color:#D8E1EC;color:var(--navy)' : ''}">
         ${esc(f.texto)}${f.mes && f.mes !== p.mes ? ` <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-mes="${esc(f.mes)}">Abrir ${esc(mesNome(f.mes))}</button>` : ''}</div>`).join('')}</div>` : ''}
+    ${cartaoContato(lc, nomeUni)}
     <div class="cartao">
       <h2>Minhas experimentais de ${esc(mesNome(p.mes))}</h2>
       ${linhas ? `<div>${linhas}</div>
@@ -118,7 +126,67 @@ export async function render(el, ctx) {
   }));
   el.querySelectorAll('[data-nao-foi]').forEach((b) => b.addEventListener('click', () => naoFoiMinha(p, b.dataset.naoFoi, ctx, el)));
   el.querySelector('#faltou')?.addEventListener('click', () => faltou(p, ctx, el));
+  ligarContato(el, lc, nomeUni, () => render(el, ctx));
   if (linhas) preencherNomes(el, p.mes);
+}
+
+// ── "Alunos para chamar" (lista de 15 dias, 314) ──
+// aparece com a opção ligada ou quando ele ainda tem aluno/contato do mês (desligar no meio da semana não some com a lista)
+function cartaoContato(lc, nomeUni) {
+  if (!lc) return '';
+  const alunos = lc.alunos || [], feitos = lc.feitos || [], voltaram = lc.voltaram || [];
+  if (!lc.ligado && !alunos.length && !feitos.length) return '';
+  const dias = diasPrimeiroContato(lc.cadencia);
+  const variasUnidades = new Set(alunos.map((a) => a.unidade)).size > 1;
+  const linhas = alunos.map((a) => {
+    const s = situacaoContato(a);
+    const tel = normalizarTelefone(a.celular);
+    const botao = a.feito_em ? ''
+      : tel ? `<button class="btn verde" style="padding:6px 12px;font-size:12px" data-wa="${esc(a.id)}">WhatsApp</button>`
+        : `<span class="dica">sem celular na EVO</span> <button class="btn sec" style="padding:6px 10px;font-size:12px" data-feito="${esc(a.id)}">Já falei</button>`;
+    return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line)">
+      <div style="min-width:0"><b>${esc(a.nome || '—')}</b>
+        <small style="display:block;color:var(--mid)">${a.dias_sem_vir != null ? `${esc(a.dias_sem_vir)} dias sem vir` : `mais de ${dias} dias sem vir`}${variasUnidades ? ` · ${esc(nomeUni(a.unidade))}` : ''}</small></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end"><span class="selo ${s.cor}">${esc(s.texto)}</span>${botao}</div>
+    </div>`;
+  }).join('');
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  return `<div class="cartao">
+    <h2>Alunos para chamar</h2>
+    ${lc.gestor && !lc.tem_usuario ? '<p class="dica">Este professor ainda não tem usuário na Central: os alunos dele continuam com a recepção.</p>' : ''}
+    ${alunos.length ? `<p class="dica">Alunos seus que não vêm há mais de ${dias} dias. Toque no WhatsApp: a mensagem já vai escrita e o contato fica marcado.</p>
+      <div>${linhas}</div>`
+      : `<div class="vazio">Nenhum aluno seu para chamar nesta semana.</div>`}
+    <p class="dica" style="margin-top:10px">Seus contatos em ${esc(mesNome(lc.mes))}: ${numLista(feitos.length, { contato: 'feitos' }, esc(plural(feitos.length, 'feito', 'feitos')))}
+      · ${numLista(voltaram.length, { contato: 'voltaram' }, esc(plural(voltaram.length, 'aluno voltou', 'alunos voltaram')))}
+      <span style="display:block">Voltou = veio à academia até 7 dias depois da sua mensagem.</span></p>
+  </div>`;
+}
+
+function ligarContato(el, lc, nomeUni, recarregar) {
+  if (!lc) return;
+  const marcar = async (b, id, abrir) => {
+    if (dados.vendoComoProfessor()) { toast(dados.MSG_SO_OLHAR_PROF, 'erro'); return; }   // ver como professor: não abre nem marca
+    const a = (lc.alunos || []).find((x) => x.id === id);
+    if (!a) return;
+    if (abrir) {
+      const url = linkWhatsApp(normalizarTelefone(a.celular), montarMensagem(mensagemDoContato({ cadencia: lc.cadencia }, { dados: { contato: Number(a.contato) || 1 } }), { nome: a.nome }), { celular: ehCelular() });
+      if (url) window.open(url, 'whatsapp');
+    }
+    b.disabled = true;
+    try { await dados.professorMarcarContato(id); toast('Contato marcado.'); recarregar(); } catch (e) { b.disabled = false; erro(e); }
+  };
+  el.querySelectorAll('[data-wa]').forEach((b) => b.addEventListener('click', () => marcar(b, b.dataset.wa, true)));
+  el.querySelectorAll('[data-feito]').forEach((b) => b.addEventListener('click', () => marcar(b, b.dataset.feito, false)));
+  el.querySelectorAll('.num-lista[data-contato]').forEach((b) => b.addEventListener('click', () => {
+    const qual = b.dataset.contato;
+    const ls = qual === 'voltaram' ? lc.voltaram || [] : lc.feitos || [];
+    const res = { voltou: 'Voltou', nao_voltou: 'Não voltou' };
+    mostrarLista(`${qual === 'voltaram' ? 'Alunos que voltaram' : 'Seus contatos'} · ${mesNome(lc.mes)}`, {
+      resumo: `${ls.length} ${ls.length === 1 ? 'aluno' : 'alunos'} nesta lista.`, daEvo: false, cab: ['Nome', 'Unidade', 'Mensagem', 'Resultado'],
+      linhas: ls.map((x) => [x.nome || '—', nomeUni(x.unidade), dm(String(x.feito_em || '').slice(0, 10)), res[x.resultado] || (x.resultado ? '—' : 'ainda medindo (7 dias)')]),
+      arquivo: `${nomeArquivo(`contatos ${mesNome(lc.mes)}`)}.csv` });
+  }));
 }
 
 // os primeiros nomes chegam depois da tela (a EVO pode demorar); sem resposta, fica o traço e o aviso
