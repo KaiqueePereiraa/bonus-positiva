@@ -461,7 +461,7 @@ export function textoCarteiraFora(f) {
   if (!f.lido_em) return 'contrato de cada aluno ainda não lido (a leitura da carteira, de madrugada, traz): até lá todos contam';
   const partes = [];
   if (f.fora > 0) partes.push(`sem treino e só com contrato ${palavras.join(' ou ')}: fora da conta`);
-  if (f.fora > 0 && f.sem_contrato > 0) partes.push(`${f.sem_contrato} com o contrato ainda não lido contam normalmente`);
+  if (f.fora > 0 && f.sem_contrato > 0) partes.push(`${f.sem_contrato} com o contrato ainda não lido ${f.sem_contrato === 1 ? 'conta' : 'contam'} normalmente`);
   return partes.join(' · ');
 }
 const CARTEIRA_FORA_FRASE = (n) => `${pl(n, 'aluno ativo', 'alunos ativos')} sem treino nos últimos 12 meses e só com contrato que não pede treino com professor (a lista da academia, em "Como é contado" do 1º treino): ${n === 1 ? 'fica' : 'ficam'} fora de alunos, sem treino e sem professor. Quem ganhar um treino volta a contar sozinho.`;
