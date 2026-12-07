@@ -1,17 +1,18 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261207160237';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261207160237';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261207160237';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261207160237';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261207160237';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261207160237';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261207160237';
-import { cartaoChaves } from './_evo-chave.js?v=20261207160237';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261207160237';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207160237';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207160237';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207160237';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207160237';
+import * as dados from '../dados.js?v=20261207164313';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261207164313';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261207164313';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261207164313';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261207164313';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261207164313';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261207164313';
+import { cartaoChaves } from './_evo-chave.js?v=20261207164313';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261207164313';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207164313';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207164313';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207164313';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207164313';
+import { montarBonusProfessores } from './_professores-config.js?v=20261207164313';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -168,7 +169,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261207160237');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261207164313');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -180,18 +181,46 @@ async function kanban(el, ctx) {
 // Nomes como a EVO grava nas vendas: sugestão nos campos de nome e aviso quando o nome cadastrado não casa (30/11/2026:
 // a Maria Lopes ficou com o Bônus zerado porque faltava o "FREITAS" no perfil)
 let nomesEvo = [];
+// 07/12/2026 (bônus dos professores): papel Professor. O nome dele é escolhido na lista dos professores da agenda/carteira da EVO
+// (professores_da_agenda, 310), sem os já ligados a outro usuário ativo; é gravado depois do convite (o convite não leva esse campo).
+// Os campos de consultora (nome no EVO, divisão, Bônus, unidades que coordena) somem para o professor: o banco recusa esses campos nele.
+let profsAgenda = [];
+const opcoesProfessor = (p) => {
+  const livres = profsAgenda.filter((x) => !x.usuario_id || x.usuario_id === p.id || !x.usuario_ativo).map((x) => x.professor);
+  if (p.professor_evo && !livres.some((x) => x.toUpperCase() === p.professor_evo.toUpperCase())) livres.unshift(p.professor_evo);
+  return livres.map((x) => {
+    const a = profsAgenda.find((y) => y.professor === x);
+    const info = a ? ` · ${(a.unidades || []).map((u) => u.replace('positiva-', '')).join(', ')}${a.ultima_aula ? ` · última ${a.ultima_aula.slice(8, 10)}/${a.ultima_aula.slice(5, 7)}` : ''}` : '';
+    return `<option value="${esc(x)}" ${String(p.professor_evo || '').toUpperCase() === x.toUpperCase() ? 'selected' : ''}>${esc(x + info)}</option>`;
+  }).join('');
+};
+// mostra/esconde os campos conforme o papel escolhido (chamar logo depois de abrir a janela)
+function ligarPapel() {
+  const f = [...document.querySelectorAll('.modal-fundo')].pop();
+  const sel = f?.querySelector('#papel_tarefas');
+  if (!sel) return;
+  const aplicar = () => {
+    const prof = sel.value === 'professor';
+    f.querySelectorAll('[data-so="professor"]').forEach((x) => { x.style.display = prof ? '' : 'none'; });
+    f.querySelectorAll('[data-nao="professor"]').forEach((x) => { x.style.display = prof ? 'none' : ''; });
+  };
+  sel.addEventListener('change', aplicar);
+  aplicar();
+}
 const formPerfil = (p = {}, ctx, { comEmail = false } = {}) => `
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}
   <label class="campo">Nome<input id="nome" value="${esc(p.nome || '')}"></label>
   <label class="campo">Unidade<select id="unidade">${ctx.ehSuper ? '<option value="">—</option>' : ''}${ctx.unidades.map((u) => `<option value="${u.id}" ${u.id === p.unidade ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}</select></label>
-  <label class="campo">Nome no EVO (igual ao relatório)<input id="nome_evo" list="nomes-evo" value="${esc(p.nome_evo || '')}" placeholder="ADRIELLY SANTANA SABINO"></label>
+  <label class="campo" data-nao="professor">Nome no EVO (igual ao relatório)<input id="nome_evo" list="nomes-evo" value="${esc(p.nome_evo || '')}" placeholder="ADRIELLY SANTANA SABINO"></label>
   <label class="campo">WhatsApp (com DDD)<input id="whatsapp" value="${esc(p.whatsapp || '')}" placeholder="27 99999-9999"></label>
-  <label class="campo">Central de Tarefas<select id="papel_tarefas"><option value="">Sem acesso</option><option value="consultora" ${p.papel_tarefas === 'consultora' ? 'selected' : ''}>Consultora</option>${ctx.ehSuper ? `<option value="admin" ${p.papel_tarefas === 'admin' ? 'selected' : ''}>Coordenador (administrador)</option>` : ''}</select></label>
-  ${ctx.ehSuper && !p.super_admin ? `<fieldset class="campo unidades-coord"><legend>Unidades que coordena <span class="dica">(só vale para coordenador; sem nenhuma marcada ele não vê unidade nenhuma)</span></legend>
+  <label class="campo">Central de Tarefas<select id="papel_tarefas"><option value="">Sem acesso</option><option value="consultora" ${p.papel_tarefas === 'consultora' ? 'selected' : ''}>Consultora</option><option value="professor" ${p.papel_tarefas === 'professor' ? 'selected' : ''}>Professor</option>${ctx.ehSuper ? `<option value="admin" ${p.papel_tarefas === 'admin' ? 'selected' : ''}>Coordenador (administrador)</option>` : ''}</select></label>
+  <label class="campo" data-so="professor">Professor na agenda da EVO (como aparece nas aulas)<select id="professor_evo"><option value="">— escolha —</option>${opcoesProfessor(p)}</select>
+    <span class="dica">O professor vê só o painel dele: as experimentais do mês, quem comprou no mesmo dia e o bônus.${profsAgenda.length ? '' : ' A lista vem da agenda da EVO dos últimos 90 dias; se está vazia, a agenda ainda não foi lida.'}</span></label>
+  ${ctx.ehSuper && !p.super_admin ? `<fieldset class="campo unidades-coord" data-nao="professor"><legend>Unidades que coordena <span class="dica">(só vale para coordenador; sem nenhuma marcada ele não vê unidade nenhuma)</span></legend>
     ${ctx.unidades.map((u) => `<label><input type="checkbox" id="coord_${u.id}" ${(p.unidades_coord || []).includes(u.id) ? 'checked' : ''}> ${esc(u.nome.replace('Positiva ', ''))}</label>`).join('')}</fieldset>` : ''}
-  <label class="campo">Entra na divisão das listas? Ordem (vazio = fora da divisão)<input id="ordem_rodizio" type="number" min="1" value="${p.ordem_rodizio ?? ''}"></label>
-  <label class="campo">Controle de Bônus<select id="papel_bonus"><option value="">Sem acesso</option><option value="consultant" ${p.papel_bonus === 'consultant' ? 'selected' : ''}>Consultor</option>${ctx.ehSuper ? `<option value="coordinator" ${p.papel_bonus === 'coordinator' ? 'selected' : ''}>Coordenador</option>` : ''}</select></label>
-  <label class="campo">Nome nas vendas do bônus (nome completo, igual à EVO)<input id="nome_bonus" list="nomes-evo" value="${esc(p.nome_bonus || '')}"></label>
+  <label class="campo" data-nao="professor">Entra na divisão das listas? Ordem (vazio = fora da divisão)<input id="ordem_rodizio" type="number" min="1" value="${p.ordem_rodizio ?? ''}"></label>
+  <label class="campo" data-nao="professor">Controle de Bônus<select id="papel_bonus"><option value="">Sem acesso</option><option value="consultant" ${p.papel_bonus === 'consultant' ? 'selected' : ''}>Consultor</option>${ctx.ehSuper ? `<option value="coordinator" ${p.papel_bonus === 'coordinator' ? 'selected' : ''}>Coordenador</option>` : ''}</select></label>
+  <label class="campo" data-nao="professor">Nome nas vendas do bônus (nome completo, igual à EVO)<input id="nome_bonus" list="nomes-evo" value="${esc(p.nome_bonus || '')}"></label>
   ${nomesEvo.length ? `<datalist id="nomes-evo">${nomesEvo.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
   <label class="campo" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ativo" ${p.ativo !== false ? 'checked' : ''}> Ativo</label>`;
 
@@ -200,6 +229,13 @@ function camposPerfil(c, ctx) {
   const tel = c.whatsapp.trim() ? normalizarTelefone(c.whatsapp) : null;
   if (c.whatsapp.trim() && !tel) { toast('WhatsApp inválido. Use DDD + número.', 'erro'); return null; }
   if (c.papel_tarefas === 'consultora' && !c.unidade) { toast('Escolha a unidade da consultora.', 'erro'); return null; }
+  if (c.papel_tarefas === 'professor') {
+    if (!c.professor_evo) { toast('Escolha o professor como ele aparece na agenda da EVO.', 'erro'); return null; }
+    if (!c.unidade && !ctx.ehSuper) { toast('Escolha a unidade do professor.', 'erro'); return null; }
+    return { nome: c.nome.trim(), unidade: c.unidade || null, nome_evo: null, whatsapp: tel, acesso_tarefas: true, papel_tarefas: 'professor',
+      ordem_rodizio: null, acesso_bonus: false, papel_bonus: null, nome_bonus: null, ativo: c.ativo,
+      ...(ctx.ehSuper && ctx.unidades.some((u) => `coord_${u.id}` in c) ? { unidades_coord: [] } : {}) };
+  }
   return {
     nome: c.nome.trim(), unidade: c.unidade || null, nome_evo: c.nome_evo.trim().toUpperCase() || null, whatsapp: tel,
     acesso_tarefas: !!c.papel_tarefas, papel_tarefas: c.papel_tarefas || null,
@@ -217,6 +253,7 @@ function camposPerfil(c, ctx) {
 const podeEditar = (p, ctx) => ctx.ehSuper || (p.papel_tarefas !== 'admin' && p.papel_bonus !== 'coordinator' && !p.super_admin);
 const rotuloCentral = (p, ctx) => {
   if (!p.acesso_tarefas) return '—';
+  if (p.papel_tarefas === 'professor') return `Professor<span class="sub">${esc(p.professor_evo || 'sem o nome da agenda')}</span>`;
   if (p.papel_tarefas !== 'admin') return `Consultora${p.unidade ? `<span class="sub">${esc(ctx.nomeUnidade(p.unidade).replace('Positiva ', ''))}</span>` : ''}`;
   if (p.super_admin) return 'Admin geral';
   const us = (p.unidades_coord || []).map((u) => ctx.nomeUnidade(u).replace('Positiva ', '')).join(', ');
@@ -224,8 +261,9 @@ const rotuloCentral = (p, ctx) => {
 };
 
 async function usuarios(el, ctx) {
-  const [perfis, nomes] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => [])]);
+  const [perfis, nomes, profs] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => []), dados.professoresDaAgenda().catch(() => [])]);
   nomesEvo = nomes || [];
+  profsAgenda = profs || [];
   el.innerHTML = `<div class="linha-acoes" style="margin-bottom:14px"><button class="btn verde" data-acao="convidar">+ Convidar pessoa</button>
     <span class="dica">A pessoa recebe um e-mail com o link para criar a própria senha.</span></div>
     ${perfis.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Central</th><th>Bônus</th><th>Divisão</th><th>WhatsApp</th><th></th></tr></thead><tbody>
@@ -239,13 +277,19 @@ async function usuarios(el, ctx) {
     const b = e.target.closest('[data-acao]');
     if (!b) return;
     if (b.dataset.acao === 'convidar') {
-      const r = await modal('Convidar pessoa', formPerfil({}, ctx, { comEmail: true }),
+      const aberta = modal('Convidar pessoa', formPerfil({}, ctx, { comEmail: true }),
         { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Enviar convite', valor: 'ok' }] });
+      ligarPapel();
+      const r = await aberta;
       if (r?.valor !== 'ok') return;
       const perfil = camposPerfil(r.campos, ctx);
       if (!perfil) return;
       try {
-        await dados.convidar(r.campos.email, perfil);
+        const feito = await dados.convidar(r.campos.email, perfil);
+        if (perfil.papel_tarefas === 'professor') {   // o nome da agenda vai depois do convite (o convite não leva esse campo)
+          try { await dados.atualizarPerfilConferido(feito.id, { professor_evo: r.campos.professor_evo }); }
+          catch (e2) { toast(`Convite enviado, mas o professor da agenda não foi ligado (${e2.message || e2}). Clique em Editar e escolha de novo.`, 'erro'); usuarios(el, ctx); return; }
+        }
         toast(`Convite enviado para ${r.campos.email.trim()}.`);
         usuarios(el, ctx);
       } catch (err) { erro(err); }
@@ -259,13 +303,16 @@ async function usuarios(el, ctx) {
       b.disabled = false;
       return;
     }
-    const r = await modal(`Editar ${p.nome || p.email}`, formPerfil(p, ctx),
+    const aberta = modal(`Editar ${p.nome || p.email}`, formPerfil(p, ctx),
       { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
+    ligarPapel();
+    const r = await aberta;
     if (r?.valor !== 'ok') return;
     const campos = camposPerfil(r.campos, ctx);
     if (!campos) return;
     try {
-      await dados.atualizarPerfil(p.id, campos);
+      const prof = campos.papel_tarefas === 'professor' || p.papel_tarefas === 'professor';
+      await (prof ? dados.atualizarPerfilConferido : dados.atualizarPerfil)(p.id, { ...campos, professor_evo: campos.papel_tarefas === 'professor' ? r.campos.professor_evo : null });
       toast('Usuário atualizado. Recarregue a página para atualizar menus e listas.');
       usuarios(el, ctx);
     } catch (err) { erro(err); }
@@ -732,7 +779,9 @@ async function professores(el) {
       <p class="dica">Treino montado com prazo (validade − início) maior que esse número aparece no Painel para você perguntar o motivo ao professor. Padrão: 45 dias.</p>
     </div>
     <button class="btn" id="prof-salvar">Salvar</button>
-    ${atual === 'ambos' ? blocoTipos(tipos) : ''}`;
+    ${atual === 'ambos' ? blocoTipos(tipos) : ''}
+    <div id="prof-bonus-box"></div>`;
+  montarBonusProfessores(el.querySelector('#prof-bonus-box'));   // 07/12/2026: bônus dos professores e contato pelo professor
   const caixaPrazo = el.querySelector('#prof-prazo-box');
   el.querySelectorAll('input[name="prof-modo"]').forEach((r) => r.addEventListener('change', () => {
     caixaPrazo.style.display = r.value === 'grade' && r.checked ? 'none' : '';

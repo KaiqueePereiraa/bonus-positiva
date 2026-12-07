@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261207160237';
+import { sb } from '../../shared/sessao.js?v=20261207164313';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -10,11 +10,17 @@ let comoId = globalThis.__centralVerComo || null;
 export const verComo = (id) => { comoId = id || null; globalThis.__centralVerComo = comoId; };
 export const vendoComo = () => comoId;
 export const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo e o WhatsApp não abre.';
+// (07/12/2026) "Ver como professor" (gestor): o painel do professor pelo nome dele na agenda da EVO; também só para olhar.
+let comoProf = globalThis.__centralVerComoProf || null;
+export const verComoProfessor = (nome) => { comoProf = nome || null; globalThis.__centralVerComoProf = comoProf; };
+export const vendoComoProfessor = () => comoProf;
+export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo nada é salvo e as contestações não são enviadas.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
-  'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos']);   // 237/238/239: listas dos números clicáveis (só leitura)
-const travar = () => { if (comoId) throw new Error(MSG_SO_OLHAR); };
+  'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
+  'meu_painel_professor', 'minha_conta']);   // 312: painel do professor (ver como professor)
+const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
-  if (comoId && !SO_LEITURA.has(nome)) travar();
+  if ((comoId || comoProf) && !SO_LEITURA.has(nome)) travar();
   return ok(await sb.rpc(nome, args));
 };
 
@@ -287,6 +293,36 @@ export async function professoresAlunos(mes, unidade, professor, { modo, lista, 
   }
   return data;
 }
+// ── Bônus dos professores (migrações 310–313, 07/12/2026) ──
+// professores da agenda da EVO (últimos 90 dias) e quem já tem usuário: Configurações → Usuários e "Ver como professor" (só o gestor)
+export const professoresDaAgenda = () => rpc('professores_da_agenda', {});
+// painel do professor (ele mesmo; o gestor pelo "ver como professor")
+export const meuPainelProfessor = (mes) => rpc('meu_painel_professor', { p_mes: mes || null, p_como: comoProf });
+// cartão "Bônus dos professores" (gestor): por professor e unidade, contestações e planos não lidos
+export const professoresBonusGestor = (mes) => rpc('professores_bonus_gestor', { p_mes: mes || null });
+export const professoresBonusPendencias = () => rpc('professores_bonus_pendencias', {});
+export const professoresBonusConfig = () => rpc('professores_bonus_config', {});
+export const professoresBonusConfigSalvar = (bonus, contato) =>
+  rpc('professores_bonus_config_salvar', { p_bonus: bonus ?? null, p_contato: contato ?? null });
+// professor: "Esta não foi minha" (tipo nao_foi_minha) e "Faltou uma experimental minha" (tipo faltou); do dia 1º ao 10
+export const professoresBonusContestar = ({ tipo, mes, unidade, data, hora, idProspect, texto, professorCerto }) =>
+  rpc('professores_bonus_contestar', { p_tipo: tipo, p_mes: mes, p_unidade: unidade, p_data: data, p_hora: hora || null,
+    p_id_prospect: idProspect ? Number(idProspect) : null, p_texto: texto || null, p_professor_certo: professorCerto || null });
+export const professoresBonusDecidir = (id, vale, { motivo, professor, idProspect } = {}) =>
+  rpc('professores_bonus_decidir', { p_id: id, p_vale: !!vale, p_motivo: motivo || null, p_professor: professor || null,
+    p_id_prospect: idProspect ? Number(idProspect) : null });
+export const professoresBonusDecidirPlano = ({ mes, unidade, idProspect, data, vale, motivo }) =>
+  rpc('professores_bonus_decidir_plano', { p_mes: mes, p_unidade: unidade, p_id_prospect: Number(idProspect), p_data: data, p_vale: !!vale, p_motivo: motivo || null });
+// a lista por trás de cada número (Edge Function professores-bonus-nomes): códigos do banco + nomes da EVO na hora (não guardados).
+// pedido = { mes, lista, unidade?, professor?, data? }; o professor recebe só o primeiro nome
+export async function professoresBonusNomes(pedido) {
+  const { data, error } = await sb.functions.invoke('professores-bonus-nomes', { body: { ...pedido, ...(comoProf ? { como: comoProf } : {}) } });
+  if (error) {
+    const detalhe = await error.context?.json?.().catch(() => null);
+    throw new Error(detalhe?.erro || 'Não foi possível buscar a lista.');
+  }
+  return data;
+}
 // LGPD: pedido do titular (admin geral da academia)
 export const lgpdBuscar = (termo) => rpc('lgpd_buscar_titular', { p_termo: termo });
 export const lgpdExportar = (evoId, celular) => rpc('lgpd_exportar_titular', { p_evo_id: evoId || null, p_celular: celular || null });
@@ -343,6 +379,13 @@ export const marcarAtencaoFeito = async (chave, ref, valor) => { travar();
   return ok(await sb.from('atencao_feitos').upsert({ chave, ref, valor: valor ?? null, feito_por: (await sb.auth.getUser()).data.user.id, feito_em: new Date().toISOString() }, { onConflict: 'conta_id,chave,ref' })); };
 export const desfazerAtencaoFeito = async (chave, ref) => { travar(); return ok(await sb.from('atencao_feitos').delete().eq('chave', chave).eq('ref', ref)); };
 export const atualizarPerfil = async (id, campos) => ok(await sb.from('profiles').update(campos).eq('id', id));
+// (07/12/2026) igual, mas confere que a linha mudou: a regra de acesso pode filtrar a pessoa sem dar erro (usado no professor, cujo nome da
+// agenda é gravado depois do convite). Teste: supabase/tests/professor_usuario_rls.sql
+export async function atualizarPerfilConferido(id, campos) {
+  const linhas = ok(await sb.from('profiles').update(campos).eq('id', id).select('id'));
+  if (!linhas?.length) throw new Error('Não foi possível salvar: esta pessoa não é de uma unidade sua.');
+  return linhas;
+}
 // Só grava a config (mensagens da lista), na academia de quem salva (RPC controle_salvar_config, só admin geral)
 export const atualizarControle = async (id, { config }) => rpc('controle_salvar_config', { p_id: id, p_config: config });
 

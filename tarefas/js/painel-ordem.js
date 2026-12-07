@@ -8,7 +8,7 @@ const GRUPOS = [
   ['evo', 'whatsapp', 'sem-consultoras', 'rotinas-desligadas'],          // 1. a operação travou: nenhuma lista ou mensagem sai
   ['fila-espera', 'kanban-critico', 'sem-dona'],                          // 2. venda se perdendo agora
   ['atrasados', 'minimo-hoje'],                                           // 3. contatos em atraso (cobrança, risco, renovação)
-  ['bonus-faltou', 'bonus-zerados'],                                      // 4. decisão de dinheiro no Bônus
+  ['bonus-faltou', 'bonus-zerados', 'prof-contestacoes'],                 // 4. decisão de dinheiro no Bônus (e no dos professores, 07/12)
   ['com-unidade', 'carteiras', 'professor'],                              // 5. resultado caindo
   ['treinos_vencer', 'treinos_sem_prof'],                                 // 6. alunos sem acompanhamento
   ['semana-pct', 'treinos_prazo', 'mensalidade'],                         // 7. ajustes

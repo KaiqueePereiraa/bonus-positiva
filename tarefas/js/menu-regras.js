@@ -5,6 +5,8 @@
 // Um ícone para cada significado. Pesquisa e esboço: docs/specs/2026-12-03-organizacao-menu-pesquisa.md.
 // 06/12/2026 (Kaique: "pode colocar separado construa"): os treinos saíram do fim da tela Professores e viraram a tela Treinos dos
 // alunos, com item próprio em Manter alunos — só onde a EVO manda treinos (temTreinos; o endereço abre sempre, a tela explica).
+// 07/12/2026 (Kaique: "criar a secao de bonus dos professores"): papel novo professor. Ele vê só o Meu painel (as experimentais dele, quem
+// comprou no mesmo dia e o bônus); qualquer outro endereço volta para lá. O gestor vê o mesmo painel pelo "Ver como professor".
 
 export const ICONES = {
   visao: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
@@ -29,17 +31,19 @@ export const ICONES = {
   medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus
   dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
+  prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
 };
 
 // Grupos na ordem do menu. O título vazio (início) não aparece.
 export const GRUPOS = { inicio: '', vendas: 'Trazer alunos', retencao: 'Manter alunos', cobranca: 'Cobrança', equipe: 'Equipe', resultados: 'Resultados', extras: 'Extras', ajustes: 'Ajustes' };
 
-// Telas. quem: 'admin' | 'consultora' | 'todos' | 'super' (só o administrador geral). grupo: onde fica no menu (null = fora
+// Telas. quem: 'admin' | 'consultora' | 'todos' | 'super' (só o administrador geral) | 'professor' (só o professor; 'todos' não inclui ele). grupo: onde fica no menu (null = fora
 // do menu, só por link). lista: é uma lista de contatos (a consultora só vê as listas em que tem algo). area: precisa do acesso
 // a essa área. externo: o item abre outra área, não uma tela da Central. frase: embaixo do título, o que fazer na tela.
 // soComTreinos: no menu só quando a academia tem treinos lidos da EVO (o endereço abre do mesmo jeito).
 export const ROTAS = {
   painel: { titulo: 'Painel do gestor', modulo: 'painel', icone: 'visao', quem: 'admin', grupo: 'inicio', frase: 'O que pede sua atenção hoje e como a equipe está agora. Comece pela lista "Precisa da sua atenção".' },
+  'meu-painel': { titulo: 'Meu painel', modulo: 'meu-painel', icone: 'prancheta', quem: 'professor', grupo: 'inicio', frase: 'Suas aulas experimentais do mês, quem comprou no mesmo dia e o seu bônus.' },
   'meu-dia': { titulo: 'Meu dia', modulo: 'meu-dia', icone: 'tarefas', quem: 'consultora', grupo: 'inicio', frase: 'O que fazer hoje, na ordem certa. Toque no botão verde e siga a lista.' },
   // Primeiros passos da academia nova (trilha do 1º acesso, 27/11/2026): no menu só enquanto a academia não foi ativada
   trilha: { titulo: 'Primeiros passos', modulo: 'trilha', icone: 'bandeira', quem: 'super', grupo: 'inicio', soNaTrilha: true, frase: 'Deixe a academia pronta em 7 passos. Pode parar e continuar depois de onde parou.' },
@@ -67,18 +71,21 @@ export const ROTAS = {
   configuracoes: { titulo: 'Configurações', modulo: 'configuracoes', icone: 'conf', quem: 'admin', grupo: 'ajustes', frase: 'Equipe, unidades e grupos, mensagens, WhatsApp e a conexão com a EVO.' },
 };
 
-// quem pode abrir a tela (perfil = { ehAdmin, souSuper, temBonus })
-export function podeVer(r, { ehAdmin, souSuper, temBonus } = {}) {
+// quem pode abrir a tela (perfil = { ehAdmin, souSuper, temBonus, ehProfessor }). O professor (ou o gestor vendo como professor) abre só as
+// telas de professor; ninguém mais abre essas.
+export function podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor } = {}) {
+  if (ehProfessor) return r.quem === 'professor';
+  if (r.quem === 'professor') return false;
   if (r.area === 'bonus' && !temBonus) return false;
   return r.quem === 'todos' || (r.quem === 'super' ? !!(ehAdmin && souSuper) : (r.quem === 'admin') === !!ehAdmin);
 }
 
 // Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos"). temTreinos: a academia
 // tem treinos lidos da EVO (mostra "Treinos dos alunos").
-export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false } = {}) {
+export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false, ehProfessor = false } = {}) {
   const ordem = Object.keys(GRUPOS);
   return Object.entries(ROTAS)
-    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos))
+    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos))
     .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
     .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
 }

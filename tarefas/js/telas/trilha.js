@@ -2,15 +2,16 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261207160237';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261207160237';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207160237';
-import { cartaoChaves } from './_evo-chave.js?v=20261207160237';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261207160237';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207160237';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207160237';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207160237';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261207160237';
+import * as dados from '../dados.js?v=20261207164313';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261207164313';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261207164313';
+import { cartaoChaves } from './_evo-chave.js?v=20261207164313';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261207164313';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261207164313';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261207164313';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261207164313';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261207164313';
+import { montarBonusProfessores } from './_professores-config.js?v=20261207164313';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -227,7 +228,9 @@ export async function render(el, ctx, params = []) {
         <p class="dica">Treino montado com prazo (validade − início) maior que esse número aparece no Painel para você perguntar o motivo ao professor.
           O padrão é 45 dias: mantenha ou troque. Dá para mudar depois em Configurações → Professores.</p>
       </div>
+      <div id="tr-prof-bonus" style="margin-bottom:14px"></div>
       ${rodape('Salvar e continuar', true)}</div>`;
+    montarBonusProfessores(box.querySelector('#tr-prof-bonus'));   // 07/12/2026: começa desligado; a academia pode ligar aqui (botão próprio)
     const caixa = box.querySelector('#tr-prof-prazo-box');
     box.querySelectorAll('input[name="tr-prof-modo"]').forEach((r) => r.addEventListener('change', () => {
       caixa.style.display = r.value === 'grade' && r.checked ? 'none' : '';

@@ -1,0 +1,57 @@
+// Bloco "Bônus dos professores" (07/12/2026; desenho docs/specs/2026-12-03-bonus-professores-design.md, seções 3 e 11), usado em
+// Configurações → Professores e no passo Professores da trilha do 1º acesso. Só o gestor geral muda (o banco confere:
+// professores_bonus_config_salvar); o coordenador de unidade vê como está.
+//  • bônus: liga/desliga, R$ por compra no mesmo dia, régua (liga/desliga e %) e o mês de início — vale para o mês inteiro que ainda
+//    não fechou; mês fechado guarda a configuração que usou;
+//  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
+import * as dados from '../dados.js?v=20261207164313';
+import { esc, toast, erro } from '../ui.js?v=20261207164313';
+import { brl, mesNome } from '../professor-regras.js?v=20261207164313';
+
+// a lista de 15 dias do professor (seção 11) entra numa 2ª etapa; até lá o liga/desliga do contato não aparece (não faria nada)
+const CONTATO_PRONTO = false;
+
+export async function montarBonusProfessores(caixa, { titulo = true } = {}) {
+  let c;
+  try { c = await dados.professoresBonusConfig(); } catch (e) {
+    caixa.innerHTML = '<p class="dica">Não foi possível carregar o bônus dos professores agora. Tente de novo em alguns minutos.</p>';
+    return;
+  }
+  const b = c.bonus || {};
+  const pode = !!c.pode_mudar;
+  const dis = pode ? '' : 'disabled';
+  const inicio = b.inicio ? String(b.inicio).slice(0, 7) : '';
+  caixa.innerHTML = `${titulo ? '<h2 style="margin-top:28px">Bônus dos professores</h2>' : ''}
+    <p class="dica">O professor ganha um valor por pessoa que fez a aula experimental com ele e comprou no mesmo dia. Ele acompanha no
+      painel dele (Central → Meu painel) e contesta do dia 1º ao 10 do mês seguinte; no dia 11 o mês fecha e a planilha para pagar fica na tela Professores.</p>
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="pb-ligado" ${b.ligado ? 'checked' : ''} ${dis}> <b>Bônus dos professores ligado</b></label>
+    <div class="linha-acoes" style="flex-wrap:wrap;gap:14px">
+      <label class="campo">Valor por compra no mesmo dia (R$)<input class="ctrl" type="number" id="pb-valor" min="0" max="1000" step="0.5" value="${esc(b.valor ?? 30)}" style="max-width:120px" ${dis}></label>
+      <label class="campo">Vale a partir de<input class="ctrl" type="month" id="pb-inicio" value="${esc(inicio)}" ${dis}></label>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px"><input type="checkbox" id="pb-regua" ${b.regua_ligada !== false ? 'checked' : ''} ${dis}>
+      Só paga quem passa de <input class="ctrl" type="number" id="pb-pct" min="1" max="99" step="1" value="${esc(b.regua_pct ?? 65)}" style="max-width:80px" ${dis}>% de fechamento no dia (somando as unidades)</label>
+    <p class="dica">Exemplo: 3 experimentais e 2 compras no dia = 67%. Com a régua desligada, toda compra no mesmo dia paga.</p>
+    ${CONTATO_PRONTO ? `<h3 style="margin:18px 0 6px;font-size:14px">Contato pelo professor (lista de 15 dias)</h3>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pb-contato" ${c.contato ? 'checked' : ''} ${dis}> Ligado</label>
+    <p class="dica">Ligado: o aluno que está há 15 dias sem vir à academia vai para a lista do professor dele (no painel do professor), em vez da lista da recepção. Começa desligado.</p>` : ''}
+    ${pode ? '<button class="btn" id="pb-salvar" style="margin-top:12px">Salvar o bônus dos professores</button>'
+      : `<p class="dica" style="margin-top:10px">${b.ligado ? `Ligado: ${esc(brl(b.valor))} por compra no dia${b.regua_ligada ? `, acima de ${esc(b.regua_pct)}%` : ''}${b.inicio ? `, desde ${esc(mesNome(b.inicio))}` : ''}.` : 'Desligado.'} Só o gestor geral muda.</p>`}`;
+  caixa.querySelector('#pb-salvar')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const q = (id) => caixa.querySelector(id);
+    const valor = Number(q('#pb-valor').value);
+    const pct = Number(q('#pb-pct').value);
+    const mes = q('#pb-inicio').value;
+    if (!Number.isFinite(valor) || valor < 0 || valor > 1000) { toast('O valor por compra vai de R$ 0 a R$ 1.000.', 'erro'); return; }
+    if (!Number.isFinite(pct) || pct < 1 || pct > 99) { toast('A régua vai de 1% a 99%.', 'erro'); return; }
+    if (q('#pb-ligado').checked && !mes) { toast('Escolha o mês em que o bônus começa a valer.', 'erro'); return; }
+    btn.disabled = true;
+    try {
+      await dados.professoresBonusConfigSalvar({ ligado: q('#pb-ligado').checked, valor, regua_ligada: q('#pb-regua').checked, regua_pct: pct,
+        inicio: mes ? `${mes}-01` : null }, CONTATO_PRONTO ? q('#pb-contato').checked : null);
+      toast('Salvo. Vale para o mês que ainda não fechou; mês fechado continua com a configuração que usou.');
+      await montarBonusProfessores(caixa, { titulo });
+    } catch (err) { btn.disabled = false; erro(err); }
+  });
+}

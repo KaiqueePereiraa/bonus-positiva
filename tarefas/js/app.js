@@ -1,19 +1,19 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207160237';
-import * as dados from './dados.js?v=20261207160237';
-import { seloLicenca } from './conta-regras.js?v=20261207160237';
-import { hojeSP } from './regras.js?v=20261207160237';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207160237';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207160237';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207160237';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207160237';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207160237';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207160237';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261207164313';
+import * as dados from './dados.js?v=20261207164313';
+import { seloLicenca } from './conta-regras.js?v=20261207164313';
+import { hojeSP } from './regras.js?v=20261207164313';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261207164313';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261207164313';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261207164313';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261207164313';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261207164313';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261207164313';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
 let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
-const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus });
+const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, ehProfessor: modoProfessor });
 
 const $ = (id) => document.getElementById(id);
 const icone = (n) => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -28,13 +28,23 @@ let minhasUnidades = perfilReal.unidades_coord || [];   // + as do mesmo grupo (
 const CHAVE_VER_COMO = 'central_ver_como';
 const lerVerComo = () => { try { return sessionStorage.getItem(CHAVE_VER_COMO); } catch { return null; } };
 const verComoId = souAdmin ? lerVerComo() : null;
-const ehAdmin = souAdmin && !verComoId;
+// 07/12/2026 (bônus dos professores): papel professor — a Central dele é só o "Meu painel" (sem equipe, sino, placar, justificativa).
+// "Ver como professor": o gestor abre o painel de um professor pelo nome dele na agenda da EVO (botão no cartão "Bônus dos
+// professores"); só para olhar, como o "ver como consultora" (dados.js recusa salvar e as contestações não são enviadas).
+const souProfessor = perfilReal.papel_tarefas === 'professor';
+const CHAVE_VER_COMO_PROF = 'central_ver_como_prof';
+const lerVerComoProf = () => { try { return sessionStorage.getItem(CHAVE_VER_COMO_PROF); } catch { return null; } };
+const verComoProf = souAdmin && !verComoId ? lerVerComoProf() : null;
+const modoProfessor = souProfessor || !!verComoProf;
+const ehAdmin = souAdmin && !verComoId && !verComoProf;
 let perfil = perfilReal;
 
 const ctx = {
   perfil,
   ehAdmin,
   ehSuper: souSuper,
+  ehProfessor: modoProfessor,
+  professorComo: verComoProf,   // gestor vendo como professor: o nome do professor na agenda
   ehMaster: !!(perfilReal.master_admin ?? perfilReal.dono_wasfit),   // master admin (WasFit): vê todas as academias e mexe na licença
   hoje: () => hojeSP(),
   equipe: [],
@@ -62,6 +72,11 @@ function lerUnidadeSalva() {
 }
 
 async function carregarBase() {
+  if (modoProfessor) {   // professor: só os nomes das unidades (o painel vem do banco com a conferência de quem é)
+    ctx.unidades = await dados.unidades().catch(() => []);
+    if (verComoProf) dados.verComoProfessor(verComoProf);
+    return;
+  }
   const [equipe, motivos, controles, unidades] = await Promise.all([dados.equipe(), dados.motivos(), dados.controles(), dados.unidades()]);
   ctx.equipe = equipe;
   // coordenador de unidade: a Central inteira (seletor, painéis, listas) só conhece as unidades dele
@@ -85,10 +100,17 @@ async function carregarBase() {
 }
 
 function sairDoVerComo() {
-  try { sessionStorage.removeItem(CHAVE_VER_COMO); } catch { /* segue */ }
-  history.replaceState(null, '', '#/painel');   // sem disparar a troca de tela antes de recarregar
+  try { sessionStorage.removeItem(CHAVE_VER_COMO); sessionStorage.removeItem(CHAVE_VER_COMO_PROF); } catch { /* segue */ }
+  history.replaceState(null, '', verComoProf ? '#/professores' : '#/painel');   // sem disparar a troca de tela antes de recarregar
   location.reload();
 }
+// "Ver como professor" (cartão do bônus dos professores): guarda o nome nesta aba e abre o painel dele
+ctx.verComoProfessor = (nome) => {
+  if (!souAdmin || !nome) return;
+  try { sessionStorage.removeItem(CHAVE_VER_COMO); sessionStorage.setItem(CHAVE_VER_COMO_PROF, nome); } catch { toast('Este navegador não deixou guardar a escolha.', 'erro'); return; }
+  history.replaceState(null, '', '#/meu-painel');
+  location.reload();
+};
 
 async function escolherConsultora() {
   const porUnidade = ctx.unidadesAtivas().map((u) => `<optgroup label="${esc(u.nome)}">${ctx.consultorasDa(u.id)
@@ -108,6 +130,17 @@ async function escolherConsultora() {
 // Botão no topo (ao lado do sino) e, no modo "ver como", a faixa no topo com Trocar / Voltar.
 // 23/11/2026: só no topo — o do pé do menu saiu (pedido do Kaique: não repetir o botão).
 function ligarVerComo() {
+  if (verComoProf) {
+    document.body.classList.add('modo-ver-como');
+    const f = document.createElement('div');
+    f.className = 'faixa-ver-como';
+    f.innerHTML = `<span>👁 Vendo como o professor <b>${esc(verComoProf)}</b> (o painel dele).
+        <small>Só para olhar: nada é salvo e as contestações não são enviadas.</small></span>
+      <span class="fvc-acoes"><button type="button" data-a="sair">Voltar a ser coordenador</button></span>`;
+    f.addEventListener('click', (e) => { if (e.target.closest('[data-a="sair"]')) sairDoVerComo(); });
+    document.querySelector('.principal').prepend(f);
+    return;
+  }
   if (!verComoId) {
     const t = document.createElement('button');
     t.type = 'button'; t.className = 'btn-topo-ver-como'; t.title = 'Ver a Central como uma consultora vê (só para olhar)';
@@ -141,15 +174,15 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu, temTreinos }).map((i) => {
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: areasDoPerfil(perfilReal).bonus, trilha: trilhaNoMenu, temTreinos, ehProfessor: modoProfessor }).map((i) => {
     const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
     grupoAtual = i.grupo;
     return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
   }).join('');
-  $('nome-usuario').textContent = perfil.nome || perfil.email;
-  $('papel-usuario').textContent = !ehAdmin ? 'Consultora' : souSuper ? 'Administrador geral'
+  $('nome-usuario').textContent = verComoProf || perfil.nome || perfil.email;
+  $('papel-usuario').textContent = modoProfessor ? 'Professor' : !ehAdmin ? 'Consultora' : souSuper ? 'Administrador geral'
     : `Coordenador · ${ctx.unidades.map((u) => u.nome.replace('Positiva ', '')).join(', ') || 'sem unidade'}`;
-  $('avatar').textContent = (perfil.nome || perfil.email || '?').trim()[0].toUpperCase();
+  $('avatar').textContent = (verComoProf || perfil.nome || perfil.email || '?').trim()[0].toUpperCase();
   $('trocar-area').hidden = !areasDoPerfil(perfilReal).bonus;
   if (souAdmin) ligarVerComo();
   if (ehAdmin) {
@@ -164,6 +197,8 @@ function montarMenu() {
       atualizarMenu();
       navegar();
     });
+  } else if (modoProfessor) {
+    $('sino').hidden = true;   // o professor não tem listas, avisos nem placar
   } else if (perfil.unidade) {
     $('papel-usuario').textContent = `Consultora · ${ctx.nomeUnidade(perfil.unidade).replace('Positiva ', '')}`;
   }
@@ -232,7 +267,7 @@ async function mostrarConta() {
 let renderAtual = 0;
 async function navegar() {
   let [rota = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
-  const padrao = ehAdmin ? 'painel' : 'meu-dia';
+  const padrao = modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia';
   const antiga = rotaAntiga(rota, params[0]);   // endereços antigos (analises/<aba>, insights...) continuam valendo
   if (antiga !== null) { location.replace(`#/${antiga || padrao}`); return; }
   const def = ROTAS[rota];
@@ -247,7 +282,7 @@ async function navegar() {
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261207160237`);
+    const tela = await import(`./telas/${modulo}.js?v=20261207164313`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -398,10 +433,10 @@ function hudMeta(hoje) {
   return `<span class="hud-meta" title="Meta da semana: ${r.feitos} ${r.feitos === 1 ? 'contrato' : 'contratos'}${r.proxima ? ` · faltam ${r.proxima.faltam} para ${r.proxima.nome}` : ` · ${r.topo} batida!`}">🎯 <b>${r.feitos}</b>${alvo ? `/${alvo}` : ' 🏆'}</span>`;
 }
 let hudTimer;
-if (!ehAdmin) window.addEventListener('central:contato', () => { clearTimeout(hudTimer); hudTimer = setTimeout(() => atualizarHud(true), 500); });
+if (!ehAdmin && !modoProfessor) window.addEventListener('central:contato', () => { clearTimeout(hudTimer); hudTimer = setTimeout(() => atualizarHud(true), 500); });
 
-if (!souAdmin) await pedirJustificativas();
-if (!ehAdmin) atualizarHud();
+if (!souAdmin && !modoProfessor) await pedirJustificativas();
+if (!ehAdmin && !modoProfessor) atualizarHud();
 // Treinos lidos da EVO? (em paralelo com a trilha; sem resposta, o item não aparece e o endereço continua abrindo)
 const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
 // Academia nova ainda não ativada: o administrador geral cai nos "Primeiros passos" (a não ser que tenha escolhido "Fazer depois")
@@ -418,7 +453,9 @@ if (ehAdmin && souSuper) {
 }
 temTreinos = ctx.temTreinos = (await pTreinos) === true;
 montarMenu();
-ligarSino();
 window.addEventListener('hashchange', navegar);
-await atualizarSino();   // antes da 1ª tela: o quadro usa os avisos urgentes
+if (!modoProfessor) {
+  ligarSino();
+  await atualizarSino();   // antes da 1ª tela: o quadro usa os avisos urgentes
+}
 await navegar();

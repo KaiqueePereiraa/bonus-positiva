@@ -7,12 +7,13 @@
 // 06/12/2026 (Kaique: "não deixar ele escondido… pode colocar separado construa"): os treinos (cartão Treinos e o 1º treino do aluno
 // novo) saíram do fim desta tela e viraram a tela Treinos dos alunos (telas/treinos.js, item próprio no menu). Aqui ficam a retenção e
 // a aula experimental; onde a academia tem treinos, o topo aponta para lá.
-import * as dados from '../dados.js?v=20261207160237';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261207160237';
+import * as dados from '../dados.js?v=20261207164313';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261207164313';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, textoModo, semCarteiraNoMes, linhasAlunos, chaveUM, unidadesDuas, nomeProfessor, avisoAgenda,
   funilExperimental, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor, LISTAS_EXPERIMENTAL, resumoExperimental,
-  linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261207160237';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207160237';
+  linhasExperimental, CAB_EXPERIMENTAL } from '../professores-regras.js?v=20261207164313';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207164313';
+import * as bonusProf from './_bonus-professores.js?v=20261207164313';   // 07/12/2026: cartão do bônus dos professores (só com o bônus ligado)
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -41,13 +42,14 @@ const ESPERA_UNIDADE = 'Buscando os alunos na EVO… A unidade inteira pode leva
 const interessadosDe = (mes, unidade, professor, modo, lista) => guardada([mes, unidade, professor ?? '*', modo, lista].join('|'),
   () => dados.professoresAlunos(mes, unidade, professor, { modo, lista, todos: !professor }));
 
-export async function render(el, ctx) {
+export async function render(el, ctx, [mesPedido] = []) {
   const hoje = ctx.hoje();
+  if (/^\d{4}-\d{2}-01$/.test(mesPedido || '')) escolhido = mesPedido;   // 07/12/2026: aviso do Painel abre já no mês (#/professores/AAAA-MM-01)
   const meses = [];
   for (let k = 0; k < 6; k++) { const d = new Date(`${hoje.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - k); meses.push(d.toISOString().slice(0, 10)); }
   escolhido ||= meses[0];
   listas = new Map();
-  const r = await dados.professoresPainel(escolhido);
+  const [r, bp] = await Promise.all([dados.professoresPainel(escolhido), ctx.ehAdmin ? bonusProf.carregar(escolhido) : null]);
   const [a, m] = [+r.mes.slice(0, 4), +r.mes.slice(5, 7)];
   const [a2, m2] = [+r.anterior.mes.slice(0, 4), +r.anterior.mes.slice(5, 7)];
   const fechado = r.ate.slice(8, 10) === new Date(Date.UTC(a, m, 0)).toISOString().slice(8, 10);
@@ -70,8 +72,10 @@ export async function render(el, ctx) {
         ${modo === 'grade' ? txtGrade : modo === 'ambos' ? `${txtGrade} ${txtCarteira}` : txtCarteira}
         Para mudar o que a academia tem (natação, academia ou as duas): ${ctx.ehSuper ? 'Configurações → Professores' : 'peça ao gestor da academia'}.</p>
       ${ctx.temTreinos ? '<p class="dica" style="margin-top:6px">🏋️ Os treinos dos alunos (quem espera o 1º treino, treino vencido, aluno sem professor e prazo) estão na tela <a href="#/treinos">Treinos dos alunos →</a></p>' : ''}</div>
+    ${bonusProf.cartao(bp, ctx)}
     ${blocos.length ? blocos.join('') : `<div class="cartao">${vazio(modo === 'grade' ? 'Ainda não há turmas lidas da EVO para este mês. A leitura roda sozinha; volte em algumas horas.' : 'Sem dados da carteira neste mês: a carteira dos professores começa no mês antes da 1ª leitura da EVO (lida toda madrugada).')}</div>`}`;
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
+  bonusProf.ligar(el, bp, ctx, () => render(el, ctx));
   el.querySelectorAll('[data-ver-alunos]').forEach((b) => b.addEventListener('click', () => verAlunos(r.mes, b.dataset.unidade, b.dataset.professor, ctx, b.dataset.modo)));
   el.querySelectorAll('[data-ret]').forEach((b) => b.addEventListener('click', () => verRetencao(r.mes, b.dataset, ctx)));
   el.querySelectorAll('[data-exp]').forEach((b) => b.addEventListener('click', () => verExperimental(r.mes, b.dataset, ctx)));
