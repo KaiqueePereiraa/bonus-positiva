@@ -1,0 +1,101 @@
+// Um item do "Precisa da sua atenção" lido do banco (resumo da Central novo, tarefa 6, 07/12/2026; desenho
+// docs/specs/2026-12-07-resumo-central-design.md 6.1, 6.3 e 6.6). A lista vem pronta de atencao_lista() — a mesma do WhatsApp das 22h —
+// com problema, causa, ação, quem e prazo; aqui só se escreve na tela:
+//   • o número da frase (problema ou causa, o banco diz qual) vira o botão da lista de quem está nele;
+//   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
+//   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
+// Puro (sem banco nem página): testado em tests/atencao-item.test.js.
+import { esc, dataHora } from './ui.js?v=20261207212536';
+import { numLista } from './telas/_pessoas.js?v=20261207212536';
+
+export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
+const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"
+
+// a hora e o dia da semana em São Paulo (0 = domingo … 6 = sábado)
+export function agoraSP(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23', weekday: 'short' })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  return { hora: Number(p.hour), diaSemana: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
+}
+
+// o dia (AAAA-MM-DD) em São Paulo de um horário gravado no banco (a resposta dada às 22h30 é do mesmo dia, não do seguinte, como seria em UTC)
+export function diaSP(ts) {
+  const d = ts ? new Date(ts) : null;
+  return d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d) : '';
+}
+
+// "amanha" (o prazo do WhatsApp das 22h) = de dia, "hoje"; à noite, "até amanhã"; sexta à noite e no fim de semana, "até segunda"
+export function textoPrazo(prazo, hora, diaSemana) {
+  if (prazo === 'semana') return 'nesta semana';
+  if (prazo === 'mes') return 'neste mês';
+  if (prazo !== 'amanha') return '';
+  if (diaSemana === 6 || diaSemana === 0 || (diaSemana === 5 && hora >= DE_NOITE)) return 'até segunda';
+  return hora >= DE_NOITE ? 'até amanhã' : 'hoje';
+}
+
+export const textoAberto = (n) => (Number(n) >= 2 ? `aberto há ${Number(n)} dias` : '');
+
+// o número do item no texto do campo que o banco indica (o banco não diz a posição): a 1ª vez que ele aparece inteiro
+export function partesNum(a) {
+  const num = a?.num;
+  if (!num || !(Number(num.n) > 0) || !num.campo) return null;
+  const t = String(a[num.campo] ?? ''), s = String(num.n);
+  for (let i = t.indexOf(s); i >= 0; i = t.indexOf(s, i + 1)) {
+    if (/\d/.test(t.charAt(i + s.length)) || (i > 0 && /\d/.test(t.charAt(i - 1)))) continue;
+    return { campo: num.campo, antes: t.slice(0, i), n: num.n, depois: t.slice(i + s.length) };
+  }
+  return null;
+}
+
+// os dados do botão do número; os alunos de quem saiu/não monta treino são achados pelo nome da carteira (professores-alunos)
+function dadosNum(a) {
+  const d = a.num?.dados || {};
+  if (!d.treinos) return d;
+  const ids = new Set((d.professores || []).map(String));
+  const nomes = (a.professores || []).filter((p) => !ids.size || ids.has(String(p.id_professor))).map((p) => p.professor);
+  return { treinos: d.treinos, un: d.un, profs: nomes.join('|') };
+}
+
+const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
+
+function linhasProfessores(a) {
+  const ps = Array.isArray(a.professores) ? a.professores : [];
+  const un = esc(a.unidade);
+  if (a.tipo === 'prof-parado') {
+    return ps.map((p) => `<span class="prof-resposta">${esc(p.nome)} (${plural(p.alunos ?? 0, 'aluno', 'alunos')}): ${Object.entries(PROF_SIT)
+      .map(([s, rot]) => `<button class="btn sec peq" data-prof-sit="${s}" data-un="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}">${rot}</button>`).join('')}</span>`).join('');
+  }
+  if (a.tipo === 'prof-saiu' || a.tipo === 'prof-continua') {
+    return ps.map((p) => `<span class="prof-resposta">${esc(p.nome)}: respondido "${PROF_SIT[p.situacao] || PROF_SIT[a.tipo.slice(5)]}"
+      <button class="btn sec peq" data-prof-desfazer="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}">Desfazer a resposta sobre ${esc(p.nome)}</button></span>`).join('');
+  }
+  return '';
+}
+
+// opções: feito (marcado como feito: riscado, com quem marcou e o Desfazer), nomeDe(id) → nome de quem marcou, hora e diaSemana (SP),
+// comFeito (a tela marca "✓ Feito"? a tela Treinos não), rotaAtual (o "Abrir →" não aparece para a própria tela)
+export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSemana = 3, comFeito = true, rotaAtual = null } = {}) {
+  const p = !feito && partesNum(a);
+  const campo = (c) => {
+    const t = c === 'problema' ? (a.problema ?? a.texto) : a[c];
+    if (!t) return '';
+    return p && p.campo === c ? `${esc(p.antes)}${numLista(p.n, dadosNum(a))}${esc(p.depois)}` : esc(t);
+  };
+  const prazo = textoPrazo(a.prazo, hora, diaSemana);
+  const meta = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', textoAberto(a.aberto_dias)].filter(Boolean).join(' · ');
+  const volta = a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã';
+  const botaoFeito = !comFeito || !a.chave ? ''
+    : feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
+      : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="Já cuidei disso: some até o padrão se repetir">✓ Feito</button>`;
+  return `<li class="${feito ? 'feito' : ''}"><b>${campo('problema')}</b>${a.causa ? `<span>${campo('causa')}</span>` : ''}
+    ${!feito && a.acao ? `<span>O que fazer: ${esc(a.acao)}</span>` : ''}${!feito && meta ? `<span class="meta-atencao">${meta}</span>` : ''}${!feito ? linhasProfessores(a) : ''}
+    ${feito ? `<span>✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
+    ${a.rota && !feito && a.rota !== rotaAtual ? ` <a href="${esc(a.rota)}">Abrir →</a>` : ''}${a.ver_como && !feito ? ` <button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : ''}${botaoFeito}</li>`;
+}
+
+// "Resolvido desde ontem" (346): até 3 e "e mais N"
+export function textoResolvidos(rs, max = 3) {
+  const l = (rs || []).filter((r) => r?.problema);
+  if (!l.length) return '';
+  return `${l.slice(0, max).map((r) => esc(r.problema)).join('; ')}${l.length > max ? ` e mais ${l.length - max}` : ''}`;
+}

@@ -3,16 +3,15 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261207201104';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261207201104';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261207201104';
-import { celebrar } from '../jogo-visual.js?v=20261207201104';
-import { agruparVitorias } from './_vitorias.js?v=20261207201104';
-import { avaliarUnidade, alertasProfessores } from '../professores-regras.js?v=20261207201104';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta, mesDosProfessores } from '../resumo-regras.js?v=20261207201104';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261207201104';
-import { NOVIDADES } from '../novidades.js?v=20261207201104';
-import { somarDias, semanaDe } from '../regras.js?v=20261207201104';
+import * as dados from '../dados.js?v=20261207212536';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261207212536';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261207212536';
+import { celebrar } from '../jogo-visual.js?v=20261207212536';
+import { agruparVitorias } from './_vitorias.js?v=20261207212536';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261207212536';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261207212536';
+import { NOVIDADES } from '../novidades.js?v=20261207212536';
+import { somarDias, semanaDe } from '../regras.js?v=20261207212536';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
@@ -113,10 +112,10 @@ async function cartoesConsultora(ctx, p, ultimoVisto) {
 // ───────── Gestor ─────────
 async function cartoesGestor(ctx, p, ultimoVisto) {
   const uid = ctx.perfil.id, un = ctx.unidade, hoje = p.hoje;
-  const [lista0, antes0, vits, kb, prof] = await Promise.all([
+  const [lista0, antes0, vits, kb, atencao] = await Promise.all([
     dados.desempenho(p.de, p.ate).catch(() => []), dados.desempenho(p.deAnt, p.ateAnt).catch(() => []),
     dados.vitoriasEquipe(diasDesde(p.de, hoje)).catch(() => []), dados.kanbanWasfit().catch(() => null),
-    dados.professoresPainel(mesDosProfessores(p)).catch(() => null)]);
+    dados.atencaoLista(un, dados.SEM_COMERCIAL).catch(() => null)]);   // (07/12/2026) os avisos de professor vêm da lista do banco (a mesma do Painel e das 22h)
   const lista = un ? lista0.filter((c) => c.unidade === un) : lista0;
   const antes = un ? antes0.filter((c) => c.unidade === un) : antes0;
   const nomeUn = (u) => esc(ctx.nomeUnidade(u).replace('Positiva ', '').replace('Acqua ', ''));
@@ -143,10 +142,8 @@ async function cartoesGestor(ctx, p, ultimoVisto) {
   const e = kb?.espera;
   if (e?.aguardando) at.push(linha('⏳', `${e.aguardando} esperando na fila "${esc(e.tag || 'Em espera')}"`, `o mais antigo há ${tempoEspera(e.mais_antigo_min)}`));
   if (e?.mediana_min > 60) at.push(linha('🐢', 'A equipe demora para assumir a fila', `tempo típico: ${tempoEspera(e.mediana_min)} (30 dias)`));
-  const antesProf = new Map((prof?.antes || []).map((u) => [u.unidade, u]));
-  for (const a of alertasProfessores((prof?.atual || []).filter((u) => !un || u.unidade === un).map((u) => avaliarUnidade(u, antesProf.get(u.unidade))))) {
-    at.push(linha('🏊', `Professor ${esc(primeiro(a.professor))}`, `perdeu ${String(a.taxa).replace('.', ',')}% dos alunos no mês (unidade: ${String(a.media).replace('.', ',')}%)`));
-  }
+  // professor que perde mais alunos que a média: o mesmo aviso do Painel (quem foi marcado como saiu/férias/continua já não aparece)
+  for (const a of (atencao?.abertos || []).filter((x) => x.tipo === 'professor')) at.push(linha('🏊', esc(a.problema), esc(a.causa || '')));
   const fracas = lista.filter((c) => c.pct != null && c.dias >= 2 && c.pct < 50);
   if (fracas.length) at.push(linha('📉', 'Abaixo da metade do mínimo', esc(fracas.map((c) => `${nomeCurto(c.nome, todosNomes)} (${c.pct}%)`).join(', '))));
   const novas = novidadesPara(NOVIDADES, ctx.ehSuper ? 'gestor_geral' : 'gestor', ultimoVisto, hoje, await contaCriadaEm());

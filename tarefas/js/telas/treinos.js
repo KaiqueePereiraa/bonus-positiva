@@ -2,20 +2,25 @@
 // do fim da tela Professores e virou tela própria, com item no menu (Manter alunos) só onde a EVO manda treinos — professores pela
 // carteira (ou "As duas") e treinos lidos: hoje o Club. O endereço abre sempre (o aviso do Painel leva para cá) e diz quando não há.
 // Ordem da tela, como um coordenador leria:
-//  1. Precisa da sua atenção: os mesmos avisos do Painel (itensTreinos), já com a ação — até 5, o resto em "Ver mais";
+//  1. Precisa da sua atenção: os mesmos avisos do Painel e do WhatsApp das 22h (atencao_lista do banco, só os de treinos e de professor
+//     parado), já com a ação — até 5, o resto em "Ver mais"; as respostas sobre professor (Saiu/Férias/Continua) com o Desfazer;
 //  2. por unidade, o 1º treino do aluno novo (292–295): da 1ª vinda pela catraca até o 1º treino, por professor, e quem espera hoje;
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207201104';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207201104';
-import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, itensTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
+import * as dados from '../dados.js?v=20261207212536';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207212536';
+import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207201104';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207201104';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207212536';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207212536';
+import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261207212536';
+import { cliqueProfessor } from './_atencao.js?v=20261207212536';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
+// os tipos do "Precisa da sua atenção" que esta tela mostra (o resto da lista fica no Painel)
+const TIPOS_TREINO = new Set(['treinos_novo_espera', 'treinos_vencer', 'treinos_sem_prof', 'treinos_prazo', 'treinos_sem_serie', 'prof-parado', 'prof-saiu', 'prof-continua']);
 const SIT_TREINO = { vence_mais: ['vermelho', 'Deixa vencer mais'], em_dia: ['verde', 'Treinos em dia'], na_media: ['azul', 'Na média'],
   poucos: ['cinza', 'Poucos alunos'], sem_professor: ['laranja', 'Definir na EVO'] };
 const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
@@ -59,9 +64,18 @@ export async function render(el, ctx) {
     return;
   }
   const mesNome = nomeMesCap(+tr.mes.slice(0, 4), +tr.mes.slice(5, 7));
-  el.innerHTML = `<div class="cartao">${seletor}${cartaoAtencao(treinos, ctx, tr, mesNome)}</div>
+  el.innerHTML = `<div class="cartao">${seletor}<div id="atencao-treinos"><h2 style="margin-top:14px">Precisa da sua atenção</h2><p class="dica">Montando os avisos…</p></div></div>
     ${treinos.map((t) => cartaoNovos(t, ctx, tr, mesNome) + cartaoTreinos(t, ctx, tr, mesNome)).join('')}`;
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
+  // os avisos vêm do banco (a mesma lista do Painel); chegam depois do resto da tela para não atrasá-la
+  const caixa = el.querySelector('#atencao-treinos');
+  const preencher = async () => {
+    const [at, sit] = await Promise.all([dados.atencaoLista(ctx.unidade, dados.SEM_COMERCIAL).catch((e) => ({ erro: e?.message || 'sem resposta do banco' })),
+      dados.professoresSituacao().catch(() => [])]);
+    if (caixa.isConnected) caixa.innerHTML = cartaoAtencao(at, sit, treinos, ctx);
+  };
+  caixa.addEventListener('click', (e) => cliqueProfessor(e, ctx, preencher));
+  preencher();
   el.querySelectorAll('[data-ver-treino]').forEach((b) => b.addEventListener('click', () => verAlunosTreino(tr.mes, b.dataset.unidade, b.dataset.professor, ctx)));
   el.querySelectorAll('[data-lista]').forEach((b) => b.addEventListener('click', () => verLista(tr, b.dataset.unidade, b.dataset.professor, b.dataset.lista, ctx, !!b.dataset.todos)));
   // 297: contratos que não entram na conta do 1º treino (a lista é da academia; só o gestor salva — config_central)
@@ -86,23 +100,37 @@ export async function render(el, ctx) {
   }));
 }
 
-// 1. a leitura pronta (problema, causa e ação): os mesmos avisos do Painel, de todas as unidades da tela
-function cartaoAtencao(treinos, ctx, tr, mesNome) {
-  const itens = itensTreinos(treinos, (id) => nomeUni(ctx, id), tr.mes);
-  const li = (i) => `<li><b>⚠️ ${esc(i.texto)}</b><span>O que fazer: ${esc(i.acao)}</span></li>`;
+// 1. a leitura pronta (problema, causa, ação, quem e até quando): os avisos de treinos e de professor parado da lista do banco (a mesma do
+// Painel e do WhatsApp das 22h), das unidades da tela; o "✓ Feito" fica no Painel. Embaixo, as respostas já dadas sobre professores
+// (Saiu, Férias, Continua na academia), cada uma com o Desfazer — é aqui que se desfaz o "Férias", que não tem aviso.
+function cartaoAtencao(at, sit, treinos, ctx) {
+  const uns = new Set(treinos.map((t) => t.unidade));
+  const daTela = (a) => TIPOS_TREINO.has(a.tipo) && (!a.unidade || uns.has(a.unidade));
+  const itens = at && !at.erro ? (at.abertos || []).filter(daTela) : null;
+  const marcados = at && !at.erro ? (at.marcados || []).filter(daTela).length : 0;
+  const op = { ...agoraSP(), comFeito: false, rotaAtual: '#/treinos' };
+  const li = (a) => htmlItem(a, op);
   const limites = [...new Set(treinos.map((t) => avaliarTreinos(t).limite))];
   const prazo = limites.length === 1 ? `${limites[0]} dias` : 'o prazo limite da unidade';
-  const corpo = itens.length
-    ? `<ul class="lista-atencao">${itens.slice(0, MAX_AVISOS).map(li).join('')}</ul>${itens.length > MAX_AVISOS
-      ? `<details class="como-ler"><summary>Ver mais (${itens.length - MAX_AVISOS})</summary><ul class="lista-atencao">${itens.slice(MAX_AVISOS).map(li).join('')}</ul></details>` : ''}`
-    : `<p class="dica">✓ Nada fora do normal nos treinos: nenhum aluno novo esperando o 1º treino há ${NOVO_ESPERA_DIAS} dias ou mais, nenhum professor deixando vencer mais que a média, todos os alunos ativos com professor e nenhum professor com mais da metade dos treinos acima de ${prazo} (entre quem montou ${MIN_TREINOS_PRAZO} ou mais no mês).</p>`;
+  const corpo = itens === null
+    ? `<p class="dica">Não deu para montar os avisos agora (${esc(at?.erro)}). Recarregue a página em alguns minutos.</p>`
+    : itens.length
+      ? `<ul class="lista-atencao">${itens.slice(0, MAX_AVISOS).map(li).join('')}</ul>${itens.length > MAX_AVISOS
+        ? `<details class="como-ler"><summary>Ver mais (${itens.length - MAX_AVISOS})</summary><ul class="lista-atencao">${itens.slice(MAX_AVISOS).map(li).join('')}</ul></details>` : ''}`
+      : `<p class="dica">✓ Nada fora do normal nos treinos: nenhum aluno novo esperando o 1º treino há ${NOVO_ESPERA_DIAS} dias ou mais, nenhum professor deixando vencer mais que a média, todos os alunos ativos com professor, nenhum professor com alunos parado há 3 semanas e nenhum professor com mais da metade dos treinos acima de ${prazo} (entre quem montou ${MIN_TREINOS_PRAZO} ou mais no mês).</p>`;
+  // as respostas que já têm aviso na lista (passar os alunos) trazem o Desfazer lá; aqui ficam as outras (Férias, e quem já não tem aluno)
+  const comAviso = new Set((itens || []).flatMap((a) => (a.tipo === 'prof-saiu' || a.tipo === 'prof-continua' ? (a.professores || []).map((p) => `${a.unidade}|${p.id_professor}`) : [])));
+  const respostas = (sit || []).filter((r) => uns.has(r.unidade) && !comAviso.has(`${r.unidade}|${r.id_professor}`));
+  const linhaResp = (r) => `${esc(nomeProf(r.professor))}: "${PROF_SIT[r.situacao] || esc(r.situacao)}" em ${dataCurta(diaSP(r.marcado_em))}${uns.size > 1 ? ` (${esc(nomeUni(ctx, r.unidade))})` : ''}
+    <button class="btn sec peq" data-prof-desfazer="${esc(r.unidade)}" data-prof="${esc(r.id_professor)}" data-nome="${esc(nomeProf(r.professor))}">Desfazer</button>`;
   return `<h2 style="margin-top:14px">Precisa da sua atenção</h2>${corpo}
-    <p class="dica" style="margin-top:6px">Aluno novo esperando, treino vencido e aluno sem professor olham a situação de hoje (a mesma em qualquer mês escolhido); prazo e sem série olham os treinos montados em ${esc(mesNome)}.</p>`;
+    ${respostas.length ? `<p class="dica" style="margin-top:8px"><b>${comAviso.size ? 'Outras respostas' : 'Respostas'} sobre professores</b> (o sistema não pergunta de novo; Férias vale até um treino novo dele): ${respostas.map(linhaResp).join(' · ')}</p>` : ''}
+    <p class="dica" style="margin-top:6px">Os avisos olham a situação de hoje e os treinos montados neste mês, qualquer que seja o mês escolhido acima: são os mesmos do Painel e do resumo das 22h.${marcados ? ` ${marcados === 1 ? '1 aviso marcado' : `${marcados} avisos marcados`} como feito no Painel não ${marcados === 1 ? 'aparece' : 'aparecem'} aqui.` : ''}</p>`;
 }
 
 // 2. 292–295 (Kaique, 04/12/2026: "gostei desse dias até o primeiro treino do aluno novo. Isso aí mostra quanto tempo o professor
 // demora, né? Até montar esse treino"): a velocidade de cada professor com os alunos que entraram no mês (da 1ª vinda pela catraca
-// até o 1º treino) e quem está esperando o treino HOJE. O aviso (no topo e no Painel) vem de itensTreinos.
+// até o 1º treino) e quem está esperando o treino HOJE. O aviso (no topo e no Painel) vem da lista do banco (atencao_lista).
 function cartaoNovos(t, ctx, tr, mesNome) {
   const { nl, nt } = numeros(t);
   return `<div class="cartao"><h2>1º treino do aluno novo — ${esc(nomeUni(ctx, t.unidade))} <span class="selo cinza">${esc(mesNome)}</span></h2>

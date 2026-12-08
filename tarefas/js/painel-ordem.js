@@ -10,7 +10,7 @@ const GRUPOS = [
   ['atrasados', 'minimo-hoje', 'prof-contato'],                           // 3. contatos em atraso (cobrança, risco, renovação; do professor, 314)
   ['bonus-faltou', 'bonus-zerados', 'prof-contestacoes'],                 // 4. decisão de dinheiro no Bônus (e no dos professores, 07/12)
   ['com-unidade', 'carteiras', 'professor'],                              // 5. resultado caindo
-  ['treinos_vencer', 'treinos_sem_prof'],                                 // 6. alunos sem acompanhamento
+  ['treinos_vencer', 'treinos_sem_prof', 'prof-parado', 'prof-saiu', 'prof-continua'],   // 6. alunos sem acompanhamento (professor parado: 346)
   ['semana-pct', 'treinos_prazo', 'mensalidade'],                         // 7. ajustes
 ];
 const GRUPO_NOVO = 5;   // tipo de aviso ainda sem grupo: fica no meio

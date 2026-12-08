@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261207201104';
+import { sb } from '../../shared/sessao.js?v=20261207212536';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -216,6 +216,16 @@ export async function evoChave(acao, extra = {}) {
 export const evoChaves = async () => ok(await sb.from('evo_chaves').select('unidade, origem, instalada_em, testada_em, teste_ok, teste_erro'));
 // Painel do gestor e Retorno do mês (números agregados, só admin)
 export const painelGestor = () => rpc('painel_gestor', {});
+// (345, 07/12/2026) a lista única do "Precisa da sua atenção" (a mesma do Resumo da Central das 22h); unidade = a escolhida no topo
+// (347) comercial = a conversão que a tela já leu (desempenho_comercial do mês atual): o banco não lê de novo (na Acqua leva ~6 s e o site
+// corta cada chamada em 8 s); SEM_COMERCIAL = a tela não mostra os avisos de conversão; sem o argumento, o banco lê tudo
+export const SEM_COMERCIAL = { pular: true };
+export const atencaoLista = (unidade, comercial) => rpc('atencao_lista', { p_unidade: unidade || null, ...(comercial !== undefined ? { p_comercial: comercial } : {}) });
+// (346) professor que parou de montar treino: a resposta do gestor (saiu | ferias | continua) e o desfazer (super ou coordenador da unidade;
+// o banco confere); as respostas guardadas (a regra de acesso mostra só as das unidades da pessoa) — onde se desfaz o "Férias"
+export const professorSituacao = (unidade, idProfessor, situacao) => rpc('professor_situacao_marcar', { p_unidade: unidade, p_id_professor: Number(idProfessor), p_situacao: situacao });
+export const professorSituacaoDesfazer = (unidade, idProfessor) => rpc('professor_situacao_desfazer', { p_unidade: unidade, p_id_professor: Number(idProfessor) });
+export const professoresSituacao = async () => ok(await sb.from('professores_situacao').select('unidade, id_professor, professor, situacao, marcado_em').order('marcado_em', { ascending: false }));
 // (03/12/2026, números clicáveis, 237) os contatos que formam um número do Painel: N linhas para o número N (pedido de painel-regras.js)
 export const painelPessoas = (p) => rpc('painel_pessoas', { p_numero: p.numero, p_unidades: p.unidades || null, p_controles: p.controles || null,
   p_consultora: p.consultora || null, p_tarefas: p.tarefas || null, p_periodo: p.periodo || null, p_situacao: p.situacao || null });
