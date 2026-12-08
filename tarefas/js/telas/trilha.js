@@ -2,16 +2,16 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261208152906';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261208152906';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261208152906';
-import { cartaoChaves } from './_evo-chave.js?v=20261208152906';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261208152906';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261208152906';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261208152906';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261208152906';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261208152906';
-import { montarBonusProfessores } from './_professores-config.js?v=20261208152906';
+import * as dados from '../dados.js?v=20261208153009';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261208153009';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261208153009';
+import { cartaoChaves } from './_evo-chave.js?v=20261208153009';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261208153009';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261208153009';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261208153009';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261208153009';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261208153009';
+import { montarBonusProfessores } from './_professores-config.js?v=20261208153009';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
