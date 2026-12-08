@@ -8,14 +8,14 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207214652';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207214652';
+import * as dados from '../dados.js?v=20261208123415';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261208123415';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207214652';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207214652';
-import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261207214652';
-import { cliqueProfessor } from './_atencao.js?v=20261207214652';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261208123415';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261208123415';
+import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261208123415';
+import { cliqueProfessor } from './_atencao.js?v=20261208123415';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -201,7 +201,7 @@ function cartaoTreinos(t, ctx, tr, mesNome) {
       <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${nl(av.semProfessor.alunos, 'sem_professor', SEM_PROFESSOR)}</td><td colspan="3" class="dica">sem professor na ficha</td>
       <td><span class="selo ${SIT_TREINO.sem_professor[0]}">${SIT_TREINO.sem_professor[1]}</span></td></tr>
       <tr><td colspan="12" class="dica" style="padding-top:0">💡 ${esc(av.semProfessor.leitura)}</td></tr>` : '';
-  return `<div class="cartao"><h2>Treinos por professor — ${esc(nome)} <span class="selo cinza">${nt(av.alunos_ativos, 'carteira')} alunos ativos${fora}${vip} · ${nt(av.montados_mes, 'montados_mes')} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${nt(av.acima, 'acima')} de ${nt(av.montados_mes, 'montados_mes')} treinos acima de ${av.limite} dias` : ''}${av.montados_mes && av.series_lidas ? ` · ${nt(av.sem_serie, 'sem_serie')} sem série` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
+  return `<div class="cartao"><h2>Treinos por professor — ${esc(nome)} <span class="selo cinza selo-longo">${nt(av.alunos_ativos, 'carteira')} alunos ativos${fora}${vip} · ${nt(av.montados_mes, 'montados_mes')} treinos montados em ${esc(mesNome)}${av.montados_mes ? ` · ${nt(av.acima, 'acima')} de ${nt(av.montados_mes, 'montados_mes')} treinos acima de ${av.limite} dias` : ''}${av.montados_mes && av.series_lidas ? ` · ${nt(av.sem_serie, 'sem_serie')} sem série` : ''}${av.lido_em ? ` · lido da EVO em ${dataCurta(av.lido_em)}` : ''}</span></h2>
     ${aviso}
     <p class="dica" style="margin:10px 0 4px">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Posição</th><th>Professor</th><th>Montados na semana</th><th>No mês</th><th>Acima de ${av.limite} dias</th><th>Metade dos treinos</th><th>Sem série</th><th>Alunos na carteira</th><th>Em dia</th><th>Vencidos</th><th>Sem treino (12 meses)</th><th>Situação</th></tr></thead><tbody>

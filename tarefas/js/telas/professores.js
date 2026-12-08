@@ -7,14 +7,14 @@
 // 06/12/2026 (Kaique: "não deixar ele escondido… pode colocar separado construa"): os treinos (cartão Treinos e o 1º treino do aluno
 // novo) saíram do fim desta tela e viraram a tela Treinos dos alunos (telas/treinos.js, item próprio no menu). Aqui ficam a retenção e
 // a aula experimental; onde a academia tem treinos, o topo aponta para lá.
-import * as dados from '../dados.js?v=20261207214652';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261207214652';
+import * as dados from '../dados.js?v=20261208123415';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261208123415';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, textoModo, semCarteiraNoMes, linhasAlunos, chaveUM, unidadesDuas, nomeProfessor, avisoAgenda,
   funilExperimental, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor, LISTAS_EXPERIMENTAL, resumoExperimental,
-  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores } from '../professores-regras.js?v=20261207214652';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207214652';
+  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores } from '../professores-regras.js?v=20261208123415';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261208123415';
 // 07/12/2026 (noite): o cartão do bônus dos professores saiu daqui para a tela Bônus professores (telas/bonus-professores.js)
-import * as contatoProf from './_contato-professores.js?v=20261207214652';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
+import * as contatoProf from './_contato-professores.js?v=20261208123415';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -98,7 +98,7 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
   const nr = (n, lista, p) => numLista(n, { ret: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
   const ne = (n, lista, p) => numLista(n, { exp: lista, unidade: u.unidade, professor: p.professor, modo: u.modo || 'carteira' });
   // 235: os totais do topo abrem a lista da unidade inteira
-  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza">${numLista(u.alunos, { ret: 'alunos', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${numLista(u.sairam, { ret: 'sairam', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} saíram · média ${pc(u.media)}</span></h2>
+  return `<div class="cartao"><h2>${esc(nome)} <span class="selo cinza selo-longo">${numLista(u.alunos, { ret: 'alunos', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} alunos ${u.modo === 'grade' ? 'nas turmas' : 'na carteira'} · ${numLista(u.sairam, { ret: 'sairam', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} saíram · média ${pc(u.media)}</span></h2>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Alunos</th><th>Saíram no mês</th><th>% de saída</th><th>${esc(rotuloAnt)}</th><th>Em risco</th><th>Aula experimental</th><th>Situação</th></tr></thead><tbody>
     ${u.linhas.map((p) => { const [cor, rot] = SIT[p.status]; return `<tr><td class="nome">${esc(nomeProf(p.professor))}${p.alunos
       ? `<span class="sub"><button class="btn sec peq" data-ver-alunos data-unidade="${esc(u.unidade)}" data-modo="${esc(u.modo || 'carteira')}" data-professor="${esc(p.professor)}">Ver alunos</button></span>` : ''}</td>
