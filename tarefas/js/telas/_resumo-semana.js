@@ -3,15 +3,15 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261207212536';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261207212536';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261207212536';
-import { celebrar } from '../jogo-visual.js?v=20261207212536';
-import { agruparVitorias } from './_vitorias.js?v=20261207212536';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261207212536';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261207212536';
-import { NOVIDADES } from '../novidades.js?v=20261207212536';
-import { somarDias, semanaDe } from '../regras.js?v=20261207212536';
+import * as dados from '../dados.js?v=20261207213130';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261207213130';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261207213130';
+import { celebrar } from '../jogo-visual.js?v=20261207213130';
+import { agruparVitorias } from './_vitorias.js?v=20261207213130';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261207213130';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261207213130';
+import { NOVIDADES } from '../novidades.js?v=20261207213130';
+import { somarDias, semanaDe } from '../regras.js?v=20261207213130';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
