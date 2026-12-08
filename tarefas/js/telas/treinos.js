@@ -8,14 +8,14 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261207213130';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207213130';
+import * as dados from '../dados.js?v=20261207214652';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261207214652';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207213130';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207213130';
-import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261207213130';
-import { cliqueProfessor } from './_atencao.js?v=20261207213130';
+  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261207214652';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261207214652';
+import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261207214652';
+import { cliqueProfessor } from './_atencao.js?v=20261207214652';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -70,9 +70,8 @@ export async function render(el, ctx) {
   // os avisos vêm do banco (a mesma lista do Painel); chegam depois do resto da tela para não atrasá-la
   const caixa = el.querySelector('#atencao-treinos');
   const preencher = async () => {
-    const [at, sit] = await Promise.all([dados.atencaoLista(ctx.unidade, dados.SEM_COMERCIAL).catch((e) => ({ erro: e?.message || 'sem resposta do banco' })),
-      dados.professoresSituacao().catch(() => [])]);
-    if (caixa.isConnected) caixa.innerHTML = cartaoAtencao(at, sit, treinos, ctx);
+    const at = await dados.atencaoLista(ctx.unidade, dados.SEM_COMERCIAL).catch((e) => ({ erro: e?.message || 'sem resposta do banco' }));
+    if (caixa.isConnected) caixa.innerHTML = cartaoAtencao(at, treinos, ctx);
   };
   caixa.addEventListener('click', (e) => cliqueProfessor(e, ctx, preencher));
   preencher();
@@ -103,7 +102,7 @@ export async function render(el, ctx) {
 // 1. a leitura pronta (problema, causa, ação, quem e até quando): os avisos de treinos e de professor parado da lista do banco (a mesma do
 // Painel e do WhatsApp das 22h), das unidades da tela; o "✓ Feito" fica no Painel. Embaixo, as respostas já dadas sobre professores
 // (Saiu, Férias, Continua na academia), cada uma com o Desfazer — é aqui que se desfaz o "Férias", que não tem aviso.
-function cartaoAtencao(at, sit, treinos, ctx) {
+function cartaoAtencao(at, treinos, ctx) {
   const uns = new Set(treinos.map((t) => t.unidade));
   const daTela = (a) => TIPOS_TREINO.has(a.tipo) && (!a.unidade || uns.has(a.unidade));
   const itens = at && !at.erro ? (at.abertos || []).filter(daTela) : null;
@@ -120,7 +119,8 @@ function cartaoAtencao(at, sit, treinos, ctx) {
       : `<p class="dica">✓ Nada fora do normal nos treinos: nenhum aluno novo esperando o 1º treino há ${NOVO_ESPERA_DIAS} dias ou mais, nenhum professor deixando vencer mais que a média, todos os alunos ativos com professor, nenhum professor com alunos parado há 3 semanas e nenhum professor com mais da metade dos treinos acima de ${prazo} (entre quem montou ${MIN_TREINOS_PRAZO} ou mais no mês).</p>`;
   // as respostas que já têm aviso na lista (passar os alunos) trazem o Desfazer lá; aqui ficam as outras (Férias, e quem já não tem aluno)
   const comAviso = new Set((itens || []).flatMap((a) => (a.tipo === 'prof-saiu' || a.tipo === 'prof-continua' ? (a.professores || []).map((p) => `${a.unidade}|${p.id_professor}`) : [])));
-  const respostas = (sit || []).filter((r) => uns.has(r.unidade) && !comAviso.has(`${r.unidade}|${r.id_professor}`));
+  // 348: só as respostas que ainda valem (o Férias vencido por um treino novo dele não aparece), da mesma lista
+  const respostas = (at && !at.erro ? at.respostas || [] : []).filter((r) => uns.has(r.unidade) && !comAviso.has(`${r.unidade}|${r.id_professor}`));
   const linhaResp = (r) => `${esc(nomeProf(r.professor))}: "${PROF_SIT[r.situacao] || esc(r.situacao)}" em ${dataCurta(diaSP(r.marcado_em))}${uns.size > 1 ? ` (${esc(nomeUni(ctx, r.unidade))})` : ''}
     <button class="btn sec peq" data-prof-desfazer="${esc(r.unidade)}" data-prof="${esc(r.id_professor)}" data-nome="${esc(nomeProf(r.professor))}">Desfazer</button>`;
   return `<h2 style="margin-top:14px">Precisa da sua atenção</h2>${corpo}
