@@ -1,18 +1,18 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261208123415';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261208123415';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261208123415';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261208123415';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261208123415';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261208123415';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261208123415';
-import { cartaoChaves } from './_evo-chave.js?v=20261208123415';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261208123415';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261208123415';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261208123415';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261208123415';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261208123415';
-import { montarBonusProfessores } from './_professores-config.js?v=20261208123415';
+import * as dados from '../dados.js?v=20261208124159';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261208124159';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar } from '../ui.js?v=20261208124159';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261208124159';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261208124159';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261208124159';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261208124159';
+import { cartaoChaves } from './_evo-chave.js?v=20261208124159';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261208124159';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261208124159';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261208124159';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261208124159';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261208124159';
+import { montarBonusProfessores } from './_professores-config.js?v=20261208124159';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -169,7 +169,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261208123415');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261208124159');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -449,7 +449,7 @@ async function whatsapp(el) {
     ${teste ? 'Todos os avisos vão só para o WhatsApp do administrador.' : 'Os avisos vão para o WhatsApp de cada pessoa.'}</div></div>
     <div class="linha-acoes"><button class="btn ${teste ? 'verde' : 'sec'}" id="alternar">${teste ? 'Ligar envio real para a equipe' : 'Voltar para o modo teste'}</button>
     <button class="btn sec" id="testar">Enviar mensagem de teste para mim</button></div>
-    <p class="dica" style="margin-top:10px">Resumos automáticos em dias úteis: 8h30 para cada consultora (só se houver algo a fazer) e 22h para o gestor e os coordenadores (com o dia quase inteiro das consultoras). Ao importar uma lista, cada consultora é avisada na hora.</p>
+    <p class="dica" style="margin-top:10px">Resumos automáticos em dias úteis: 8h30 para cada consultora (só se houver algo a fazer) e 22h para o gestor e os coordenadores: o que fazer amanhã, cada consultora, os professores principais e o resultado do dia. Ao importar uma lista, cada consultora é avisada na hora.</p>
     <h2 style="margin:22px 0 10px;font-size:14px">Últimos envios</h2>
     ${envios.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Tipo</th><th>Para</th><th>Status</th></tr></thead><tbody>
       ${envios.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo)}</td><td>${esc(e.telefone)}</td>
