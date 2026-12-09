@@ -11,13 +11,14 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261209101739';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261209101739';
+import * as dados from '../dados.js?v=20261209174605';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261209174605';
 import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261209101739';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261209101739';
-import { mensagemDoContato } from '../cadencia.js?v=20261209101739';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209101739';
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261209174605';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261209174605';
+import { mensagemDoContato } from '../cadencia.js?v=20261209174605';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209174605';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209174605';   // 09/12/2026: pedidos de explicação do coordenador
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -31,7 +32,12 @@ const chave = (u, p, d) => `${u}|${p ?? ''}|${String(d).slice(0, 10)}`;
 const CAB = ['Código EVO', 'Nome', 'Unidade', 'Data', 'Hora', 'Atividade', 'Situação'];
 const TITULOS = { experimentais: 'Suas experimentais', compras: 'Compras no mesmo dia', pagas: 'Compras pagas', pendentes: 'Pendentes', todas: 'Todas as suas experimentais' };
 
+// 09/12/2026: os pedidos de explicação aparecem mesmo se o painel falhar (professor ainda sem vínculo com a agenda da EVO)
 export async function render(el, ctx) {
+  try { await renderPainel(el, ctx); } finally { montarPedidosExplicacao(el, ctx); }
+}
+
+async function renderPainel(el, ctx) {
   const [p, lc] = await Promise.all([dados.meuPainelProfessor(escolhido), dados.minhaListaProfessor().catch(() => null)]);
   escolhido = p.mes;
   const cfg = p.cfg || {};

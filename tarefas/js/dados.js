@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261209101739';
+import { sb } from '../../shared/sessao.js?v=20261209174605';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -18,6 +18,7 @@ export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo n
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
   'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
   'meu_painel_professor', 'minha_conta', 'minha_lista_professor',   // 312/314: painel e lista de 15 dias do professor (ver como professor)
+  'feedbacks_dos_itens', 'feedback_lista', 'feedback_pessoas', 'feedback_historico',   // 353: retornos dos alunos (leitura; a tela atualiza a situação dos envios)
   'tem_bonus']);   // 07/12: o Bônus está ligado nesta academia? (item Bônus do menu, também no "ver como")
 const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
 const rpc = async (nome, args) => {
@@ -457,3 +458,16 @@ export const trilhaAcademia = (nome, logoClaro, logoEscuro) => rpc('trilha_acade
 export const trilhaUnidadeSalvar = (id, nome, grupo) => rpc('trilha_unidade_salvar', { p_id: id || null, p_nome: nome, p_grupo: grupo || null });
 export const trilhaUnidadeRemover = (id) => rpc('trilha_unidade_remover', { p_id: id });
 export const trilhaAtivar = () => rpc('trilha_ativar', {});
+
+// Feedback dos alunos (353, 09/12/2026): o retorno que a consultora ouviu → coordenador → explicação → resposta ao aluno
+export const feedbacksDosItens = async (ids) => (ids?.length ? rpc('feedbacks_dos_itens', { p_itens: ids }) : []);
+export const feedbackRegistrar = (item, texto) => rpc('feedback_registrar', { p_item: item, p_texto: texto });
+export const feedbackLista = (aba) => rpc('feedback_lista', { p_aba: aba || 'novos' });
+export const feedbackHistorico = (id) => rpc('feedback_historico', { p_id: id });
+export const feedbacksParaMim = () => rpc('feedbacks_para_mim');
+export const feedbackPessoas = () => rpc('feedback_pessoas');
+export const feedbackPedir = (id, pessoa, nota) => rpc('feedback_pedir', { p_id: id, p_pessoa: pessoa, p_nota: nota || null });
+export const feedbackExplicar = (id, texto) => rpc('feedback_explicar', { p_id: id, p_texto: texto });
+export const feedbackAprovar = (id, mensagem) => rpc('feedback_aprovar', { p_id: id, p_mensagem: mensagem });
+export const feedbackReenviar = (id) => rpc('feedback_reenviar', { p_id: id });
+export const feedbackGuardar = (id) => rpc('feedback_guardar', { p_id: id });

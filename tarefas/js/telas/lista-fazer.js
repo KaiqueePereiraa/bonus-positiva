@@ -1,11 +1,12 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261209101739';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261209101739';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia } from '../ui.js?v=20261209101739';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261209101739';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209101739';
+import * as dados from '../dados.js?v=20261209174605';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261209174605';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia } from '../ui.js?v=20261209174605';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261209174605';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209174605';
+import { ligarFeedback } from './_feedback.js?v=20261209174605';   // 09/12/2026: retorno do aluno para o coordenador
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';
@@ -74,6 +75,7 @@ async function listaContatos(el, ctx, tarefa, lista) {
     <thead><tr><th>Contato</th><th>Celular</th><th>Observação</th><th></th></tr></thead>
     <tbody>${itens.map(linha).join('')}</tbody></table></div>`;
   if (podeMexer) organizarLista(el, { comoMarcar: '<b>WhatsApp</b> só abre a conversa. Depois de falar, toque em <b>Marcar feito</b>.' });
+  ligarFeedback(el, ctx, itens, { podeEscrever: podeMexer });   // botão Feedback (opcional) em cada linha
 
   // troca só a linha e atualiza o cabeçalho — a página não pula para o topo
   const atualizarLinha = (id, novo) => {

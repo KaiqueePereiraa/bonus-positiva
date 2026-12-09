@@ -36,6 +36,7 @@ export const ICONES = {
   taca: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',   // bônus dos professores
   dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
+  balao: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',   // 09/12/2026: Feedbacks dos alunos
   prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
 };
 
@@ -62,6 +63,7 @@ export const ROTAS = {
   relacionamento: { titulo: 'Relacionamento', modulo: 'relacionamento', icone: 'rel_aluno', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos novos e quem cancelou. Um contato atencioso faz a pessoa ficar.' },
   professores: { titulo: 'Professores', modulo: 'professores', icone: 'professor', quem: 'admin', grupo: 'retencao', frase: 'Quanto cada professor segura dos alunos dele e quantas aulas experimentais viram matrícula.' },
   treinos: { titulo: 'Treinos dos alunos', modulo: 'treinos', icone: 'halter', quem: 'admin', grupo: 'retencao', soComTreinos: true, frase: 'Quem está esperando o 1º treino, treino vencido, aluno sem professor e prazo longo. Comece pelo que pede atenção.' },
+  feedbacks: { titulo: 'Feedbacks dos alunos', modulo: 'feedbacks', icone: 'balao', quem: 'admin', grupo: 'retencao', frase: 'O que os alunos contaram às consultoras. Guarde ou peça explicação a alguém da equipe; a resposta aprovada volta ao aluno pelo WhatsApp da unidade.' },
   inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
   desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
   bonus: { titulo: 'Bônus recepção', modulo: 'bonus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', frase: 'Seu bônus do mês: vendas, semanas, contestações e ranking.' },
