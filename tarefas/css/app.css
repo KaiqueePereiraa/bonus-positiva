@@ -162,15 +162,7 @@ textarea.ctrl{resize:vertical;min-height:38px;width:100%}
 .toast.visivel{opacity:1;transform:translate(-50%,0)}
 .toast.erro{background:#B42318}
 
-/* ── Carregando a página (07/12/2026): marca da WasFit num anel girando, nas cores da marca (ui.js carregando) ── */
-.carregador{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:min(60vh,420px);color:var(--suave);font-size:14px;font-weight:500;animation:carregador-entra .2s ease-out .15s both}
-.carregador-anel{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--superficie);box-shadow:0 0 0 4px var(--muted) inset}
-.carregador-anel::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,#15EA9E 75%,#9EEA4E 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));animation:carregador-gira .9s linear infinite}
-.carregador-anel img{width:30px;height:auto;animation:carregador-pulsa 1.6s ease-in-out infinite}
-@keyframes carregador-gira{to{transform:rotate(360deg)}}
-@keyframes carregador-pulsa{50%{transform:scale(.9);opacity:.75}}
-@keyframes carregador-entra{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.carregador-anel::before{animation-duration:2.4s}.carregador-anel img{animation:none}}
+/* ── Carregando a página: a logo da WasFit girando agora mora em shared/marca.css (09/12/2026), para valer em todas as páginas ── */
 
 /* ── Carregando (esqueleto) ── */
 .esqueleto{display:flex;flex-direction:column;gap:18px}

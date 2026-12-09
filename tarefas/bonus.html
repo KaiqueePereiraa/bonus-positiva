@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209185101">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209190549">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -657,7 +657,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261209185101';
+import * as motor from '../shared/bonus-motor.js?v=20261209190549';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -3275,11 +3275,11 @@ async function enviarFaltou() {
     const res = document.getElementById(`faltou-res-${k}`);
     const erro = validarFaltou(pedido);
     if (erro) { res.innerHTML = `<span style="color:#c62828">${escHtml(erro)}</span>`; continue; }
-    res.textContent = '⏳ Conferindo...';
+    res.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Conferindo…</span></span>';   // 09/12: logo da WasFit em todo carregando
     // 07/12/2026 (Kaique): "se já tiver esse ID lá, você tem que falar como que está o andamento desse ID" — não abre outro
     const ja = await avisoQueJaExiste(pedido);
     if (ja) { res.innerHTML = andamentoFaltouHtml(ja); bloco.dataset.feito = '1'; continue; }
-    res.textContent = '⏳ Conferindo na EVO...';
+    res.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Conferindo na EVO…</span></span>';
     const r = await chamarFaltou({ mes: MONTH, ...pedido });
     if (r && r.situacao) { bloco.dataset.feito = '1'; faltouMudou = true; }
     res.innerHTML = await respostaFaltouFinal(r, pedido);
@@ -3703,7 +3703,7 @@ function renderAdmin() {
     <div class="admin-section">
       <h3>Regras do Bônus</h3>
       <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Valor de cada plano, o que conta para a meta, a divisão cadastro × conversão, as faixas da semana, renovação, rematrícula, bônus de equipe e prêmio. As mudanças valem a partir do mês escolhido; meses que já fecharam não mudam.</p>
-      <div id="bonus-regras-editor"><p style="font-size:13px;color:var(--mid)">Carregando as regras…</p></div>
+      <div id="bonus-regras-editor"><span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando as regras…</span></span></div>
     </div>
   `;
   montarRegrasBonus();
@@ -3723,7 +3723,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261209185101'),
+      import('../shared/bonus-config-editor.js?v=20261209190549'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;

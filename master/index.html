@@ -9,8 +9,8 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209185101">
-<link rel="stylesheet" href="master.css?v=20261209185101">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209190549">
+<link rel="stylesheet" href="master.css?v=20261209190549">
 </head>
 <body>
 <header class="topo">
@@ -32,7 +32,7 @@
 <main class="conteudo" id="conteudo" aria-busy="true">
   <section class="cabeca">
     <div><h1>Academias na Wasfit gestão</h1>
-    <p class="dica" id="atualizado">Carregando…</p></div>
+    <p class="dica" id="atualizado"><span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></span></p></div>
     <button class="btn" id="nova" type="button">+ Nova academia</button>
   </section>
   <section class="numeros" id="numeros" aria-label="Resumo"></section>
@@ -55,7 +55,7 @@
       <label class="dica">Mostrar <select id="hist-meses"><option value="6">6 meses</option><option value="12" selected>12 meses</option><option value="24">24 meses</option></select></label></div>
     <div class="tabela-wrap"><table class="tabela hist">
       <thead><tr><th>Mês</th><th>Novas</th><th>Encerradas</th><th>Saldo</th><th>Ativas no fim</th><th>Receita mensal contratada</th><th>Recebido no mês</th></tr></thead>
-      <tbody id="hist-linhas"><tr><td colspan="7" class="vazio">Carregando…</td></tr></tbody>
+      <tbody id="hist-linhas"><tr><td colspan="7" class="vazio"><span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></span></td></tr></tbody>
     </table></div>
     <p class="dica rodape">Receita contratada = soma do valor mensal das academias ativas no fim do mês. Recebido = cobranças marcadas como pagas no mês.
       O sistema tira uma foto de cada academia todo dia às 23h50; mês marcado com * foi calculado pela situação de hoje (sem foto guardada).</p>
@@ -93,6 +93,6 @@
   </form>
 </dialog>
 
-<script type="module" src="master.js?v=20261209185101"></script>
+<script type="module" src="master.js?v=20261209190549"></script>
 </body>
 </html>

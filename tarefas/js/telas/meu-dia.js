@@ -1,20 +1,20 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261209185101';
-import * as dados from '../dados.js?v=20261209185101';
-import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209185101';
-import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209185101';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209185101';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209185101';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209185101';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209185101';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209185101';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209185101';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209185101';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209185101';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209185101';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209185101';   // 09/12/2026: pedidos de explicação do coordenador
+import { MOTIVOS } from './_ausencias.js?v=20261209190549';
+import * as dados from '../dados.js?v=20261209190549';
+import { esc, dataCurta, diaSemana, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209190549';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209190549';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209190549';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209190549';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209190549';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209190549';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209190549';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209190549';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209190549';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209190549';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209190549';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209190549';   // 09/12/2026: pedidos de explicação do coordenador
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;
@@ -145,7 +145,7 @@ export async function render(el, ctx) {
 
     ${quadroResultados(res, vits, ctx.perfil.id)}
 
-    <div id="seu-mes" style="display:contents">${seuMes(null, kanban, fila)}</div>
+    <div id="seu-mes" style="display:contents">${seuMes(null, kanban, fila, true)}</div>
 
     ${conquistasHtml(premios)}
 
@@ -156,7 +156,7 @@ export async function render(el, ctx) {
   ligarLinkResumo(el, ctx);
   pCom.then((com) => {   // a carteira chegou: completa o "Seu mês" (só se o Meu dia ainda é a tela da frente)
     const box = el.querySelector('#seu-mes');
-    if (com && box && ctx.versaoTela === minhaTela) box.innerHTML = seuMes(com, kanban, fila);
+    if (box && ctx.versaoTela === minhaTela) box.innerHTML = seuMes(com, kanban, fila);   // sem resposta: some só a logo
   }).catch((e) => console.error(e));
   abrirResumo(ctx);   // 1º acesso da semana: resumo da semana anterior por cima (não bloqueia a tela)
   // festa do círculo fechado, uma vez por círculo por dia (se ela fechou numa lista, a festa já aconteceu lá)
@@ -272,7 +272,7 @@ function cartaoFila(f) {
     <p class="dica">Estão com a etiqueta "${esc(f.tag || 'Em espera')}" no WasFit: a IA atendeu e agora precisa de uma pessoa. <b>Quem assumir primeiro no WasFit</b> (mudando a etiqueta) fica com o contato, e ele sai daqui.</p></div>`;
 }
 
-function seuMes(com, kb, fila) {
+function seuMes(com, kb, fila, lendo = false) {   // lendo: a carteira ainda está chegando (logo da WasFit no lugar dela)
   let eu = null, equipe = null;
   for (const t of com?.times || []) {
     const p = avaliarTime(t).find((x) => x.eu);
@@ -280,13 +280,14 @@ function seuMes(com, kb, fila) {
   }
   const k = kb?.ligada ? kb.niveis || {} : null;
   const pf = placarFila(fila);
-  if (!eu && !k && !pf) return '';
+  if (!eu && !k && !pf && !lendo) return '';
   const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
   const carteira = eu ? eu.atual.cadastros : 0;
   const SIT = { acima: ['verde', 'acima da equipe'], dentro: ['azul', 'no padrão da equipe'], abaixo: ['laranja', 'abaixo da equipe'], poucos: ['cinza', 'poucos contatos ainda'] };
   const [cor, rot] = eu ? SIT[eu.status] || SIT.poucos : SIT.poucos;
   return `<div class="cartao seu-mes"><h2>📈 Seu mês</h2>
     <div class="seu-mes-grade">
+      ${lendo ? `<div><small>Sua carteira</small>${carregando('Lendo da EVO…', 'mini')}</div>` : ''}
       ${eu ? `<div><small>Sua carteira</small><b>${carteira}</b><span>${carteira - (eu.atual.da_ia || 0)} que você cadastrou${eu.atual.da_ia ? ` + ${eu.atual.da_ia} da IA` : ''}</span></div>
       <div><small>Viraram cliente</small><b>${pc(eu.taxa)}</b><span>${eu.atual.vendas} de ${carteira} · equipe ${pc(equipe)}</span><span class="selo ${cor}">${rot}</span></div>` : ''}
       ${pf ? `<div><small>Fila "${esc(fila.tag || 'Em espera')}"</small><b>${pf.numero}</b><span>${pf.numero === 1 ? 'assumido' : 'assumidos'} por você no mês</span><span>${esc(pf.texto)}</span></div>` : ''}

@@ -8,7 +8,7 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261209185101">
+<link rel="stylesheet" href="shared/marca.css?v=20261209190549">
 <script>window.__hashInicial = location.hash;</script>
 <style>
 #tela{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--fundo);position:relative;overflow:hidden;padding:24px}
@@ -100,13 +100,13 @@
       <button class="btn" type="button" id="sair2">Sair</button>
     </section>
 
-    <p class="msg" id="carregando">Carregando…</p>
+    <div class="carregador medio" id="carregando" role="status" aria-live="polite"><span class="carregador-anel" aria-hidden="true"><img src="assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></div>
   </div>
   <nav class="legal" aria-label="Documentos"><a href="termos.html">Termos de uso</a><span aria-hidden="true">·</span><a href="privacidade.html">Privacidade</a></nav>
 </main>
 
 <script type="module">
-import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261209185101';
+import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261209190549';
 
 const $ = (id) => document.getElementById(id);
 const telas = ['form-login', 'form-esqueci', 'form-nova', 'sem-acesso', 'carregando'];

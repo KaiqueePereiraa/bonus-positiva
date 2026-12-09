@@ -105,8 +105,13 @@ export const confirmar = (titulo, texto, rotuloOk = 'Confirmar') =>
 export const vazio = (texto) => `<div class="vazio">${esc(texto)}</div>`;
 // Carregando a página (07/12/2026, Kaique: "cria um ícone de carregamento de página melhor"): a marca da WasFit num anel que gira nas
 // cores da marca, com uma frase curta. Só aparece se a tela demorar mais de 0,15 s (carga rápida não pisca). Mesmo desenho no Bônus.
-export const carregando = (texto = 'Carregando…') => `<div class="carregador" role="status" aria-live="polite">
-  <span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>${esc(texto)}</span></div>`;
+// 09/12/2026 (Kaique): todo dado carregando usa esta logo da WasFit girando. tamanho: '' (tela inteira), 'medio' (dentro de um
+// cartão) ou 'mini' (numa linha, célula ou texto; sem texto, só a logo). Estilo em shared/marca.css.
+export const carregando = (texto = 'Carregando…', tamanho = '') => {
+  const tag = tamanho === 'mini' ? 'span' : 'div';
+  return `<${tag} class="carregador${tamanho ? ` ${tamanho}` : ''}" role="status" aria-live="polite"${texto ? '' : ' aria-label="Carregando"'}>
+  <span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span>${texto ? `<span>${esc(texto)}</span>` : ''}</${tag}>`;
+};
 
 export const ehCelular = () => matchMedia('(max-width: 760px)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 

@@ -1,20 +1,20 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209185101';
-import * as dados from '../dados.js?v=20261209185101';
-import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209185101';
-import { somarDias, semanaDe } from '../regras.js?v=20261209185101';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209190549';
+import * as dados from '../dados.js?v=20261209190549';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209190549';
+import { somarDias, semanaDe } from '../regras.js?v=20261209190549';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261209185101';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261209185101';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261209190549';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261209190549';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261209185101';
-import { cliqueProfessor } from './_atencao.js?v=20261209185101';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261209185101';
+import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261209190549';
+import { cliqueProfessor } from './_atencao.js?v=20261209190549';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261209190549';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261209185101';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209185101';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261209190549';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209190549';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -58,7 +58,7 @@ export async function render(el, ctx) {
   const todas = ativas.flatMap((u) => u.consultoras.map((c) => ({ ...c, unidade: u.nome })));
   // as partes que dependem da conversão (redesenhadas quando ela chega)
   const cartaoMes = () => {
-    if (com === undefined) return `<div class="cartao" id="painel-mes"><h2>Como está o mês</h2><p class="dica">⏳ Lendo a conversão da EVO…</p></div>`;
+    if (com === undefined) return `<div class="cartao" id="painel-mes"><h2>Como está o mês</h2>${carregando('Lendo a conversão da EVO…', 'medio')}</div>`;
     const mes = linhasMes(com, ctx.unidade);
     return mes.length ? `<div class="cartao" id="painel-mes"><h2>Como está o mês <span class="selo cinza">vs mês anterior até o mesmo dia</span></h2>
       <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Situação</th></tr></thead><tbody>
@@ -71,7 +71,7 @@ export async function render(el, ctx) {
       <p class="dica" style="margin-top:8px">Venda = cadastrou e virou cliente no mês. Detalhe por consultora, canais e funil da IA: <a href="#/comercial">Conversão da equipe →</a></p></div>` : '';
   };
   const celCarteira = (c) => {
-    if (com === undefined) return '<span class="dica">⏳</span>';
+    if (com === undefined) return carregando('', 'mini');
     const ca = carteiraDe(com, c.nome);
     return ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${nc(ca.vendas, 'vendas', 'atual', ca.unidades, ca.evo)} de ${nc(ca.contatos, 'oportunidades', 'atual', ca.unidades, ca.evo)} viraram cliente</span>` : '<span class="dica">—</span>';
   };
@@ -243,7 +243,7 @@ function cartaoAtencao(at, ctx) {
   const faltou = (at.faltou || []).map((f) => FALTOU[f] || f);
   const resolvidos = textoResolvidos(at.resolvidos);
   return `<h2>Precisa da sua atenção ${abertos.length ? `<span class="selo vermelho">${abertos.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
-    ${at.esperandoComercial ? '<p class="dica" style="margin-bottom:6px">⏳ Lendo a conversão da EVO: os avisos dela entram aqui em instantes.</p>' : ''}
+    ${at.esperandoComercial ? `<p class="dica" style="margin-bottom:6px">${carregando('Lendo a conversão da EVO: os avisos dela entram aqui em instantes.', 'mini')}</p>` : ''}
     ${faltou.length ? `<p class="dica" style="margin-bottom:6px">⚠️ Sem leitura agora: ${esc(faltou.join(', '))}. Os avisos dessa parte ficaram de fora; o resto da lista está certo.</p>` : ''}
     ${abertos.length ? `<ul class="lista-atencao">${[...primeiros, ...(verMais ? resto : [])].map((a) => item(a, false)).join('')}</ul>
       ${resto.length ? `<p class="dica" style="margin-top:8px"><button class="btn sec peq" data-ver-mais>${verMais ? `Mostrar só os ${MAX_ATENCAO} mais importantes`

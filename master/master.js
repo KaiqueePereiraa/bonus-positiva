@@ -1,8 +1,8 @@
 // Painel master da WasFit (26/11/2026): todas as academias do sistema — cadastradas, ativas e inativas, saúde (licença e
 // uso), receita mensal — com "Entrar" e "Editar". Só o master admin (o banco recusa os outros com "Só o master admin.").
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261209185101';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261209185101';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261209185101';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261209190549';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261209190549';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261209190549';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -233,7 +233,7 @@ $('nova-form').addEventListener('submit', async (e) => {
 const ST_COB = { pendente: ['amarelo', 'Pendente'], vencida: ['vermelho', 'Vencida'], paga: ['verde', 'Paga'], cancelada: ['inativa', 'Cancelada'] };
 async function cobrancaHtml(c) {
   const box = $('ed-cobranca');
-  box.innerHTML = '<p class="dica">Carregando cobranças…</p>';
+  box.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando cobranças…</span></span>';   // 09/12: logo da WasFit em todo carregando
   const { data: lista, error } = await sb.rpc('master_cobrancas', { p_conta: c.id });
   const dm = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
   const mesQue = (() => { const d = new Date(); d.setUTCDate(1); return d.toISOString().slice(0, 7); })();

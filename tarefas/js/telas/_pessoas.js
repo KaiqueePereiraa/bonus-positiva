@@ -2,8 +2,8 @@
 // ser clicáveis para olhar quem são essas pessoas dos números"). Peça comum da Central: o número vira botão e abre a janela com a
 // lista de quem está nele — exatamente N linhas para o número N, com o código e o nome da EVO (vindo na hora, não fica guardado) e a
 // planilha para baixar. Número que não é de pessoas (R$, %, dias) não abre. Testado em tests/numeros-clicaveis.test.js.
-import { esc, modal, erro } from '../ui.js?v=20261209185101';
-import { semFormula } from '../planilha-segura.js?v=20261209185101';
+import { esc, modal, erro, carregando } from '../ui.js?v=20261209190549';
+import { semFormula } from '../planilha-segura.js?v=20261209190549';
 
 // o número vira botão (zero não abre nada). dados = os atributos data-* que dizem qual lista abrir; conteudo = o que aparece
 // (já escapado por quem chama; padrão: o próprio número)
@@ -40,7 +40,7 @@ export const nomeArquivo = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/gi
 // janela de espera enquanto a EVO responde: devolve como fechar a janela e se a pessoa já fechou
 export function esperar(titulo, texto = 'Buscando os alunos na EVO…') {
   const estado = { fechou: false };
-  modal(titulo, `<p class="dica">${esc(texto)}</p>`, { acoes: [{ rotulo: 'Fechar', valor: 'fechar' }] }).then(() => { estado.fechou = true; });
+  modal(titulo, carregando(texto, 'medio'), { acoes: [{ rotulo: 'Fechar', valor: 'fechar' }] }).then(() => { estado.fechou = true; });
   estado.fechar = () => { if (!estado.fechou) document.querySelector('.modal-fundo .modal-acoes [data-i="0"]')?.click(); };
   return estado;
 }

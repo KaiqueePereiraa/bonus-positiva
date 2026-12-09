@@ -1,12 +1,12 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261209185101';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261209185101';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia } from '../ui.js?v=20261209185101';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261209185101';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209185101';
-import { ligarFeedback } from './_feedback.js?v=20261209185101';   // 09/12/2026: retorno do aluno para o coordenador
+import * as dados from '../dados.js?v=20261209190549';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261209190549';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia, carregando } from '../ui.js?v=20261209190549';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261209190549';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209190549';
+import { ligarFeedback } from './_feedback.js?v=20261209190549';   // 09/12/2026: retorno do aluno para o coordenador
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';
@@ -245,7 +245,7 @@ const lerCampos = (el) => Object.fromEntries([...el.querySelectorAll('[data-f]')
 
 async function previa(el, ctx, arquivo, { unidade, daUnidade, offset, propria = false }) {
   const alvo = el.querySelector('#previa');
-  alvo.innerHTML = '<p class="dica" style="margin-top:12px">Lendo planilha…</p>';
+  alvo.innerHTML = carregando('Lendo a planilha…', 'medio');
   const { registros, avisos, erro: problema } = await lerPlanilha(arquivo, 'lista_fazer');
   if (problema) { alvo.innerHTML = `<p class="aviso-lista" style="margin-top:12px">${esc(problema)}</p>`; return; }
 
