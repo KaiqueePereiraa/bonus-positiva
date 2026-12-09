@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261208153009';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261208153009';
+import { semanaDe } from './regras.js?v=20261209101739';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261209101739';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -184,7 +184,7 @@ export function atencao(p, unidades, hora = 12, desligadas = [], geral = true) {
   const comGeral = 'Avise o administrador geral.';
   if (desligadas.length && geral) {
     lista.push({ texto: `${desligadas.length === 1 ? 'Uma lista automática ainda está desligada' : `${desligadas.length} listas automáticas ainda estão desligadas`}: ${desligadas.join(', ')}.`,
-      acao: 'Em Configurações → EVO, clique em "Simular agora", confira os números e depois em "Ligar automático".', rota: '#/configuracoes',
+      acao: 'Em Configurações → EVO, clique em "Simular agora", confira os números e depois em "Ligar automático".', rota: '#/configuracoes/evo',
       chave: 'rotinas-desligadas', periodo: 'semana', valor: desligadas.length });
   }
   for (const u of unidades) {

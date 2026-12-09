@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261208153009';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261209101739';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -37,7 +37,7 @@ export function itensComercial(comercial, kanban, unidade) {
     if (a) itens.push({ texto: `${a.pior.nome} converte ${br(a.pior.taxa)}% da carteira e ${a.melhor.nome} ${br(a.melhor.taxa)}% (${br(a.gap)} pontos de diferença${(t.unidades || []).length > 1 ? `; equipe ${t.nome}` : ''}).`, acao: `Acompanhe o kanban de ${a.pior.nome} e veja o que ${a.melhor.nome} faz diferente.`, rota: '#/comercial', chave: `carteiras:${t.id}`, periodo: 'semana', valor: a.gap });
     const pu = unidade ? (t.por_unidade || []).find((u) => u.id === unidade) : null;   // com unidade escolhida, o funil é o dela (146)
     const sd = (pu?.funil_ia ?? t.funil_ia)?.atual?.sem_dona || 0;
-    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/comercial', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd,
+    if (sd > 0) itens.push({ texto: `${sd} cadastro${sd > 1 ? 's' : ''} da IA neste mês ainda sem dona — fora da carteira de todas (${pu ? String(pu.nome).replace('Positiva ', '').replace('Acqua ', '') : t.nome}).`, acao: 'Distribua no kanban da WasFit: quem assumir o contato passa a ser a dona. (O kanban mostra só quem está sem dona agora.)', rota: '#/kanban', chave: `sem-dona:${pu ? pu.id : t.id}`, valor: sd,
       // (239) abre os cadastros da IA sem dona do mês (comercial_pessoas sem dono, só os da IA — igual a funil_ia.atual.sem_dona no mês atual)
       num: { n: sd, dados: { com: 'oportunidades', per: 'atual', un: (pu ? [pu.id] : t.unidades || [t.id]).join(','), dono: '__sem_dono__', ia: '1' } } });
   }
