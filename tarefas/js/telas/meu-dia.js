@@ -1,20 +1,20 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261209200201';
-import * as dados from '../dados.js?v=20261209200201';
-import { esc, dataCurta, diaSemana, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209200201';
-import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209200201';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209200201';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209200201';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209200201';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209200201';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209200201';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209200201';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209200201';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209200201';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209200201';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209200201';   // 09/12/2026: pedidos de explicação do coordenador
+import { MOTIVOS } from './_ausencias.js?v=20261209200827';
+import * as dados from '../dados.js?v=20261209200827';
+import { esc, dataCurta, diaSemana, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209200827';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209200827';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209200827';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209200827';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209200827';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209200827';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209200827';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209200827';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209200827';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209200827';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209200827';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209200827';   // 09/12/2026: pedidos de explicação do coordenador
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;

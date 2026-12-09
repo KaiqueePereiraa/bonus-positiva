@@ -2,8 +2,8 @@
 // ser clicáveis para olhar quem são essas pessoas dos números"). Peça comum da Central: o número vira botão e abre a janela com a
 // lista de quem está nele — exatamente N linhas para o número N, com o código e o nome da EVO (vindo na hora, não fica guardado) e a
 // planilha para baixar. Número que não é de pessoas (R$, %, dias) não abre. Testado em tests/numeros-clicaveis.test.js.
-import { esc, modal, erro, carregando } from '../ui.js?v=20261209200201';
-import { semFormula } from '../planilha-segura.js?v=20261209200201';
+import { esc, modal, erro, carregando } from '../ui.js?v=20261209200827';
+import { semFormula } from '../planilha-segura.js?v=20261209200827';
 
 // o número vira botão (zero não abre nada). dados = os atributos data-* que dizem qual lista abrir; conteudo = o que aparece
 // (já escapado por quem chama; padrão: o próprio número)
