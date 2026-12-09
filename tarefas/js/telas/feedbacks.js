@@ -3,11 +3,11 @@
 // pode editar, e aprova: sai ao aluno pelo WhatsApp oficial da unidade (webhook do WasFit) ou, sem webhook, abre o WhatsApp dele
 // com o texto pronto. Abas: #/feedbacks/<novos|esperando|aprovar|enviados|guardados>.
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261209174605';
-import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261209174605';
-import { ABAS, textoAoAluno, respostaVazia } from '../feedback-regras.js?v=20261209174605';
-import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261209174605';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209174605';
+import * as dados from '../dados.js?v=20261209180223';
+import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261209180223';
+import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261209180223';
+import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261209180223';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209180223';
 
 const VAZIO = {
   novos: 'Nenhum retorno novo. Quando uma consultora tocar em "Feedback" numa lista, ele aparece aqui.',
@@ -18,6 +18,10 @@ const VAZIO = {
 };
 const PAPEL = { admin: 'coordenador', consultora: 'consultora', professor: 'professor' };
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+// janela aberta depois de esperar o banco é bloqueada pelo navegador: o WhatsApp abre por um botão (toque da pessoa)
+const abrirPorBotao = (url) => modal('Abrir o WhatsApp', `<p>A resposta ficou registrada como enviada por você. Toque no botão para abrir o seu WhatsApp com o texto pronto e enviar.</p>
+  <p style="margin-top:12px"><a class="btn verde" href="${esc(url)}" target="_blank" rel="noopener">Abrir WhatsApp</a></p>`, { acoes: [{ rotulo: 'Fechar', valor: null }] });
 
 // pessoas que podem explicar: as da unidade do aluno primeiro; sem WhatsApp aparecem, mas não dá para escolher
 function opcoesPessoas(pessoas, unidade, excluir) {
@@ -38,6 +42,8 @@ const editor = (f) => `
   <div class="fb-editor" style="margin-top:12px">
     <label class="campo" style="display:block"><b>Resposta para o aluno</b> <span class="dica">(revise e edite à vontade)</span>
       <textarea class="ctrl" data-msg rows="5" maxlength="2000" style="width:100%;margin-top:6px">${esc(textoAoAluno({ nome: f.nome, unidadeNome: f.unidade_nome, explicacao: f.explicacao || '' }))}</textarea></label>
+    <label class="campo" style="display:block;margin-top:8px"><b>Celular do aluno</b> ${normalizarTelefone(f.celular) ? '<span class="dica">(corrija se estiver errado)</span>' : '<span class="selo vermelho">incompleto: corrija para enviar</span>'}
+      <input class="ctrl" data-cel inputmode="tel" maxlength="20" value="${esc(f.celular || '')}" style="display:block;max-width:220px;margin-top:6px"></label>
     <p class="dica" style="margin-top:4px">${f.tem_webhook ? 'Sai pelo WhatsApp oficial da unidade (WasFit). A resposta do aluno chega na WasFit.'
       : 'Esta unidade não tem webhook do WasFit: o botão abre o seu WhatsApp com o texto pronto para você enviar.'}</p>
     <div class="linha-acoes" style="margin-top:8px"><button class="btn peq" type="button" data-aprovar>${f.tem_webhook ? 'Aprovar e enviar' : 'Abrir WhatsApp com o texto'}</button></div>
@@ -137,26 +143,26 @@ export async function render(el, ctx, params = []) {
       } else if ('aprovar' in b.dataset) {
         const msg = box.querySelector('[data-msg]').value.trim();
         if (respostaVazia(msg)) { toast('Complete a resposta: escreva a explicação depois de "Sobre o que você nos contou:".', 'erro'); return; }
+        const cel = celularParaEnviar(f.celular, box.querySelector('[data-cel]')?.value ?? f.celular);   // 356: corrigido no cartão
+        if (cel.erro) { toast(cel.erro, 'erro'); box.querySelector('[data-cel]')?.focus(); return; }
         if (f.tem_webhook) {
           if (!(await confirmar('Enviar ao aluno?', `Vai agora pelo WhatsApp oficial da ${f.unidade_nome || 'unidade'}: "${msg}"`, 'Enviar'))) return;
           b.disabled = true;
-          const res = await dados.feedbackAprovar(f.id, msg);
+          const res = await dados.feedbackAprovar(f.id, msg, cel.trocar);
           if (res?.canal === 'manual') {   // o webhook da unidade não valeu: segue pelo WhatsApp do coordenador
-            window.open(linkWhatsApp(res.telefone, res.mensagem || msg, { celular: ehCelular() }), '_blank');
-            toast('A unidade está sem webhook válido do WasFit: abri o seu WhatsApp com o texto.');
+            toast('A unidade está sem webhook válido do WasFit: envie pelo seu WhatsApp.');
+            await abrirPorBotao(linkWhatsApp(res.telefone || cel.tel, res.mensagem || msg, { celular: ehCelular() }));
           } else toast('Resposta enviada ao aluno.');
           recarregar();
           return;
         }
         // sem webhook: a janela abre já no clique (o navegador bloqueia janela aberta depois da espera) e recebe o link depois
-        const tel = normalizarTelefone(f.celular);
-        if (!tel) { toast('O celular deste aluno está incompleto. Corrija na EVO.', 'erro'); return; }
         const janela = window.open('', '_blank');   // aba nova: no erro, fecha só ela
         b.disabled = true;
         try {
-          const res = await dados.feedbackAprovar(f.id, msg);
-          const url = linkWhatsApp(res?.telefone || tel, res?.mensagem || msg, { celular: ehCelular() });
-          if (janela) janela.location.href = url; else window.open(url, 'whatsapp');
+          const res = await dados.feedbackAprovar(f.id, msg, cel.trocar);
+          const url = linkWhatsApp(res?.telefone || cel.tel, res?.mensagem || msg, { celular: ehCelular() });
+          if (janela) janela.location.href = url; else await abrirPorBotao(url);
           toast('WhatsApp aberto com o texto. Confira e toque em enviar lá.');
           recarregar();
         } catch (err) { janela?.close(); throw err; }

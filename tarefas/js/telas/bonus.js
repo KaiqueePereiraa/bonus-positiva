@@ -10,8 +10,8 @@
 // - Mês e aba ficam no endereço (#/bonus/mes=…&aba=…): o F5 e o "voltar" continuam no mesmo mês (bonus-moldura.js).
 // - Altura: a moldura ocupa o resto da tela, abaixo do topo, e rola por dentro. Assim as janelas do Bônus (contestar, defesa,
 //   detalhe da semana) abrem no meio da tela, também no celular.
-import { enderecoDaMoldura, mesEAbaDaRota } from '../bonus-moldura.js?v=20261209174605';
-import { carregando } from '../ui.js?v=20261209174605';
+import { enderecoDaMoldura, mesEAbaDaRota } from '../bonus-moldura.js?v=20261209180223';
+import { carregando } from '../ui.js?v=20261209180223';
 
 const ESTILO = `body[data-rota="bonus"] .principal{height:100vh;height:100dvh}
 body[data-rota="bonus"] .conteudo{flex:1 1 auto;min-height:0;padding:0;max-width:none;gap:0}

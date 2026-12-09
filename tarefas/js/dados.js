@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261209174605';
+import { sb } from '../../shared/sessao.js?v=20261209180223';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -468,6 +468,6 @@ export const feedbacksParaMim = () => rpc('feedbacks_para_mim');
 export const feedbackPessoas = () => rpc('feedback_pessoas');
 export const feedbackPedir = (id, pessoa, nota) => rpc('feedback_pedir', { p_id: id, p_pessoa: pessoa, p_nota: nota || null });
 export const feedbackExplicar = (id, texto) => rpc('feedback_explicar', { p_id: id, p_texto: texto });
-export const feedbackAprovar = (id, mensagem) => rpc('feedback_aprovar', { p_id: id, p_mensagem: mensagem });
+export const feedbackAprovar = (id, mensagem, celular) => rpc('feedback_aprovar', { p_id: id, p_mensagem: mensagem, p_celular: celular || null });
 export const feedbackReenviar = (id) => rpc('feedback_reenviar', { p_id: id });
 export const feedbackGuardar = (id) => rpc('feedback_guardar', { p_id: id });
