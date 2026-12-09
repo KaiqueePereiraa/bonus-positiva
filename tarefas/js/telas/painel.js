@@ -1,36 +1,42 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209180223';
-import * as dados from '../dados.js?v=20261209180223';
-import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209180223';
-import { somarDias, semanaDe } from '../regras.js?v=20261209180223';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209184820';
+import * as dados from '../dados.js?v=20261209184820';
+import { esc, vazio, barra, pct, dataHora, erro, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209184820';
+import { somarDias, semanaDe } from '../regras.js?v=20261209184820';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261209180223';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261209180223';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261209184820';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261209184820';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261209180223';
-import { cliqueProfessor } from './_atencao.js?v=20261209180223';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261209180223';
+import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261209184820';
+import { cliqueProfessor } from './_atencao.js?v=20261209184820';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261209184820';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261209180223';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209180223';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261209184820';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209184820';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
   const seg = semanaDe(hojeIso).inicio;
-  const [p, tarefas, hojeContatos, semana, todasVitorias, com, kb] = await Promise.all([dados.painelGestor(),
+  const minhaTela = ctx.versaoTela;
+  const ini3 = (() => { const d = new Date(`${hojeIso.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 3); return d.toISOString().slice(0, 10); })();
+  // 09/12/2026 (velocidade): a conversão da EVO (~6 s na Acqua) não segura mais o Painel. Ela começa junto com o resto, a tela
+  // aparece sem ela e "Como está o mês", "Carteira do mês" e os avisos da conversão entram quando ela chega (completarComercial).
+  const pCom = dados.desempenhoComercial(`${hojeIso.slice(0, 8)}01`).catch(() => null);
+  // (07/12/2026) o "Precisa da sua atenção" vem do banco (a mesma lista do WhatsApp das 22h). 1ª leitura sem a conversão
+  // ({pular}: o banco não lê a conversão nem grava o histórico do dia); a 2ª, com a conversão que a tela leu (347: o banco não lê de novo)
+  const [p, tarefas, hojeContatos, semana, todasVitorias, kb, saldoBruto, at] = await Promise.all([dados.painelGestor(),
     dados.tarefas({ desde: somarDias(hojeIso, -21), unidade: ctx.unidade || undefined }).catch(() => []),
     dados.contatosHoje(hojeIso).catch(() => ({})),
     hojeIso > seg ? dados.desempenho(seg, somarDias(hojeIso, -1)).catch(() => []) : Promise.resolve([]),
     dados.vitoriasEquipe(7).catch(() => []),
-    dados.desempenhoComercial(`${hojeIso.slice(0, 8)}01`).catch(() => null), dados.kanbanWasfit().catch(() => null)]);
-  const ini3 = (() => { const d = new Date(`${hojeIso.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 3); return d.toISOString().slice(0, 10); })();
-  // (07/12/2026) o "Precisa da sua atenção" vem do banco (a mesma lista do WhatsApp das 22h), com a conversão que o Painel acabou de ler
-  // (347: o banco não lê de novo; na Acqua ela leva ~6 s e o site corta cada chamada em 8 s)
-  const comLista = com ?? { faltou: true };
-  const [saldoBruto, at] = await Promise.all([dados.saldoMes(ini3).catch(() => []),
-    dados.atencaoLista(ctx.unidade, com ?? { faltou: true }).catch((e) => ({ erro: e?.message || 'sem resposta do banco' }))]);
+    dados.kanbanWasfit().catch(() => null),
+    dados.saldoMes(ini3).catch(() => []),
+    dados.atencaoLista(ctx.unidade, dados.SEM_COMERCIAL).catch((e) => ({ erro: e?.message || 'sem resposta do banco' }))]);
+  let com;   // undefined = ainda chegando; null = não deu para ler
+  let comLista = dados.SEM_COMERCIAL;
+  if (!at.erro) at.esperandoComercial = true;
   const saldo = linhasSaldo(saldoBruto, ctx.unidade, hojeIso);   // leitura da IA de segunda (some quando não há)
   const vitorias = ctx.unidade ? todasVitorias.filter((v) => v.unidade === ctx.unidade) : todasVitorias;
   const pendentes = pendentesPorConsultora(tarefas, hojeIso);
@@ -41,7 +47,6 @@ export async function render(el, ctx) {
   const hora = +new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }).format(new Date());
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   const nomeU = (id) => ctx.nomeUnidade(id).replace('Positiva ', '').replace('Acqua ', '');
-  const mes = linhasMes(com, ctx.unidade);
   const SIT = { atencao: ['vermelho', '⚠️ Precisa de atenção'], piorando: ['laranja', '▼ Piorando'], melhorando: ['verde', '▲ Melhorando'], estavel: ['azul', '= Estável'] };
   const SEL = { acima: ['verde', 'acima'], dentro: ['azul', 'no padrão'], abaixo: ['vermelho', 'abaixo'], poucos: ['cinza', 'poucos'] };
   const pc = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
@@ -51,6 +56,25 @@ export async function render(el, ctx) {
   // números da EVO (238): oportunidades/vendas (unidades da linha; dono = a chave da consultora no Comercial)
   const nc = (n, com, per, un, dono) => numLista(n, { com, per, un: (un || []).join(','), ...(dono ? { dono } : {}) });
   const todas = ativas.flatMap((u) => u.consultoras.map((c) => ({ ...c, unidade: u.nome })));
+  // as partes que dependem da conversão (redesenhadas quando ela chega)
+  const cartaoMes = () => {
+    if (com === undefined) return `<div class="cartao" id="painel-mes"><h2>Como está o mês</h2><p class="dica">⏳ Lendo a conversão da EVO…</p></div>`;
+    const mes = linhasMes(com, ctx.unidade);
+    return mes.length ? `<div class="cartao" id="painel-mes"><h2>Como está o mês <span class="selo cinza">vs mês anterior até o mesmo dia</span></h2>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Situação</th></tr></thead><tbody>
+      ${mes.map((u) => { const [cor, rot] = SIT[u.situacao]; return `<tr><td class="nome">${esc(u.nome)}</td>
+        <td>${nc(u.atual?.oportunidades ?? 0, 'oportunidades', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.oportunidades ?? 0, 'oportunidades', 'anterior', u.unidades)}</span></td>
+        <td>${nc(u.atual?.vendas ?? 0, 'vendas', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.vendas ?? 0, 'vendas', 'anterior', u.unidades)}</span></td>
+        <td><b>${pc(u.taxa)}</b><span class="sub">antes ${pc(u.taxaAnt)}</span></td>
+        <td><span class="selo ${cor}">${rot}</span><span class="sub">${esc(u.diagnostico)}</span></td></tr>`; }).join('')}
+      </tbody></table></div>
+      <p class="dica" style="margin-top:8px">Venda = cadastrou e virou cliente no mês. Detalhe por consultora, canais e funil da IA: <a href="#/comercial">Conversão da equipe →</a></p></div>` : '';
+  };
+  const celCarteira = (c) => {
+    if (com === undefined) return '<span class="dica">⏳</span>';
+    const ca = carteiraDe(com, c.nome);
+    return ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${nc(ca.vendas, 'vendas', 'atual', ca.unidades, ca.evo)} de ${nc(ca.contatos, 'oportunidades', 'atual', ca.unidades, ca.evo)} viraram cliente</span>` : '<span class="dica">—</span>';
+  };
 
   el.innerHTML = `
     <h2 style="font-size:18px;font-weight:800">${saudacao}, ${esc((ctx.perfil.nome || '').split(' ')[0])}! <span class="dica" style="font-weight:600">${esc(ctx.unidade ? ctx.nomeUnidade(ctx.unidade) : 'Todas as unidades')}</span></h2>
@@ -61,21 +85,13 @@ export async function render(el, ctx) {
     <div class="cartao" id="atencao">${cartaoAtencao(at, ctx)}</div>
 
 
-    ${mes.length ? `<div class="cartao"><h2>Como está o mês <span class="selo cinza">vs mês anterior até o mesmo dia</span></h2>
-      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Situação</th></tr></thead><tbody>
-      ${mes.map((u) => { const [cor, rot] = SIT[u.situacao]; return `<tr><td class="nome">${esc(u.nome)}</td>
-        <td>${nc(u.atual?.oportunidades ?? 0, 'oportunidades', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.oportunidades ?? 0, 'oportunidades', 'anterior', u.unidades)}</span></td>
-        <td>${nc(u.atual?.vendas ?? 0, 'vendas', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.vendas ?? 0, 'vendas', 'anterior', u.unidades)}</span></td>
-        <td><b>${pc(u.taxa)}</b><span class="sub">antes ${pc(u.taxaAnt)}</span></td>
-        <td><span class="selo ${cor}">${rot}</span><span class="sub">${esc(u.diagnostico)}</span></td></tr>`; }).join('')}
-      </tbody></table></div>
-      <p class="dica" style="margin-top:8px">Venda = cadastrou e virou cliente no mês. Detalhe por consultora, canais e funil da IA: <a href="#/comercial">Conversão da equipe →</a></p></div>` : ''}
+    ${cartaoMes()}
 
     ${saldo.length ? quadroSaldo(saldo, ctx) : ''}
 
     <div class="cartao"><h2>Equipe hoje</h2>
       ${todas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Hoje</th><th>Pendentes</th><th>Atrasados</th><th>Último contato</th><th>Semana</th><th>Carteira do mês</th><th>Kanban</th><th></th></tr></thead><tbody>
-        ${todas.map((c) => {
+        ${todas.map((c, i) => {
           const cor = !c.minimo ? 'cinza' : c.feitos_hoje >= c.minimo ? 'verde' : c.feitos_hoje * 2 >= c.minimo ? 'laranja' : 'vermelho';
           const pend = pendentes[c.id] || 0;
           const ult = hojeContatos[c.id]?.ultimo;
@@ -86,7 +102,7 @@ export async function render(el, ctx) {
             <td>${c.atrasados ? `<b style="color:var(--danger)">${numLista(c.atrasados, { pp: 'atrasados', cons: c.id })}</b>` : '—'}</td>
             <td>${ult ? dataHora(ult).slice(-5) : '<span class="dica">nenhum hoje</span>'}</td>
             <td>${sem?.pct != null ? `${sem.pct}% <span class="sub">mínimo em ${sem.dias_bateu} de ${sem.dias === 1 ? '1 dia' : `${sem.dias} dias`}</span>` : '<span class="dica">—</span>'}</td>
-            ${(() => { const ca = carteiraDe(com, c.nome); return `<td>${ca ? `<b>${pc(ca.taxa)}</b> <span class="selo ${SEL[ca.status][0]}">${SEL[ca.status][1]}</span><span class="sub">${nc(ca.vendas, 'vendas', 'atual', ca.unidades, ca.evo)} de ${nc(ca.contatos, 'oportunidades', 'atual', ca.unidades, ca.evo)} viraram cliente</span>` : '<span class="dica">—</span>'}</td>`; })()}
+            <td data-carteira="${i}">${celCarteira(c)}</td>
             ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${numLista(k.critico, { kb: 'critico', dona: c.nome })} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${numLista(k.atrasado, { kb: 'urgente', dona: c.nome })} atras.</span> ` : ''}<span class="sub">${numLista(k.contatos, { kb: 'todos', dona: c.nome })} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
             <td class="acoes"><button class="btn sec peq" data-ver-como="${c.id}" title="Ver a Central como ${esc(c.nome)} vê (só para olhar)">👁 Ver tela</button></td></tr>`;
         }).join('')}</tbody></table></div>
@@ -108,13 +124,29 @@ export async function render(el, ctx) {
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel
   const caixaVit = el.querySelector('#vitorias');
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
-  ligarAtencao(el.querySelector('#atencao'), at, ctx, comLista, (b) => abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx }));
+  const trocarAtencao = ligarAtencao(el.querySelector('#atencao'), at, ctx, () => comLista, (b) => abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx }));
   // números clicáveis: ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia a cada visita);
   // os da caixa "Precisa da sua atenção" ficam com o ouvinte da própria caixa, que se redesenha (✓ Feito / Ver mais)
-  el.querySelectorAll('[data-pp],[data-kb],[data-com],[data-sd]').forEach((b) => !b.closest('#atencao') && b.addEventListener('click', (e) => {
+  const ligarNumeros = (raiz) => raiz.querySelectorAll('[data-pp],[data-kb],[data-com],[data-sd]').forEach((b) => !b.closest('#atencao') && b.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx });
   }));
+  ligarNumeros(el);
+  // a conversão chegou: completa o mês, a carteira e os avisos dela (só se o Painel ainda é a tela da frente)
+  pCom.then(async (r) => {
+    if (ctx.versaoTela !== minhaTela) return;
+    com = r ?? null;
+    comLista = com ?? { faltou: true };
+    const m = el.querySelector('#painel-mes');
+    if (m) {
+      const html = cartaoMes();
+      if (html) { m.outerHTML = html; ligarNumeros(el.querySelector('#painel-mes')); } else m.remove();
+    }
+    el.querySelectorAll('td[data-carteira]').forEach((td) => { td.innerHTML = celCarteira(todas[+td.dataset.carteira]); ligarNumeros(td); });
+    const novo = await dados.atencaoLista(ctx.unidade, comLista).catch(() => null);
+    if (ctx.versaoTela !== minhaTela) return;
+    trocarAtencao(novo || { ...at, esperandoComercial: false, faltou: [...new Set([...(at.faltou || []), 'comercial'])] });
+  }).catch((e) => console.error(e));
   // o cartão do topo continua levando à tela do assunto (clicar no número abre a lista; o resto do cartão, a tela)
   el.querySelectorAll('.sinal[data-rota]').forEach((c) => c.addEventListener('click', (e) => {
     if (!e.target.closest('a,button')) location.hash = c.dataset.rota;
@@ -211,6 +243,7 @@ function cartaoAtencao(at, ctx) {
   const faltou = (at.faltou || []).map((f) => FALTOU[f] || f);
   const resolvidos = textoResolvidos(at.resolvidos);
   return `<h2>Precisa da sua atenção ${abertos.length ? `<span class="selo vermelho">${abertos.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
+    ${at.esperandoComercial ? '<p class="dica" style="margin-bottom:6px">⏳ Lendo a conversão da EVO: os avisos dela entram aqui em instantes.</p>' : ''}
     ${faltou.length ? `<p class="dica" style="margin-bottom:6px">⚠️ Sem leitura agora: ${esc(faltou.join(', '))}. Os avisos dessa parte ficaram de fora; o resto da lista está certo.</p>` : ''}
     ${abertos.length ? `<ul class="lista-atencao">${[...primeiros, ...(verMais ? resto : [])].map((a) => item(a, false)).join('')}</ul>
       ${resto.length ? `<p class="dica" style="margin-top:8px"><button class="btn sec peq" data-ver-mais>${verMais ? `Mostrar só os ${MAX_ATENCAO} mais importantes`
@@ -220,11 +253,11 @@ function cartaoAtencao(at, ctx) {
     ${marcados.length ? `<p class="dica" style="margin-top:10px"><button class="btn sec peq" data-ver-feitos>${verFeitos ? 'Esconder' : 'Ver'} ${marcados.length === 1 ? 'o 1 marcado' : `os ${marcados.length} marcados`} como feito</button></p>
       ${verFeitos ? `<ul class="lista-atencao feitos">${marcados.map((a) => item(a, true)).join('')}</ul>` : ''}` : ''}`;
 }
-function ligarAtencao(caixa, at, ctx, comLista, abrir) {
-  if (!caixa) return;
+function ligarAtencao(caixa, at, ctx, comListaDe, abrir) {
+  if (!caixa) return () => {};
   const redesenhar = () => { caixa.innerHTML = cartaoAtencao(at, ctx); };
   // a resposta sobre um professor muda os avisos: busca a lista de novo
-  const recarregar = async () => { Object.assign(at, { erro: null }, await dados.atencaoLista(ctx.unidade, comLista)); redesenhar(); };
+  const recarregar = async () => { Object.assign(at, { erro: null }, await dados.atencaoLista(ctx.unidade, comListaDe())); redesenhar(); };
   caixa.addEventListener('click', async (e) => {
     if (await cliqueProfessor(e, ctx, recarregar)) return;
     const nb = e.target.closest('[data-pp],[data-kb],[data-com],[data-sd]');
@@ -251,6 +284,8 @@ function ligarAtencao(caixa, at, ctx, comLista, abrir) {
       redesenhar();
     } catch (err) { b.disabled = false; erro(err); }
   });
+  // troca a lista inteira (a 2ª leitura, já com a conversão): o que estava na caixa sai e entra o novo
+  return (novo) => { for (const k of Object.keys(at)) delete at[k]; Object.assign(at, novo); redesenhar(); };
 }
 
 function somar(unidades, per) {

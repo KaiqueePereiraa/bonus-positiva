@@ -1,6 +1,7 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
-import { esc } from './ui.js?v=20261209180223';
-import { semFormula } from './planilha-segura.js?v=20261209180223';
+import { esc } from './ui.js?v=20261209184820';
+import { semFormula } from './planilha-segura.js?v=20261209184820';
+import { carregarExcel } from './bibliotecas.js?v=20261209184820';   // 09/12/2026: baixada só na hora de gerar o Excel
 
 function baixar(blob, nome) {
   const a = document.createElement('a');
@@ -24,7 +25,8 @@ export function csv(nome, linhas) {
 
 // abas: [{ nome, linhas: [[cabeçalho...], [valores...]] }]
 export async function excel(nome, abas) {
-  const wb = new window.ExcelJS.Workbook();
+  const ExcelJS = await carregarExcel();
+  const wb = new ExcelJS.Workbook();
   wb.creator = 'Wasfit gestão';
   for (const aba of abas) {
     const ws = wb.addWorksheet(aba.nome.slice(0, 31));

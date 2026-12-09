@@ -2,9 +2,12 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261209180223';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261209180223';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261209180223';
+import * as dados from '../dados.js?v=20261209184820';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261209184820';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261209184820';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261209184820';
+import { resumoContatos } from '../painel-regras.js?v=20261209184820';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261209184820';
 
 let escolhido = null;
 
@@ -46,7 +49,28 @@ export async function render(el, ctx) {
     ${times.length ? times.map((t) => time(t, r, ctx, rotuloAnt, prof?.times?.find((x) => x.id === t.id))).join('') : `<div class="cartao">${vazio('Ainda não há cadastros lidos da EVO para este mês.')}</div>`}`;
 
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
+  // números clicáveis (240): ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia)
+  el.querySelectorAll('[data-cv]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); abrirConversao(b, r); }));
 }
+
+// a janela de quem está no número: códigos do banco (conversao_pessoas) + nomes da EVO na hora (função pessoas-evo)
+function abrirConversao(b, r) {
+  const d = b.dataset;
+  const esperado = Number(b.textContent) || null;
+  const t = r.times.find((x) => x.unidades.join(',') === d.time) || r.times[0];
+  const nomes = new Map(r.times.flatMap((x) => (x.por_unidade?.length ? x.por_unidade.map((u) => [u.id, curtoU(u.nome)]) : x.unidades.map((u) => [u, x.nome]))));
+  const nomeU = (u) => nomes.get(u) || u;
+  const pnome = (n) => String(n || '').toLowerCase().split(' ')[0].replace(/^./, (c) => c.toUpperCase());
+  const quem = d.dono && !d.dono.startsWith('__') ? pnome(d.dono) : String(d.un || '').split(',').map(nomeU).join(' + ');
+  const tx = textosConversao(d, { quem, janela: janelaConversao(d, r, t) });
+  abrirLista(tx.titulo, async () => {
+    const x = await dados.pessoasEvo(pedidoConversao(d, r.mes));
+    const ps = x?.pessoas || [];
+    const { cab, linhas } = linhasConversao(ps, nomeU);
+    return { resumo: resumoContatos(ps.length, esperado, tx.um, tx.varios, { repete: false }), aviso: x?.aviso || '', cab, linhas, arquivo: `${nomeArquivo(tx.titulo)}.csv` };
+  }, 'Buscando os nomes na EVO…');
+}
+const curtoU = (n) => String(n).replace('Positiva ', '').replace('Acqua ', '');
 
 function time(t, r, ctx, rotuloAnt, prof) {
   // Filtro de unidade (revisão 26/11, decisão do Kaique): os números da empresa obedecem à unidade escolhida; consultoras,
@@ -62,34 +86,39 @@ function time(t, r, ctx, rotuloAnt, prof) {
   const eu = !r.admin ? pessoas.find((p) => p.eu) : null;
   const curto = (n) => String(n).replace('Positiva ', '').replace('Acqua ', '');
   // com uma unidade escolhida, canais e funil da IA são da unidade e ficam antes do bloco da equipe
-  const canaisHtml = r.admin && (daUnidade?.canais ?? t.canais)?.length ? quadroCanais(daUnidade?.canais ?? t.canais, rotuloAnt) : '';
-  const funilHtml = quadroFunilIa(fi, rotuloAnt);
+  // (240) número de pessoas → botão da lista (só o gestor; a consultora e o "ver como" veem o número); un = as unidades do número
+  const unBase = daUnidade ? [daUnidade.id] : t.unidades;
+  const unFunil = daUnidade?.funil_ia ? [daUnidade.id] : t.unidades;
+  const unCanal = daUnidade?.canais ? [daUnidade.id] : t.unidades;
+  const nv = (n, cv, un, extra = {}) => (r.admin && n > 0 ? numLista(n, { cv, per: 'atual', un: un.join(','), time: t.unidades.join(','), ...extra }) : n ?? 0);
+  const canaisHtml = r.admin && (daUnidade?.canais ?? t.canais)?.length ? quadroCanais(daUnidade?.canais ?? t.canais, rotuloAnt, nv, unCanal) : '';
+  const funilHtml = quadroFunilIa(fi, rotuloAnt, nv, unFunil);
   return `<div class="cartao">
     <h2>${esc(daUnidade ? curto(daUnidade.nome) : t.nome)}</h2>
     ${daUnidade ? `<p class="aviso-equipe">Números da empresa, canais e funil da IA: só ${esc(curto(daUnidade.nome))}. Consultoras e semanas: <b>equipe ${esc(t.nome)}</b> — as consultoras atendem nas unidades unidas.</p>` : ''}
     <div class="numeros" style="margin:12px 0">
-      <div class="numero azul"><small>Oportunidades</small><b>${a.oportunidades ?? 0}</b><span>${seta(a.oportunidades, b.oportunidades)} vs ${b.oportunidades ?? 0}</span></div>
-      <div class="numero verde"><small>Vendas no mês</small><b>${a.vendas ?? 0}</b><span>${seta(a.vendas, b.vendas)} vs ${b.vendas ?? 0}</span></div>
+      <div class="numero azul"><small>Oportunidades</small><b>${nv(a.oportunidades, 'oportunidades', unBase)}</b><span>${seta(a.oportunidades, b.oportunidades)} vs ${nv(b.oportunidades, 'oportunidades', unBase, { per: 'anterior' })}</span></div>
+      <div class="numero verde"><small>Vendas no mês</small><b>${nv(a.vendas, 'vendas', unBase)}</b><span>${seta(a.vendas, b.vendas)} vs ${nv(b.vendas, 'vendas', unBase, { per: 'anterior' })}</span></div>
       <div class="numero escuro"><small>Conversão</small><b>${pctTxt(s.taxa)}</b><span>${seta(s.taxa, s.taxaAnt, { pontos: true })} vs ${pctTxt(s.taxaAnt)}</span></div>
-      <div class="numero"><small>Vendas de outro mês</small><b>${a.outro_mes ?? 0}</b><span>cadastrou antes, fechou agora</span></div>
-      <div class="numero"><small>Rematrículas</small><b>${a.rematriculas ?? '—'}</b><span>${a.rematriculas == null ? 'ainda não lidas da EVO' : b.rematriculas == null ? 'ex-aluno que voltou' : `${seta(a.rematriculas, b.rematriculas)} vs ${b.rematriculas}`}</span></div>
-      <div class="numero"><small>Entrada (vendas + outro mês + rematrículas)</small><b>${s.entrada}</b><span>${s.entradaAnt == null ? 'sem comparação no mesmo dia' : `${seta(s.entrada, s.entradaAnt)} vs ${s.entradaAnt}`}</span></div>
+      <div class="numero"><small>Vendas de outro mês</small><b>${nv(a.outro_mes, 'outro_mes', unBase)}</b><span>cadastrou antes, fechou agora</span></div>
+      <div class="numero"><small>Rematrículas</small><b>${a.rematriculas == null ? '—' : nv(a.rematriculas, 'rematriculas', unBase)}</b><span>${a.rematriculas == null ? 'ainda não lidas da EVO' : b.rematriculas == null ? 'ex-aluno que voltou' : `${seta(a.rematriculas, b.rematriculas)} vs ${nv(b.rematriculas, 'rematriculas', unBase, { per: 'anterior' })}`}</span></div>
+      <div class="numero"><small>Entrada (vendas + outro mês + rematrículas)</small><b>${nv(s.entrada, 'entrada', unBase)}</b><span>${s.entradaAnt == null ? 'sem comparação no mesmo dia' : `${seta(s.entrada, s.entradaAnt)} vs ${nv(s.entradaAnt, 'entrada', unBase, { per: 'anterior' })}`}</span></div>
       <div class="numero"><small>Tempo médio de fechamento</small><b>${a.tempo_medio == null ? '—' : `${num(a.tempo_medio)} d`}</b><span>${b.tempo_medio == null ? '' : `${seta(a.tempo_medio, b.tempo_medio, { pontos: true, invertido: true, unidade: ' d' })} vs ${num(b.tempo_medio)} d`}</span></div>
     </div>
-    <p class="dica">Comparação com ${esc(rotuloAnt)}. Rematrícula = ex-aluno que voltou no mês (a mesma conta das entradas do saldo do mês, como a EVO); quem voltou por uma oportunidade cadastrada já está nas vendas e não conta duas vezes.${r.fechado && a.futuras ? ` ${a.futuras === 1 ? '1 cadastro deste mês fechou' : `${a.futuras} cadastros deste mês fecharam`} no mês seguinte (conversões futuras).` : ''}</p>
-    ${r.admin && t.por_unidade?.length > 1 ? porUnidade(t, rotuloAnt) : ''}
+    <p class="dica">Comparação com ${esc(rotuloAnt)}. Rematrícula = ex-aluno que voltou no mês (a mesma conta das entradas do saldo do mês, como a EVO); quem voltou por uma oportunidade cadastrada já está nas vendas e não conta duas vezes.${r.fechado && a.futuras ? ` ${nv(a.futuras, 'futuras', unBase)} ${a.futuras === 1 ? 'cadastro deste mês fechou' : 'cadastros deste mês fecharam'} no mês seguinte (conversões futuras).` : ''}</p>
+    ${r.admin && t.por_unidade?.length > 1 ? porUnidade(t, rotuloAnt, nv) : ''}
     ${daUnidade ? `${canaisHtml}${funilHtml}<h3 class="titulo-equipe">Equipe ${esc(t.nome)}</h3>` : ''}
     ${alerta ? `<div class="faixa urgente" style="display:block;margin:12px 0"><b>⚠️ Conversão muito diferente entre as consultoras</b><div style="margin-top:4px">${esc(alerta.texto)}</div></div>` : ''}
     ${eu ? quadroEu(eu, padrao) : ''}
-    ${r.admin ? tabelaPessoas(pessoas, padrao) : ''}
+    ${r.admin ? tabelaPessoas(pessoas, padrao, nv, t) : ''}
     ${daUnidade ? '' : `${canaisHtml}${funilHtml}`}
     ${r.admin ? '<p class="dica" style="margin-top:14px">Aula experimental e retenção por professor: <a href="#/professores">Professores e treinos →</a></p>' : ''}
-    ${semanas(t)}
+    ${semanas(t, nv)}
   </div>`;
 }
 
 // Funil da IA: a etapa dela (cadastrar e mandar o pagamento) e o que a equipe fez com esses contatos. Sem comparar com as meninas.
-function quadroFunilIa(fi, rotuloAnt) {
+function quadroFunilIa(fi, rotuloAnt, nv, unFunil) {
   const x = fi.atual, y = fi.anterior;
   if (!x.cadastros && !y.cadastros) return '';
   const etapa = (rot, n, p, pAnt, sub) => `<div class="numero"><small>${rot}</small><b>${n}</b><span>${p == null ? '' : `${num(p)}% dos cadastros`}${pAnt == null ? '' : ` · antes ${num(pAnt)}%`}${sub ? `<br>${sub}` : ''}</span></div>`;
@@ -97,27 +126,27 @@ function quadroFunilIa(fi, rotuloAnt) {
     <p class="dica" style="margin-bottom:8px">A IA pega os dados, faz o cadastro e manda o pagamento; quem agenda a experimental e vende são as consultoras.
       Por isso a IA não é comparada com elas: as vendas desses contatos contam na carteira de quem assumiu.</p>
     <div class="numeros" style="margin:0 0 8px">
-      <div class="numero azul"><small>Cadastros da IA</small><b>${x.cadastros}</b><span>${seta(x.cadastros, y.cadastros)} vs ${y.cadastros}</span></div>
-      ${etapa('Assumidos por uma consultora', x.assumidos, x.pAssumidos, y.pAssumidos, x.semDona ? `<b style="color:var(--texto-perigo)">${x.semDona} sem dona</b>` : 'todos com dona')}
-      ${etapa('Seguiram para a experimental', x.experimental, x.pExperimental, y.pExperimental)}
-      ${etapa('Viraram cliente (pela equipe)', x.clientes, x.pClientes, y.pClientes)}
+      <div class="numero azul"><small>Cadastros da IA</small><b>${nv(x.cadastros, 'oportunidades', unFunil, { dono: '__ia__' })}</b><span>${seta(x.cadastros, y.cadastros)} vs ${nv(y.cadastros, 'oportunidades', unFunil, { dono: '__ia__', per: 'anterior' })}</span></div>
+      ${etapa('Assumidos por uma consultora', nv(x.assumidos, 'ia_assumidos', unFunil), x.pAssumidos, y.pAssumidos, x.semDona ? `<b style="color:var(--texto-perigo)">${nv(x.semDona, 'ia_sem_dona', unFunil)} sem dona</b>` : 'todos com dona')}
+      ${etapa('Seguiram para a experimental', nv(x.experimental, 'ia_experimental', unFunil), x.pExperimental, y.pExperimental)}
+      ${etapa('Viraram cliente (pela equipe)', nv(x.clientes, 'ia_clientes', unFunil), x.pClientes, y.pClientes)}
       <div class="numero"><small>Tempo até alguém assumir</small><b>${x.dias == null ? '—' : `${num(x.dias)} d`}</b><span>${x.comData ? `${x.noDia} de ${x.comData} no mesmo dia ou no seguinte` : 'sem data ainda'}${y.dias == null ? '' : ` · antes ${num(y.dias)} d`}</span></div>
     </div>
     <p class="dica">"Antes" = ${esc(rotuloAnt)}. Dona do contato da IA: quem mexeu nele no kanban da WasFit perto do cadastro; se não houver, quem vendeu a experimental; depois, quem fechou a venda; por último, quem recebeu o contato nas listas da Central.${x.peloKanban ? ` ${x.peloKanban} assumido(s) pelo kanban.` : ''}${x.semDona ? ` Contatos sem dona não entram na carteira de ninguém — vale distribuir.` : ''}</p>`;
 }
 
 // De onde vêm e o que converte mais ("Como conheceu" da EVO), só o gestor. No mês e nos últimos 3 meses (amostra maior).
-function quadroCanais(lista, rotuloAnt) {
+function quadroCanais(lista, rotuloAnt, nv, unCanal) {
   const { canais, frase } = avaliarCanais(lista);
   const selo = (c) => (c.selo === 'melhor' ? '<span class="selo verde">▲ Converte mais</span>' : c.selo === 'pior' ? '<span class="selo laranja">▼ Converte menos</span>' : '');
   return `<h3 style="margin:18px 0 8px">De onde vêm e o que converte mais ("Como conheceu")</h3>
     ${frase ? `<p style="margin:0 0 8px">💡 ${esc(frase)}</p>` : ''}
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Como conheceu</th><th>Oportunidades no mês</th><th>Vendas no mês</th><th>Conversão no mês</th><th>Últimos 3 meses</th><th></th></tr></thead><tbody>
     ${canais.map((c) => `<tr${c.ia ? ' style="opacity:.75"' : ''}><td class="nome">${esc(c.canal)}</td>
-      <td>${c.oportunidades}${c.parte != null ? `<span class="sub">${num(c.parte)}% do total</span>` : ''}</td>
-      <td>${c.vendas}</td>
+      <td>${nv(c.oportunidades, 'oportunidades', unCanal, { canal: c.canal })}${c.parte != null ? `<span class="sub">${num(c.parte)}% do total</span>` : ''}</td>
+      <td>${nv(c.vendas, 'vendas', unCanal, { canal: c.canal })}</td>
       <td><b>${pctTxt(c.taxa)}</b>${c.oportunidades_ant ? `<span class="sub">antes ${pctTxt(c.taxaAnt)}</span>` : ''}</td>
-      <td>${c.oportunidades_3m} oport. · ${c.vendas_3m} vendas · <b>${pctTxt(c.taxa3)}</b></td>
+      <td>${nv(c.oportunidades_3m, 'oportunidades', unCanal, { canal: c.canal, per: '3m' })} oport. · ${nv(c.vendas_3m, 'vendas', unCanal, { canal: c.canal, per: '3m' })} vendas · <b>${pctTxt(c.taxa3)}</b></td>
       <td>${c.ia ? '<span class="dica">fora do ranking</span>' : selo(c)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="dica">Grafias parecidas são juntadas (AMIGO, Amigo e AMIGO/FAMILIAR viram "Amigo / família"). Gympass, TotalPass e convênios não entram.
@@ -128,18 +157,18 @@ function quadroCanais(lista, rotuloAnt) {
 // Unidades separadas (só o gestor): números da empresa de cada unidade, qual melhora, qual piora, qual precisa de atenção.
 // A conversão das consultoras continua junta logo abaixo (elas atendem nas unidades unidas).
 const SIT = { atencao: ['vermelho', '⚠️ Precisa de atenção'], piorando: ['laranja', '▼ Piorando'], melhorando: ['verde', '▲ Melhorando'], estavel: ['azul', '= Estável'] };
-function porUnidade(t, rotuloAnt) {
+function porUnidade(t, rotuloAnt, nv) {
   const us = avaliarUnidades(t.por_unidade);
   const linha = (u) => {
     const a = u.atual || {}, b = u.anterior || {};
     const [cor, rot] = SIT[u.situacao];
     return `<tr><td class="nome">${esc(String(u.nome).replace('Positiva ', '').replace('Acqua ', ''))}</td>
-      <td>${a.oportunidades ?? 0}<span class="sub">${seta(a.oportunidades, b.oportunidades)} vs ${b.oportunidades ?? 0}</span></td>
-      <td>${a.vendas ?? 0}<span class="sub">${seta(a.vendas, b.vendas)} vs ${b.vendas ?? 0}</span></td>
+      <td>${nv(a.oportunidades, 'oportunidades', [u.id])}<span class="sub">${seta(a.oportunidades, b.oportunidades)} vs ${nv(b.oportunidades, 'oportunidades', [u.id], { per: 'anterior' })}</span></td>
+      <td>${nv(a.vendas, 'vendas', [u.id])}<span class="sub">${seta(a.vendas, b.vendas)} vs ${nv(b.vendas, 'vendas', [u.id], { per: 'anterior' })}</span></td>
       <td><b>${pctTxt(u.taxa)}</b><span class="sub">${seta(u.taxa, u.taxaAnt, { pontos: true })} vs ${pctTxt(u.taxaAnt)}</span></td>
-      <td>${a.outro_mes ?? 0}</td>
-      <td>${a.rematriculas ?? '—'}${a.rematriculas == null || b.rematriculas == null ? '' : `<span class="sub">${seta(a.rematriculas, b.rematriculas)} vs ${b.rematriculas}</span>`}</td>
-      <td>${u.entrada}<span class="sub">${u.entradaAnt == null ? 'sem comparação' : `${seta(u.entrada, u.entradaAnt)} vs ${u.entradaAnt}`}</span></td>
+      <td>${nv(a.outro_mes, 'outro_mes', [u.id])}</td>
+      <td>${a.rematriculas == null ? '—' : nv(a.rematriculas, 'rematriculas', [u.id])}${a.rematriculas == null || b.rematriculas == null ? '' : `<span class="sub">${seta(a.rematriculas, b.rematriculas)} vs ${nv(b.rematriculas, 'rematriculas', [u.id], { per: 'anterior' })}</span>`}</td>
+      <td>${nv(u.entrada, 'entrada', [u.id])}<span class="sub">${u.entradaAnt == null ? 'sem comparação' : `${seta(u.entrada, u.entradaAnt)} vs ${nv(u.entradaAnt, 'entrada', [u.id], { per: 'anterior' })}`}</span></td>
       <td><span class="selo ${cor}">${rot}</span></td></tr>
       <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(u.diagnostico)}</td></tr>`;
   };
@@ -158,25 +187,25 @@ function quadroEu(p, padrao) {
     <div style="margin-top:6px">${esc(p.diagnostico)}</div></div>`;
 }
 
-function tabelaPessoas(todas, padrao) {
+function tabelaPessoas(todas, padrao, nv, t) {
   if (!todas.length) return vazio('Nenhum cadastro na carteira das consultoras neste mês.');
   // quem não tem carteira neste mês (ou saiu da equipe) fica recolhido embaixo — não some, só não disputa atenção
   const pessoas = todas.filter((p) => p.ativa !== false && p.atual.cadastros > 0);
   const outras = todas.filter((p) => !pessoas.includes(p));
   const cab = '<thead><tr><th>Consultora</th><th>Cadastrou</th><th>Assumiu da IA</th><th>Carteira</th><th>Viraram cliente</th><th>Conversão da carteira</th><th>Mês anterior</th><th>Tempo médio</th><th>Situação</th></tr></thead>';
   return `<h3 style="margin:18px 0 8px">Consultoras — conversão da carteira de cada uma</h3>
-    <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(pessoas)}</tbody></table></div>
+    <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(pessoas, nv, t)}</tbody></table></div>
     ${outras.length ? `<details class="como-ler"><summary>Sem carteira neste mês ou fora da equipe (${outras.length})</summary>
-      <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(outras)}</tbody></table></div></details>` : ''}
+      <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(outras, nv, t)}</tbody></table></div></details>` : ''}
     <p class="dica">Carteira = o que ela cadastrou + os contatos da IA que ela assumiu. Padrão = conversão das carteiras de todas juntas (${pctTxt(padrao)}), com 10 pontos de folga para cima ou para baixo. Com menos de ${MIN_CADASTROS} cadastros no mês a % ainda não é avaliada.</p>`;
 }
 
-function linhasPessoas(pessoas) {
+function linhasPessoas(pessoas, nv, t) {
   return `${pessoas.map((p) => {
       const [cor, rot] = SELO[p.status];
       return `<tr><td class="nome">${esc(p.nome)}${p.ativa ? '' : '<span class="sub">fora da equipe</span>'}</td>
-        <td>${p.atual.cadastros - (p.atual.da_ia || 0)}</td><td>${p.atual.da_ia || 0}${p.atual.da_ia ? `<span class="sub">${p.atual.da_ia_vendas} ${p.atual.da_ia_vendas === 1 ? 'virou' : 'viraram'} cliente</span>` : ''}</td>
-        <td><b>${p.atual.cadastros}</b></td><td>${p.atual.vendas}${p.atual.futuras ? `<span class="sub">+${p.atual.futuras} depois</span>` : ''}</td>
+        <td>${nv(p.atual.cadastros - (p.atual.da_ia || 0), 'oportunidades', t.unidades, { dono: p.evo, origem: 'propria' })}</td><td>${nv(p.atual.da_ia, 'oportunidades', t.unidades, { dono: p.evo, origem: 'ia' })}${p.atual.da_ia ? `<span class="sub">${nv(p.atual.da_ia_vendas, 'vendas', t.unidades, { dono: p.evo, origem: 'ia' })} ${p.atual.da_ia_vendas === 1 ? 'virou' : 'viraram'} cliente</span>` : ''}</td>
+        <td><b>${nv(p.atual.cadastros, 'oportunidades', t.unidades, { dono: p.evo })}</b></td><td>${nv(p.atual.vendas, 'vendas', t.unidades, { dono: p.evo })}${p.atual.futuras ? `<span class="sub">+${nv(p.atual.futuras, 'futuras', t.unidades, { dono: p.evo })} depois</span>` : ''}</td>
         <td><b>${pctTxt(p.taxa)}</b></td>
         <td>${pctTxt(p.taxaAnt)}${p.tend ? `<span class="sub">${TEND[p.tend.tipo]}</span>` : ''}</td>
         <td>${p.atual.tempo_medio == null ? '—' : `${num(p.atual.tempo_medio)} d`}</td>
@@ -199,15 +228,15 @@ function professores(p) {
     <p class="dica">Experimental = interessado inscrito numa aula experimental da agenda da EVO; virou cliente = matrícula em até 30 dias depois da aula. Agenda lida desde ${dataCurta(p.lido_desde)}.</p>`;
 }
 
-function semanas(t) {
+function semanas(t, nv) {
   if (!t.semanas?.length) return '';
   const ant = t.semanas_anterior || [];
   return `<h3 style="margin:18px 0 8px">Semanas do mês</h3>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Semana</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Mesmos dias do mês anterior</th></tr></thead><tbody>
     ${t.semanas.map((w) => {
       const x = ant.find((y) => y.n === w.n);
-      return `<tr><td>${w.n}ª · ${dataCurta(w.ini)} a ${dataCurta(w.fim)}</td><td>${w.oportunidades}</td><td>${w.vendas}</td><td><b>${pctTxt(pct(w.vendas, w.oportunidades))}</b></td>
-        <td>${x ? `${dataCurta(x.ini)} a ${dataCurta(x.fim)}: ${x.oportunidades} oport. · ${x.vendas} vendas · <b>${pctTxt(pct(x.vendas, x.oportunidades))}</b>` : '—'}</td></tr>`;
+      return `<tr><td>${w.n}ª · ${dataCurta(w.ini)} a ${dataCurta(w.fim)}</td><td>${nv(w.oportunidades, 'oportunidades', t.unidades, { sem: w.n })}</td><td>${nv(w.vendas, 'vendas', t.unidades, { sem: w.n })}</td><td><b>${pctTxt(pct(w.vendas, w.oportunidades))}</b></td>
+        <td>${x ? `${dataCurta(x.ini)} a ${dataCurta(x.fim)}: ${nv(x.oportunidades, 'oportunidades', t.unidades, { sem: x.n, per: 'anterior' })} oport. · ${nv(x.vendas, 'vendas', t.unidades, { sem: x.n, per: 'anterior' })} vendas · <b>${pctTxt(pct(x.vendas, x.oportunidades))}</b>` : '—'}</td></tr>`;
     }).join('')}
     </tbody></table></div>`;
 }

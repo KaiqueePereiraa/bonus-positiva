@@ -1,14 +1,14 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261209180223';
-import * as dados from './dados.js?v=20261209180223';
-import { seloLicenca } from './conta-regras.js?v=20261209180223';
-import { hojeSP } from './regras.js?v=20261209180223';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261209180223';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261209180223';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261209180223';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261209180223';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261209180223';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261209180223';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261209184820';
+import * as dados from './dados.js?v=20261209184820';
+import { seloLicenca } from './conta-regras.js?v=20261209184820';
+import { hojeSP } from './regras.js?v=20261209184820';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261209184820';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261209184820';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261209184820';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261209184820';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261209184820';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261209184820';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -81,15 +81,18 @@ async function carregarBase() {
     if (verComoProf) dados.verComoProfessor(verComoProf);
     return;
   }
-  const [equipe, motivos, controles, unidades] = await Promise.all([dados.equipe(), dados.motivos(), dados.controles(), dados.unidades()]);
+  // 09/12/2026 (velocidade): tudo da base numa rodada só (antes: 4 juntas, depois as unidades do coordenador, depois os perfis)
+  const [equipe, motivos, controles, unidades, coord, perfisTodos] = await Promise.all([dados.equipe(), dados.motivos(), dados.controles(), dados.unidades(),
+    souAdmin && !souSuper ? dados.minhasUnidadesCoord().catch(() => null) : null,
+    souAdmin ? dados.perfis() : null]);
   ctx.equipe = equipe;
   // coordenador de unidade: a Central inteira (seletor, painéis, listas) só conhece as unidades dele
-  if (souAdmin && !souSuper) minhasUnidades = (await dados.minhasUnidadesCoord().catch(() => null)) || minhasUnidades;
+  if (souAdmin && !souSuper) minhasUnidades = coord || minhasUnidades;
   ctx.unidades = souAdmin && !souSuper ? unidades.filter((u) => minhasUnidades.includes(u.id)) : unidades;
   if (ehAdmin && !souSuper && ctx.unidade && !minhasUnidades.includes(ctx.unidade)) ctx.unidade = '';
   if (ehAdmin && !souSuper && ctx.unidades.length === 1) ctx.unidade = ctx.unidades[0].id;
   // admin lê os perfis completos (nome no EVO para a divisão); consultora só a lista pública da equipe
-  const base = souAdmin ? (await dados.perfis()).filter((p) => p.ativo && p.acesso_tarefas) : equipe;
+  const base = souAdmin ? perfisTodos.filter((p) => p.ativo && p.acesso_tarefas) : equipe;
   ctx.consultoras = base.filter((p) => p.papel_tarefas === 'consultora' && p.ordem_rodizio != null)
     .sort((a, b) => a.ordem_rodizio - b.ordem_rodizio);
   ctx.motivos = motivos;
@@ -100,7 +103,6 @@ async function carregarBase() {
     dados.verComo(alvo.id);
   }
   ctx.controles = Object.fromEntries(controles.map((c) => [c.id, c]));
-  if (ehAdmin) await dados.garantirInadimplencia().catch(() => {}); // o agendador também faz isso de madrugada
 }
 
 function sairDoVerComo() {
@@ -285,8 +287,9 @@ async function navegar() {
   const el = $('conteudo');
   el.innerHTML = carregando();
   const meu = ++renderAtual;
+  ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261209180223`);
+    const tela = await import(`./telas/${modulo}.js?v=20261209184820`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -347,9 +350,9 @@ export async function calcularAvisos() {
   return avisosConsultora({ tarefas, semResponsavel: pool.length, hoje, titulos: Object.fromEntries(listas.map((l) => [l.importacao_id, l.titulo])), pedidosTroca });
 }
 
-async function atualizarSino() {
+async function atualizarSino(lidos) {   // lidos: a leitura já começada na abertura (09/12/2026)
   try {
-    const [avisos, visto] = await Promise.all([calcularAvisos(), dados.vistoAte(perfil.id)]);
+    const [avisos, visto] = await (lidos || Promise.all([calcularAvisos(), dados.vistoAte(perfil.id)]));
     avisosAtuais = avisos;
     atualizarMenu();
     const vistoDia = visto ? hojeSP(new Date(visto)) : '0000-00-00';
@@ -375,9 +378,25 @@ function ligarSino() {
   painel.addEventListener('click', (e) => { if (e.target.closest('a')) painel.hidden = true; });
 }
 
+// 09/12/2026 (velocidade): a abertura em 2 rodadas em vez de 6 em fila. Na 1ª vão juntas a base, a trilha, os treinos, o Bônus,
+// a lista de inadimplência do dia e o código da 1ª tela; na 2ª, o sino (que conta as tarefas, depois da inadimplência).
+const pGarantir = ehAdmin ? dados.garantirInadimplencia().catch(() => {}) : null;   // o agendador também faz isso de madrugada
+// Treinos lidos da EVO? (sem resposta, o item não aparece e o endereço continua abrindo)
+const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
+// Bônus ligado nesta academia? (sem resposta, mantém o item: o próprio Bônus explica se estiver desligado)
+const pBonus = areasDoPerfil(perfilReal).bonus ? dados.temBonusAcademia().catch(() => true) : false;
+const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : null;
+{   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
+  const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
+  const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
+  if (modulo) import(`./telas/${modulo}.js?v=20261209184820`).catch(() => {});
+}
 try {
   await carregarBase();
 } catch (e) { erro(e); }
+// sino: começa a ler já (o perfil do "ver como" já está trocado); é desenhado depois do menu
+const pAvisos = modoProfessor ? null : Promise.resolve(pGarantir).then(() => Promise.all([calcularAvisos(), dados.vistoAte(perfil.id)]));
+pAvisos?.catch(() => {});
 
 // Plano do dia: quem não bateu o mínimo de um dia útil conta o que aconteceu ANTES de usar a plataforma (pedido de
 // 18/11/2026: obrigatório). A janela não fecha com Esc nem clicando fora, e o menu e as telas só aparecem depois de
@@ -441,15 +460,11 @@ if (!ehAdmin && !modoProfessor) window.addEventListener('central:contato', () =>
 
 if (!souAdmin && !modoProfessor) await pedirJustificativas();
 if (!ehAdmin && !modoProfessor) atualizarHud();
-// Treinos lidos da EVO? (em paralelo com a trilha; sem resposta, o item não aparece e o endereço continua abrindo)
-const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
-// Bônus ligado nesta academia? (sem resposta, mantém o item: o próprio Bônus explica se estiver desligado)
-const pBonus = areasDoPerfil(perfilReal).bonus ? dados.temBonusAcademia().catch(() => true) : false;
 // Academia nova ainda não ativada: o administrador geral cai nos "Primeiros passos" (a não ser que tenha escolhido "Fazer depois")
 if (ehAdmin && souSuper) {
   try {
-    const trilha = await dados.trilhaEstado();
-    if (!trilha.configurada) {
+    const trilha = await pTrilha;
+    if (trilha && !trilha.configurada) {
       trilhaNoMenu = true;
       let depois = false;
       try { depois = sessionStorage.getItem('trilha_depois') === '1'; } catch { /* sem armazenamento */ }
@@ -463,6 +478,6 @@ montarMenu();
 window.addEventListener('hashchange', navegar);
 if (!modoProfessor) {
   ligarSino();
-  await atualizarSino();   // antes da 1ª tela: o quadro usa os avisos urgentes
+  await atualizarSino(pAvisos);   // antes da 1ª tela: o quadro usa os avisos urgentes
 }
 await navegar();

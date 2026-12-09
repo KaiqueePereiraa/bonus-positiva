@@ -1,20 +1,20 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261209180223';
-import * as dados from '../dados.js?v=20261209180223';
-import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209180223';
-import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209180223';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209180223';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209180223';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209180223';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209180223';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209180223';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209180223';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209180223';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209180223';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209180223';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209180223';   // 09/12/2026: pedidos de explicação do coordenador
+import { MOTIVOS } from './_ausencias.js?v=20261209184820';
+import * as dados from '../dados.js?v=20261209184820';
+import { esc, dataCurta, diaSemana, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261209184820';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261209184820';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261209184820';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261209184820';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261209184820';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261209184820';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261209184820';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261209184820';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261209184820';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261209184820';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261209184820';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209184820';   // 09/12/2026: pedidos de explicação do coordenador
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;
@@ -26,11 +26,14 @@ const guiaVisto = () => { try { return localStorage.getItem(CHAVE_GUIA) === '1';
 export async function render(el, ctx) {
   // meta da semana do Bônus (só um resumo; o detalhe fica na área do Bônus)
   const temBonus = ctx.perfil.acesso_bonus && ctx.perfil.unidade;
-  const [d, meta, tarefas, listasFazer, dias] = await Promise.all([dados.meuDia(), temBonus ? dados.minhaMetaSemana().catch(() => null) : null,
+  const minhaTela = ctx.versaoTela;
+  // 09/12/2026 (velocidade): a carteira do mês dela (conversão da EVO, ~6 s na Acqua) não segura mais a tela: começa já e o
+  // "Seu mês" se completa quando ela chega. O kanban e a fila vão junto com o 1º lote (antes eram um 2º lote em fila).
+  const pCom = dados.desempenhoComercial(`${ctx.hoje().slice(0, 8)}01`).catch(() => null);
+  const [d, meta, tarefas, listasFazer, dias, kanban, fila] = await Promise.all([dados.meuDia(), temBonus ? dados.minhaMetaSemana().catch(() => null) : null,
     dados.tarefas({ responsavel: ctx.perfil.id }).catch(() => []), dados.listasFazer().catch(() => []),
-    dados.meusDias(ctx.perfil.id).catch(() => [])]);
-  const [kanban, comercial, fila] = await Promise.all([dados.meuKanban().catch(() => null),   // kanban da WasFit: contatos dela parados (atrasado/crítico)
-    dados.desempenhoComercial(`${d.hoje.slice(0, 8)}01`).catch(() => null),   // carteira do mês dela (Seu mês)
+    dados.meusDias(ctx.perfil.id).catch(() => []),
+    dados.meuKanban().catch(() => null),   // kanban da WasFit: contatos dela parados (atrasado/crítico)
     dados.minhaFilaEspera().catch(() => null)]);   // fila "Em espera" da unidade dela (quem a IA passou para uma pessoa)
   // contatos dela hoje em cada lista (sem conexão/permissão: as missões mostram só o que falta)
   const [porLista, meusRes, vits, recordeItens] = await Promise.all([dados.meusFeitosHojePorLista(ctx.perfil.id, d.hoje).catch(() => null),
@@ -142,7 +145,7 @@ export async function render(el, ctx) {
 
     ${quadroResultados(res, vits, ctx.perfil.id)}
 
-    ${seuMes(comercial, kanban, fila)}
+    <div id="seu-mes" style="display:contents">${seuMes(null, kanban, fila)}</div>
 
     ${conquistasHtml(premios)}
 
@@ -151,6 +154,10 @@ export async function render(el, ctx) {
 
   animar(el);
   ligarLinkResumo(el, ctx);
+  pCom.then((com) => {   // a carteira chegou: completa o "Seu mês" (só se o Meu dia ainda é a tela da frente)
+    const box = el.querySelector('#seu-mes');
+    if (com && box && ctx.versaoTela === minhaTela) box.innerHTML = seuMes(com, kanban, fila);
+  }).catch((e) => console.error(e));
   abrirResumo(ctx);   // 1º acesso da semana: resumo da semana anterior por cima (não bloqueia a tela)
   // festa do círculo fechado, uma vez por círculo por dia (se ela fechou numa lista, a festa já aconteceu lá)
   festaCirculo(d.hoje, c, ctx.perfil.id);
