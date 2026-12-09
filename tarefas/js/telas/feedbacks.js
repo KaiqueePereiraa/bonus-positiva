@@ -3,11 +3,11 @@
 // pode editar, e aprova: sai ao aluno pelo WhatsApp oficial da unidade (webhook do WasFit) ou, sem webhook, abre o WhatsApp dele
 // com o texto pronto. Abas: #/feedbacks/<novos|esperando|aprovar|enviados|guardados>.
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261209190549';
-import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261209190549';
-import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261209190549';
-import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261209190549';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209190549';
+import * as dados from '../dados.js?v=20261209190852';
+import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261209190852';
+import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261209190852';
+import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261209190852';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209190852';
 
 const VAZIO = {
   novos: 'Nenhum retorno novo. Quando uma consultora tocar em "Feedback" numa lista, ele aparece aqui.',

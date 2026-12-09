@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209190549">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209190852">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -595,6 +595,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
         <select id="add-type" onchange="syncAddCommissionDefault()" style="width:100%;padding:12px 16px;border:2px solid var(--gray);border-radius:10px;font-family:inherit;font-size:15px;outline:none">
           <option value="new">Novo</option>
           <option value="renewal">Rematrícula</option>
+          <option value="renovacao">Renovação</option>
         </select>
       </div>
       <div class="form-group" style="margin-bottom:0">
@@ -657,7 +658,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261209190549';
+import * as motor from '../shared/bonus-motor.js?v=20261209190852';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -808,6 +809,7 @@ function dbRowToManual(r) {
     type: r.type, role: roleFromLineId(r.id) || (r.consultant ? 'completo' : null), commission: r.commission, date: r.sale_date,
     contract: r.contract, unit: r.unit, unit_label: r.unit_label,
     month: r.month, _manual: true, ...(r.counts_goal === false ? { counts_goal: false } : {}),
+    ...(r.source ? { source: r.source } : {}),   // 360: 'filtro' = renovação
   };
 }
 
@@ -937,6 +939,7 @@ async function sbAddManualSale(s) {
     contract: s.contract, unit: s.unit, unit_label: s.unit_label, month: s.month,
     ...(s.evo_id ? { evo_id: s.evo_id } : {}),
     counts_goal: s.counts_goal === false ? false : null,
+    source: s.source || null,   // 360: 'filtro' = renovação (paga, não conta na meta); vazio = novo ou rematrícula
   }, { onConflict: 'id' });
   return checkSbResult(res, 'venda/edição');
 }
@@ -3723,7 +3726,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261209190549'),
+      import('../shared/bonus-config-editor.js?v=20261209190852'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -3852,11 +3855,17 @@ async function deleteAddedSale(lineId) {
 
 let pendingEditLineId = null; // null = adicionando venda nova; caso contrário, editando esta linha
 
+// Renovação na venda manual (09/12/2026): no formulário é "renovacao"; na venda é type 'renewal' + source 'filtro', igual às
+// renovações que vêm da EVO (pagam, aparecem como "Renovação" e não contam na meta)
+function tipoNoFormulario(s) { return s.type === 'renewal' && s.source === 'filtro' ? 'renovacao' : s.type; }
+function tipoDaVenda(v) { return v === 'renovacao' ? { type: 'renewal', source: 'filtro' } : { type: v, source: null }; }
+
 function syncAddCommissionDefault() {
   // Só sugere o valor padrão ao ADICIONAR uma venda nova — nunca sobrescreve ao editar
   if (pendingEditLineId) return;
   const type = document.getElementById('add-type').value;
   document.getElementById('add-commission').value = type === 'new' ? '50' : '25';
+  document.getElementById('add-meta').checked = type !== 'renovacao';   // renovação não conta na meta
 }
 
 function openAddSaleModal() {
@@ -3910,7 +3919,7 @@ function openEditSaleModal(lineId, unit) {
     : 'Corrija os dados desta venda. A alteração fica registrada e sincronizada.';
   document.getElementById('add-sale-submit').textContent = 'Salvar Alterações';
   document.getElementById('add-student').value = sale.student;
-  document.getElementById('add-type').value = sale.type;
+  document.getElementById('add-type').value = tipoNoFormulario(sale);
   document.getElementById('add-date').value = sale.date;
   document.getElementById('add-contract').value = sale.contract;
   document.getElementById('add-commission').value = String(sale.commission).replace('.', ',');
@@ -3921,7 +3930,7 @@ async function submitAddSale() {
   if (soOlhar()) return;   // "ver como consultora": só para olhar
   const student    = document.getElementById('add-student').value.trim().toUpperCase();
   const consultant = document.getElementById('add-consultant').value;
-  const type       = document.getElementById('add-type').value;
+  const { type, source } = tipoDaVenda(document.getElementById('add-type').value);
   const unit       = document.getElementById('add-unit').value;
   const date       = document.getElementById('add-date').value.trim();
   const contract   = document.getElementById('add-contract').value.trim() || '—';
@@ -3945,7 +3954,7 @@ async function submitAddSale() {
   const displayId = original ? original.id : lineId;
   const role = original ? original.role : (roleFromLineId(lineId) || (consultant ? 'completo' : null));
   const newSale = {
-    id: displayId, line_id: lineId, student, consultant, type, role,
+    id: displayId, line_id: lineId, student, consultant, type, source, role,
     commission, date, contract,
     unit, unit_label: UNIT_LABELS[unit] || unit, month: MONTH, _manual: true, needs_review: false,
     ...(contaMeta ? {} : { counts_goal: false }),
