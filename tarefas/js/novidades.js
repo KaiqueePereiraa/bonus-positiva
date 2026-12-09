@@ -98,4 +98,6 @@ export const NOVIDADES = [
   { em: '2026-12-09', para: 'gestor', texto: 'O aviso "Cadastros da IA sem dona" agora leva ao Kanban da WasFit, onde se distribui o contato (antes o link abria Conversão da equipe). Vale para o Resumo das 22h no WhatsApp e para o "Abrir →" do Painel.' },
   { em: '2026-12-09', para: 'consultora', texto: 'Em todas as suas listas, cada contato ganhou o botão Feedback: escreva o que o aluno (ou o responsável) contou e o coordenador recebe. O contato continua contando pelo Enviado. Depois a linha mostra o andamento, até "Resposta enviada".' },
   { em: '2026-12-09', para: 'gestor', texto: 'Nova tela Feedbacks dos alunos (em Manter alunos): o que os alunos contam às consultoras chega lá. Guarde, ou peça explicação a alguém da equipe pelo WhatsApp (prazo de 1 dia útil); depois revise o texto e aprove: a resposta sai ao aluno pelo WhatsApp da unidade. Retorno parado aparece no Painel e no Resumo das 22h.' },
+  { em: '2026-12-09', para: 'gestor', texto: 'A Central ficou mais rápida: o Painel abre em cerca de 2 s (antes 8 s). A conversão da EVO, que é a parte mais lenta, entra sozinha poucos segundos depois, com o aviso "Lendo a conversão da EVO…" enquanto isso.' },
+  { em: '2026-12-09', para: 'consultora', texto: 'O Meu dia abre mais rápido (cerca de 2 s). Sua carteira do mês, em "Seu mês", aparece sozinha uns segundos depois.' },
 ];

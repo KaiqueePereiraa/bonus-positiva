@@ -1,8 +1,8 @@
 // Feedback dos alunos (09/12/2026): "Pedidos para você explicar" — o coordenador pediu a explicação desta pessoa (professor,
 // consultora ou coordenador) sobre um retorno de aluno. Aparece no topo do Meu painel, do Meu dia e da tela Feedbacks dos alunos;
 // a resposta vai para o coordenador aprovar antes de sair ao aluno. Some no "ver como" (os pedidos são da própria pessoa).
-import * as dados from '../dados.js?v=20261209184820';
-import { esc, dataCurta, toast, erro, NOMES_CONTROLE } from '../ui.js?v=20261209184820';
+import * as dados from '../dados.js?v=20261209185101';
+import { esc, dataCurta, toast, erro, NOMES_CONTROLE } from '../ui.js?v=20261209185101';
 
 const cartao = (p, hoje) => `
   <div class="fb-pedido" data-fb-pedido="${esc(p.id)}" style="border-top:1px solid var(--borda,#e5e7eb);padding-top:12px;margin-top:12px">
