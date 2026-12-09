@@ -11,14 +11,14 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261209200827';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261209200827';
+import * as dados from '../dados.js?v=20261209201826';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261209201826';
 import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261209200827';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261209200827';
-import { mensagemDoContato } from '../cadencia.js?v=20261209200827';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209200827';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261209200827';   // 09/12/2026: pedidos de explicação do coordenador
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261209201826';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261209201826';
+import { mensagemDoContato } from '../cadencia.js?v=20261209201826';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261209201826';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261209201826';   // 09/12/2026: pedidos de explicação do coordenador
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');

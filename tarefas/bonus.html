@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209200827">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209201826">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -658,7 +658,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261209200827';
+import * as motor from '../shared/bonus-motor.js?v=20261209201826';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -2101,6 +2101,7 @@ function teamBonusAcquaV3(sales, month) {
 // Bônus da Central da semana (v3): +5% (Bom) / +20% (Ótimo) da comissão que ela ganhou na semana, nas duas unidades.
 // Devolve { nivel, pct, valor, motivo, pontos } — valor 0 quando alguma trava fecha (o motivo diz qual).
 // academia que ligou a Central sem pontos no mês anterior ainda não tem régua (banco: bonus_central_regua, 361): ninguém ganha o %
+const CENTRAL_NAO_CARREGOU = 'os pontos da Central não carregaram agora: atualize a página daqui a pouco';
 const SEM_REGUA_CENTRAL = 'a régua da Central deste mês ainda não saiu (sai depois do 1º mês com pontos na Central)';
 const NIVEL_CENTRAL = { otimo: { nome: 'Ótimo', pct: 0.20 }, bom: { nome: 'Bom', pct: 0.05 }, normal: { nome: 'Normal', pct: 0 } };
 function centralDaSemana(name, wk, metaCount, earned, month, g = GRUPO_ACQUA) {
@@ -2108,7 +2109,8 @@ function centralDaSemana(name, wk, metaCount, earned, month, g = GRUPO_ACQUA) {
   const eq = equipeCfg(g, m);
   if (eq ? !eq.central : cfgDoMes(m) || !policyV3(m)) return null;
   const dadosC = CENTRAL[m];
-  const c = dadosC && (dadosC.consultoras || []).find(x => x.nome_bonus === name);
+  if (!dadosC) return { nivel: null, pct: 0, valor: 0, motivo: CENTRAL_NAO_CARREGOU, pontos: null, naoCarregou: true };   // não é 0%
+  const c = (dadosC.consultoras || []).find(x => x.nome_bonus === name);
   if (!c) return { nivel: null, pct: 0, valor: 0, motivo: 'sem pontos da Central', pontos: null };
   const s = c.semanas.find(x => x.n === wk) || {};
   const n = eq ? BonusMotor.nivelCentral(eq, s.nivel) : (NIVEL_CENTRAL[s.nivel] || NIVEL_CENTRAL.normal);
@@ -2569,6 +2571,7 @@ function weekCardHtml(w, unit, name) {
 // inclusive 0% (abaixo do Bom ou sem pontos da Central). Só aparece nos meses cujas regras têm o bônus da Central (temCentral).
 function centralCelula(c) {
   if (!c) return '';
+  if (c.naoCarregou) return `<div style="font-size:10px;color:var(--mid);margin-top:3px" title="${escHtml(c.motivo)}">⭐ não carregou</div>`;
   const pts = c.semana ? `${money(c.pontos)} pts · ` : '';
   const txt = !c.pct ? `${pts}0%` : `${pts}${c.nivel} +${Math.round(c.pct * 100)}%${c.valor > 0 ? '' : c.pendente ? ' previsto' : ', não liberou'}`;
   const cor = c.valor > 0 ? '#2e7d32' : !c.pct ? 'var(--mid)' : c.pendente ? '#e65100' : '#c62828';
@@ -2796,7 +2799,7 @@ function renderWeekly(rawSales) {
     return `
       <div class="table-card">
         <h3>${escHtml(rotuloGrupo(uk))}</h3>
-        <p style="font-size:12px;color:var(--mid);margin-bottom:12px">Clique numa célula pra ver quem são os alunos daquela semana.${comCentral ? ` ${(CENTRAL[activeMonth] || {}).bom == null ? `⭐ = pontos da Central na semana. ${SEM_REGUA_CENTRAL[0].toUpperCase() + SEM_REGUA_CENTRAL.slice(1)}: ninguém ganha o % extra da Central.` : `⭐ = pontos da Central na semana e o % extra sobre o ganho da semana (Bom a partir de ${money((CENTRAL[activeMonth] || {}).bom || 0)} pts = +${pctCentral(uk, 'bom')}%, Ótimo a partir de ${money((CENTRAL[activeMonth] || {}).otimo || 0)} pts = +${pctCentral(uk, 'otimo')}%; abaixo do Bom = 0%).`}` : ''}</p>
+        <p style="font-size:12px;color:var(--mid);margin-bottom:12px">Clique numa célula pra ver quem são os alunos daquela semana.${comCentral ? ` ${!CENTRAL[activeMonth] ? `⭐ = pontos da Central na semana. ${CENTRAL_NAO_CARREGOU[0].toUpperCase() + CENTRAL_NAO_CARREGOU.slice(1)}.` : CENTRAL[activeMonth].bom == null ? `⭐ = pontos da Central na semana. ${SEM_REGUA_CENTRAL[0].toUpperCase() + SEM_REGUA_CENTRAL.slice(1)}: ninguém ganha o % extra da Central.` : `⭐ = pontos da Central na semana e o % extra sobre o ganho da semana (Bom a partir de ${money((CENTRAL[activeMonth] || {}).bom || 0)} pts = +${pctCentral(uk, 'bom')}%, Ótimo a partir de ${money((CENTRAL[activeMonth] || {}).otimo || 0)} pts = +${pctCentral(uk, 'otimo')}%; abaixo do Bom = 0%).`}` : ''}</p>
         <table class="data-table">
           <thead><tr><th>Consultor</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Total no mês</th>${comCentral ? '<th>Bônus da Central</th>' : ''}${comPremio ? '<th>Prêmio (vale)</th>' : ''}</tr></thead>
           <tbody>${bodyRows}</tbody>
@@ -3748,7 +3751,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261209200827'),
+      import('../shared/bonus-config-editor.js?v=20261209201826'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
