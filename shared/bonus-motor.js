@@ -170,6 +170,28 @@ export function checarEquipesSaidas(versao) {
   return pelaSaida.length > 1 ? `Só uma equipe pode usar a meta pela saída por enquanto (${pelaSaida.map((e) => `"${e.nome}"`).join(', ')}). Deixe as outras com a meta fixa.` : '';
 }
 
+// Bônus da Central (09/12/2026): % a mais na semana para quem fica no nível Bom / Ótimo da Central de Tarefas. Cada academia liga e
+// escolhe os % em Configurações → Bônus (equipes[].central = { bom, otimo }); sem `central` = não paga.
+export function checarCentral(versao) {
+  for (const e of versao?.equipes || []) {
+    const c = e?.central;
+    if (!c) continue;
+    const ok = (v) => v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100;
+    if (!ok(c.bom) || !ok(c.otimo)) return `Na equipe "${e.nome}", os % da Central precisam ficar entre 0% e 100%.`;
+    if (Number(c.otimo) < Number(c.bom)) return `Na equipe "${e.nome}", o % do Ótimo não pode ser menor que o do Bom.`;
+    if (!(Number(c.bom) > 0 || Number(c.otimo) > 0)) return `Na equipe "${e.nome}", ponha pelo menos um % maior que 0 na Central (ou desligue).`;
+  }
+  return '';
+}
+// Trava do bônus da Central: a consultora precisa bater o Básico na semana. Meta pela saída = o Básico da régua do mês;
+// meta fixa = a 1ª faixa da meta (antes a página usava o Básico 3 da Positiva para qualquer equipe).
+export function basicoDaCentral(equipe, regua = null) {
+  const m = equipe?.meta || {};
+  if (m.modo === 'saidas') return Number(regua?.basico) || 1;
+  const v = (m.faixas || []).map((f) => Number(f.vendas)).filter((n) => n > 0);
+  return v.length ? Math.min(...v) : 1;
+}
+
 export function padraoNovo(unidades, nomeEquipe = 'Equipe') {
   return {
     especiais: [...PLANOS_ESPECIAIS_PADRAO],

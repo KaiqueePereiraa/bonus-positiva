@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261209191426';
+import * as M from './bonus-motor.js?v=20261209200201';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -39,6 +39,17 @@ export function campoMesPagamento(e, i) {
   return `<label title="Rematrícula, renovação e upgrade. Matrícula nova continua no mês da matrícula">Em que mês a venda paga<select data-k="equipes.${i}.mes_pagamento">`
     + `<option value="inicio" ${venda ? '' : 'selected'}>No mês em que o contrato começa</option>`
     + `<option value="venda" ${venda ? 'selected' : ''}>No mês em que a venda foi feita</option></select></label>`;
+}
+
+// Caixa "Bônus da Central de Tarefas" de cada equipe (09/12/2026): liga/desliga e os % de cada nível. Ao ligar vem 5% / 20%.
+export function campoCentral(e, i) {
+  const c = e?.central;
+  return `<div class="caixa"><h4>Bônus da Central de Tarefas</h4>
+    <label class="chk"><input type="checkbox" data-acao-sel="central" data-re="1" ${c ? 'checked' : ''}> Paga um % a mais pela Central de Tarefas</label>
+    ${c ? `<div class="linha" style="margin-top:8px">
+      <label>% no Bom<span><input type="number" min="0" max="100" step="1" data-t="n" data-k="equipes.${i}.central.bom" value="${esc(c.bom ?? '')}"> % a mais na semana</span></label>
+      <label>% no Ótimo<span><input type="number" min="0" max="100" step="1" data-t="n" data-k="equipes.${i}.central.otimo" value="${esc(c.otimo ?? '')}"> % a mais na semana</span></label></div>
+    <p class="dica">O % é sobre o que a consultora ganhou na semana. Bom = 70% dos pontos da régua; Ótimo = 90%. A régua é a melhor média de pontos de uma consultora no mês anterior (nunca desce). Só paga na semana em que ela bate o Básico e o mínimo da Central${e?.bonus_equipe?.trava_saidas ? ', e no mês em que a equipe vende pelo menos as saídas' : ''}. Sem pontos no mês anterior ainda não há régua: começa a pagar depois do 1º mês com pontos.</p>` : ''}</div>`;
 }
 
 export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salvar, podeSalvar = true, aoSalvar } = {}) {
@@ -136,8 +147,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       <td><input type="number" min="1" max="4" step="1" data-t="n" data-k="equipes.${i}.premio.faixas.${j}.semanas" value="${esc(f.semanas ?? '')}"> semanas na faixa de 100%</td>
       <td>R$ <input type="number" min="0" step="10" data-t="n" data-k="equipes.${i}.premio.faixas.${j}.valor" value="${esc(f.valor ?? '')}"></td>
       <td><button class="bt x" data-acao="tirar-premio" data-j="${j}">✕</button></td></tr>`).join('');
-    const extras = [e.renda_extra?.faixas?.length ? `${esc(e.renda_extra.nome || 'Renda extra')} (${e.renda_extra.faixas.map((f) => `${f.pct}%`).join(' / ')})` : '',
-      e.central ? `bônus da Central (+${e.central.bom}% Bom / +${e.central.otimo}% Ótimo)` : ''].filter(Boolean);
+    const extras = [e.renda_extra?.faixas?.length ? `${esc(e.renda_extra.nome || 'Renda extra')} (${e.renda_extra.faixas.map((f) => `${f.pct}%`).join(' / ')})` : ''].filter(Boolean);
     const outras = new Set(cfg.equipes.filter((_, k) => k !== i).flatMap((x) => x.unidades || []));
     return `
       <div class="caixa"><div class="linha">
@@ -171,6 +181,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
         ${pr ? `<div class="linha" style="margin-top:8px"><label>Nome do prêmio<input type="text" data-k="equipes.${i}.premio.nome" value="${esc(pr.nome || '')}" placeholder="ex.: vale-compras"></label>
           <label class="chk"><input type="checkbox" data-t="b" data-k="equipes.${i}.premio.piso_todas" ${pr.piso_todas ? 'checked' : ''}> Perde se alguma semana ficar abaixo da 1ª faixa</label></div>
           <table style="margin-top:8px"><tbody>${linhasPr}</tbody></table><button class="bt" data-acao="mais-premio" style="margin-top:8px">+ Faixa</button>` : ''}</div>
+      ${campoCentral(e, i)}
       ${extras.length ? `<p class="dica">Esta equipe também tem ${extras.join(' e ')}. Para mudar, fale com a WasFit.</p>` : ''}
       ${cfg.equipes.length > 1 ? `<div><button class="bt x" data-acao="tirar-equipe">Tirar esta equipe</button></div>` : ''}`;
   }
@@ -222,6 +233,8 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
     }
     const umaPelaSaida = M.checarEquipesSaidas(cfg);
     if (umaPelaSaida) return umaPelaSaida;
+    const central = M.checarCentral(cfg);
+    if (central) return central;
     const semEquipe = unidades.filter((u) => !vistas.has(u.id));
     return semEquipe.length ? `Coloque em alguma equipe: ${semEquipe.map((u) => u.nome).join(', ')}.` : '';
   }
@@ -267,6 +280,7 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
         : { modo: 'fixo', quem: 'quem_vendeu', trava_saidas: false, faixas: [{ vendas: 40, valor: 200 }, { vendas: 50, valor: 300 }] };
       render(); return;
     }
+    if (t.dataset.acaoSel === 'central') { e.central = t.checked ? { bom: 5, otimo: 20 } : null; render(); return; }
     if (t.dataset.acaoSel === 'premio') { e.premio = t.checked ? { nome: '', piso_todas: true, faixas: [{ semanas: 2, valor: 100 }, { semanas: 4, valor: 200 }] } : null; render(); return; }
     if (t.dataset.k && t.dataset.k.endsWith('meta.modo')) {
       e.meta = t.value === 'saidas'

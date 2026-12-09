@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209191426">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209200201">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -658,7 +658,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261209191426';
+import * as motor from '../shared/bonus-motor.js?v=20261209200201';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -2100,6 +2100,8 @@ function teamBonusAcquaV3(sales, month) {
 
 // Bônus da Central da semana (v3): +5% (Bom) / +20% (Ótimo) da comissão que ela ganhou na semana, nas duas unidades.
 // Devolve { nivel, pct, valor, motivo, pontos } — valor 0 quando alguma trava fecha (o motivo diz qual).
+// academia que ligou a Central sem pontos no mês anterior ainda não tem régua (banco: bonus_central_regua, 361): ninguém ganha o %
+const SEM_REGUA_CENTRAL = 'a régua da Central deste mês ainda não saiu (sai depois do 1º mês com pontos na Central)';
 const NIVEL_CENTRAL = { otimo: { nome: 'Ótimo', pct: 0.20 }, bom: { nome: 'Bom', pct: 0.05 }, normal: { nome: 'Normal', pct: 0 } };
 function centralDaSemana(name, wk, metaCount, earned, month, g = GRUPO_ACQUA) {
   const m = month || activeMonth;
@@ -2111,18 +2113,20 @@ function centralDaSemana(name, wk, metaCount, earned, month, g = GRUPO_ACQUA) {
   const s = c.semanas.find(x => x.n === wk) || {};
   const n = eq ? BonusMotor.nivelCentral(eq, s.nivel) : (NIVEL_CENTRAL[s.nivel] || NIVEL_CENTRAL.normal);
   const r = reguaDe(m);
+  const bas = eq ? BonusMotor.basicoDaCentral(eq, r) : r.basico;   // meta fixa = 1ª faixa da equipe (09/12/2026)
   const equipe = eq ? computeTeamBonus(getFilteredSales(m, {includeUnassigned: false, allUnits: true}), g, m)
                     : teamBonusAcquaV3(getFilteredSales(m, {includeUnassigned: false, allUnits: true}), m);
   let motivo = '';
-  if (!n.pct) motivo = `${money(s.total ?? 0)} pontos (Bom a partir de ${money(dadosC.bom)})`;
-  else if (metaCount < r.basico) motivo = `faltou o Básico (${r.basico} contratos) na semana`;
+  if (dadosC.bom == null) motivo = SEM_REGUA_CENTRAL;
+  else if (!n.pct) motivo = `${money(s.total ?? 0)} pontos (Bom a partir de ${money(dadosC.bom)})`;
+  else if (metaCount < bas) motivo = `faltou o Básico (${bas} contratos) na semana`;
   else if (!s.trava_minimo) motivo = `mínimo da Central em ${s.dias_ok} de ${s.dias_validos} dias`;
   else if (equipe.trava === 'fechada') motivo = `a equipe fechou ${equipe.count} contratos e saíram ${equipe.saidas} alunos`;
   else if (equipe.trava === 'pendente') motivo = 'aguardando as saídas do mês para liberar';
   const libera = n.pct > 0 && !motivo;
   const previsto = Math.round(earned * n.pct * 100) / 100;
   return { nivel: n.nome, pct: n.pct, valor: libera ? previsto : 0, previsto, motivo, pontos: s.total ?? 0, semana: s,
-           pendente: n.pct > 0 && equipe.trava === 'pendente' && metaCount >= r.basico && s.trava_minimo };
+           pendente: n.pct > 0 && equipe.trava === 'pendente' && metaCount >= bas && s.trava_minimo };
 }
 
 function computeTeamBonus(sales, unit, month) {
@@ -2711,17 +2715,19 @@ function premioClubCard(weeks, g = 'club') {
   </div></div>`;
 }
 // Resumo do bônus da Central no mês, para a consultora
-function centralResumoHtml(weeks) {
+function centralResumoHtml(weeks, g) {
   const c = CENTRAL[activeMonth];
   if (!c) return '';
+  const eq = equipeCfg(g);
+  const travaSaidas = eq ? !!eq.bonus_equipe?.trava_saidas : true;
   const valor = weeks.reduce((a, w) => a + (w.central ? w.central.valor : 0), 0);
   const previsto = weeks.reduce((a, w) => a + (w.central && w.central.pendente ? w.central.previsto : 0), 0);
   return `<div class="kpi-grid"><div class="kpi-card ${valor > 0 ? 'highlight' : ''}">
     <div class="kpi-label">⭐ Bônus da Central — ${activeMonth}</div>
     <div class="kpi-value">R$ ${money(valor)}${previsto > 0 ? ` <span style="font-size:13px;font-weight:600">+ R$ ${money(previsto)} previsto</span>` : ''}</div>
     <div class="kpi-sub">Pontos por semana: matrícula 4, renovação 3, pagamento 2, voltou a treinar 1 (+ esforço e medalhas, até 5).
-      Bom a partir de ${money(c.bom)} pontos (+5%), Ótimo a partir de ${money(c.otimo)} (+20%) — régua: a melhor da equipe.
-      Só vale na semana em que você bate o Básico e o mínimo em 4 de 5 dias, e no mês em que a equipe repõe as saídas.</div>
+      ${c.bom == null ? `${SEM_REGUA_CENTRAL[0].toUpperCase() + SEM_REGUA_CENTRAL.slice(1)}.` : `Bom a partir de ${money(c.bom)} pontos (+${pctCentral(g, 'bom')}%), Ótimo a partir de ${money(c.otimo)} (+${pctCentral(g, 'otimo')}%) — régua: a melhor da equipe.`}
+      Só vale na semana em que você bate o Básico e o mínimo em 4 de 5 dias${travaSaidas ? ', e no mês em que a equipe repõe as saídas' : ''}.</div>
   </div></div>`;
 }
 
@@ -2753,7 +2759,7 @@ function renderWeekly(rawSales) {
       return `
         ${myUnits.length > 1 || unidadesDoGrupo(uk).length > 1 ? `<p class="page-title" style="font-size:17px;margin-top:20px">${escHtml(rotuloGrupo(uk))}</p>` : ''}
         <div class="kpi-grid">${myWeeks.map(w => weekCardHtml(w, uk, session.name)).join('')}</div>
-        ${temCentral(uk) ? centralResumoHtml(myWeeks) : ''}${temPremio(uk) ? premioClubCard(myWeeks, uk) : ''}`;
+        ${temCentral(uk) ? centralResumoHtml(myWeeks, uk) : ''}${temPremio(uk) ? premioClubCard(myWeeks, uk) : ''}`;
     }).join('');
     el.innerHTML = `
       <p class="page-title">Minha Semana</p>
@@ -2789,7 +2795,7 @@ function renderWeekly(rawSales) {
     return `
       <div class="table-card">
         <h3>${escHtml(rotuloGrupo(uk))}</h3>
-        <p style="font-size:12px;color:var(--mid);margin-bottom:12px">Clique numa célula pra ver quem são os alunos daquela semana.${comCentral ? ` ⭐ = pontos da Central na semana e o % extra sobre o ganho da semana (Bom a partir de ${money((CENTRAL[activeMonth] || {}).bom || 0)} pts = +${pctCentral(uk, 'bom')}%, Ótimo a partir de ${money((CENTRAL[activeMonth] || {}).otimo || 0)} pts = +${pctCentral(uk, 'otimo')}%; abaixo do Bom = 0%).` : ''}</p>
+        <p style="font-size:12px;color:var(--mid);margin-bottom:12px">Clique numa célula pra ver quem são os alunos daquela semana.${comCentral ? ` ${(CENTRAL[activeMonth] || {}).bom == null ? `⭐ = pontos da Central na semana. ${SEM_REGUA_CENTRAL[0].toUpperCase() + SEM_REGUA_CENTRAL.slice(1)}: ninguém ganha o % extra da Central.` : `⭐ = pontos da Central na semana e o % extra sobre o ganho da semana (Bom a partir de ${money((CENTRAL[activeMonth] || {}).bom || 0)} pts = +${pctCentral(uk, 'bom')}%, Ótimo a partir de ${money((CENTRAL[activeMonth] || {}).otimo || 0)} pts = +${pctCentral(uk, 'otimo')}%; abaixo do Bom = 0%).`}` : ''}</p>
         <table class="data-table">
           <thead><tr><th>Consultor</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Total no mês</th>${comCentral ? '<th>Bônus da Central</th>' : ''}${comPremio ? '<th>Prêmio (vale)</th>' : ''}</tr></thead>
           <tbody>${bodyRows}</tbody>
@@ -3741,7 +3747,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261209191426'),
+      import('../shared/bonus-config-editor.js?v=20261209200201'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
