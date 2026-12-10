@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261210165646">
+<link rel="stylesheet" href="../shared/marca.css?v=20261210172454">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -658,7 +658,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261210165646';
+import * as motor from '../shared/bonus-motor.js?v=20261210172454';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -808,7 +808,8 @@ function dbRowToManual(r) {
     id: saleIdFromLine(r.id), line_id: r.id, student: r.student, consultant: r.consultant,
     type: r.type, role: roleFromLineId(r.id) || (r.consultant ? 'completo' : null), commission: r.commission, date: r.sale_date,
     contract: r.contract, unit: r.unit, unit_label: r.unit_label,
-    month: r.month, _manual: true, ...(r.counts_goal === false ? { counts_goal: false } : {}),
+    // (10/12/2026) renovação (source 'filtro') nunca conta na meta, mesmo gravada com a caixa marcada
+    month: r.month, _manual: true, ...(r.counts_goal === false || r.source === 'filtro' ? { counts_goal: false } : {}),
     ...(r.source ? { source: r.source } : {}),   // 360: 'filtro' = renovação
   };
 }
@@ -3439,18 +3440,49 @@ function painelFaltou() {
       <span style="color:var(--mid);font-size:13px">pedida por ${escHtml(f.quem)} em ${data(f.criado_em)} · ${escHtml(FALTOU_PARTE_TXT[f.parte] || f.parte)}${f.consultora_em ? ` · leu o motivo e pediu sua decisão em ${data(f.consultora_em)}` : ''}</span></div>
     ${f.obs ? `<div style="font-size:13px;margin:6px 0">"${escHtml(f.obs)}"</div>` : ''}
     <div style="font-size:13px;margin:6px 0">🤖 ${escHtml(f.explicacao)}</div>
+    ${(ja => ja ? `<div style="font-size:13px;margin:6px 0;padding:8px 10px;border-radius:8px;background:#e8f5e9">✅ Essa venda já está no Bônus: ${escHtml(ja.contract)} em ${escHtml(ja.date)}, R$ ${money(ja.commission)}, de ${escHtml(shortName(ja.consultant || ''))}. Incluir de novo pagaria duas vezes.</div>
     <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+      <button class="btn-primary" onclick="jaEstavaFaltou(${jsArg(f.id)})">Já está no Bônus: fechar o aviso</button>
+      <button class="btn-cancel" onclick="recusarFaltou(${jsArg(f.id)})">Não incluir</button></div></div>`
+    : `<div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
       <button class="btn-primary" onclick="incluirFaltou(${jsArg(f.id)})">Incluir mesmo assim</button>
-      <button class="btn-cancel" onclick="recusarFaltou(${jsArg(f.id)})">Não incluir</button></div></div>`;
+      <button class="btn-cancel" onclick="recusarFaltou(${jsArg(f.id)})">Não incluir</button></div></div>`)(vendaJaNoBonus(f))}`;
   return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Vendas que faltaram (${pend.length} esperando)</h3>
     <p class="page-sub" style="margin-top:-6px">Avisos das consultoras ("minha venda não apareceu") conferidos na EVO com as regras do Bônus. Quando a regra deixa a venda de fora, o motivo vai primeiro para a consultora; aqui ficam só os que ela pediu a sua decisão.</p>
     ${pend.map(card).join('')}
     ${outros.length ? `<details style="margin:6px 0 18px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Resolvidos, ou com a consultora (${outros.length})</summary>
       ${outros.map(f => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--gray)">${escHtml(f.aluno)} · ${escHtml(f.nome_evo || f.nome_digitado || '')} — ${escHtml(FALTOU_SIT[f.situacao] || f.situacao)}${f.resposta ? `: ${escHtml(f.resposta)}` : ''} · ${escHtml(f.quem)} · ${data(f.criado_em)}${f.explicacao ? `<div style="color:var(--mid);margin-top:2px">🤖 ${escHtml(f.explicacao)}</div>` : ''}</div>`).join('')}</details>` : ''}`;   // 08/12: o motivo também aqui (antes só nos que esperam o coordenador)
 }
+// (Kaique, 10/12/2026) pedido de uma venda que a EVO já trouxe: a linha do mesmo aluno (código da EVO, também a 2ª do mês "7-2"),
+// da mesma parte e da mesma data da conferência. Pedido feito quando a regra não pagava e aprovado depois que a regra mudou virava
+// venda manual repetida (Club, novembro: 4 renovações pagas duas vezes).
+const PARTE_DA_LINHA = { matricula: s => s.type === 'new', cadastro: s => s.role === 'cadastro', conversao: s => s.role === 'conversao',
+  rematricula: s => s.role === 'consultor' };
+function vendaJaNoBonus(f) {
+  const daParte = PARTE_DA_LINHA[f.parte];
+  if (!daParte) return null;
+  const dep = (f.analise?.depuracao || [])[0] || {};
+  const datas = [dep.inicio, dep.venda].map(x => String(x || '')).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))
+    .map(x => `${x.slice(8, 10)}/${x.slice(5, 7)}/${x.slice(0, 4)}`);
+  return getFilteredSales(null, { includeUnassigned: true, allUnits: true }).find(s => !s._manual && s.month === f.mes
+    && String(s.id).split('-')[0] === String(f.aluno) && (!f.unidade || s.unit === f.unidade) && daParte(s)
+    && (!datas.length || datas.includes(s.date))) || null;
+}
 function incluirFaltou(id) {
   const f = FALTOU.find(x => x.id === id);
-  if (f) abrirIncluirManual(f, f.id);
+  if (!f) return;
+  const ja = vendaJaNoBonus(f);
+  if (ja) { alert(`Essa venda já está no Bônus (${ja.contract}, ${ja.date}). Incluir de novo pagaria duas vezes: use "Já está no Bônus".`); return; }
+  abrirIncluirManual(f, f.id);
+}
+// fecha o pedido como "já estava na lista" (368): a consultora vê a resposta; nenhuma venda manual
+async function jaEstavaFaltou(id) {
+  if (soOlhar()) return;
+  const f = FALTOU.find(x => x.id === id);
+  if (!f) return;
+  const ja = vendaJaNoBonus(f);
+  const texto = ja ? `Essa venda já está no Bônus: ${ja.contract} em ${ja.date}, de ${shortName(ja.consultant || '')}.` : 'Essa venda já está no Bônus.';
+  return decidirFaltou(id, 'ja_estava', texto, null);
 }
 // f: o aviso da consultora (idAviso = o id dele) ou a pesquisa do coordenador (idAviso = null: não há aviso para aprovar)
 function abrirIncluirManual(f, idAviso) {
@@ -3863,7 +3895,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261210165646'),
+      import('../shared/bonus-config-editor.js?v=20261210172454'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -4087,7 +4119,7 @@ async function submitAddSale() {
   // venda que faltou: o id leva a parte (-full matrícula inteira, -cad, -conv, -ren) para o papel e a % saírem certos
   const sufixoFaltou = faltou ? ({ matricula: '-full', cadastro: '-cad', conversao: '-conv', rematricula: '-ren' }[faltou.parte] || '') : '';
   const lineId = pendingEditLineId || ('M' + Date.now() + sufixoFaltou);
-  const contaMeta = document.getElementById('add-meta').checked;
+  const contaMeta = document.getElementById('add-meta').checked && source !== 'filtro';   // renovação nunca conta na meta (10/12/2026)
   const displayId = original ? original.id : lineId;
   const role = original ? original.role : (roleFromLineId(lineId) || (consultant ? 'completo' : null));
   const newSale = {

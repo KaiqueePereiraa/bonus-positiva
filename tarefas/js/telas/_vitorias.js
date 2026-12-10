@@ -2,10 +2,10 @@
 // 7 dias (função vitorias_equipe), agrupados em UMA linha por colega por dia, com um 👏 só (aplaudir_dia). A dona vê quem
 // aplaudiu e ganha uma festa quando recebe palmas novas. Do aluno aparece só o primeiro nome (em "ver quem").
 // Usado no Meu dia (aba "Da equipe") e no Painel do gestor.
-import * as dados from '../dados.js?v=20261210165646';
-import { esc, toast, erro } from '../ui.js?v=20261210165646';
-import { TIPOS_RESULTADO } from '../jogo.js?v=20261210165646';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261210165646';
+import * as dados from '../dados.js?v=20261210172454';
+import { esc, toast, erro } from '../ui.js?v=20261210172454';
+import { TIPOS_RESULTADO } from '../jogo.js?v=20261210172454';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261210172454';
 
 const capitalizar = (s) => { const t = String(s || '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const primeiroNome = (s) => String(s || '').trim().split(/\s+/)[0];

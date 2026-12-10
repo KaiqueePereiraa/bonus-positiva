@@ -1,11 +1,11 @@
 // Cliques comuns do "Precisa da sua atenção" lido do banco (resumo da Central novo, tarefa 6, 07/12/2026), no Painel e na tela Treinos
 // dos alunos: as respostas sobre o professor que parou de montar treino (Saiu, Férias, Continua na academia e o Desfazer; o banco
 // confere que é o super ou o coordenador da unidade) e o número que abre os alunos que ainda estão na carteira de quem saiu.
-import * as dados from '../dados.js?v=20261210165646';
-import { toast, erro } from '../ui.js?v=20261210165646';
-import { PROF_SIT } from '../atencao-item.js?v=20261210165646';
-import { abrirLista, nomeArquivo } from './_pessoas.js?v=20261210165646';
-import { linhasTreinoAlunos, linhasComProfessor, COLUNAS_TREINO_ALUNOS, nomeProfessor } from '../professores-regras.js?v=20261210165646';
+import * as dados from '../dados.js?v=20261210172454';
+import { toast, erro } from '../ui.js?v=20261210172454';
+import { PROF_SIT } from '../atencao-item.js?v=20261210172454';
+import { abrirLista, nomeArquivo } from './_pessoas.js?v=20261210172454';
+import { linhasTreinoAlunos, linhasComProfessor, COLUNAS_TREINO_ALUNOS, nomeProfessor } from '../professores-regras.js?v=20261210172454';
 
 const FEITO = {
   saiu: (n) => `Pronto: ${n} marcado como "Saiu". Aparece o aviso de passar os alunos para outro professor.`,
