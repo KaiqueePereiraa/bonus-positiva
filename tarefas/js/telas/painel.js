@@ -1,20 +1,20 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261210124928';
-import * as dados from '../dados.js?v=20261210124928';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261210124928';
-import { somarDias, semanaDe } from '../regras.js?v=20261210124928';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261210155411';
+import * as dados from '../dados.js?v=20261210155411';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261210155411';
+import { somarDias, semanaDe } from '../regras.js?v=20261210155411';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261210124928';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261210124928';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261210155411';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261210155411';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261210124928';
-import { cliqueProfessor } from './_atencao.js?v=20261210124928';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261210124928';
+import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261210155411';
+import { cliqueProfessor } from './_atencao.js?v=20261210155411';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261210155411';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261210124928';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261210124928';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261210155411';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261210155411';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
