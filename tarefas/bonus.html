@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261210155411">
+<link rel="stylesheet" href="../shared/marca.css?v=20261210162836">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -560,11 +560,11 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
   </div>
 </div>
 
-<!-- MODAL "MINHA VENDA NÃO APARECEU" (CONSULTORA, DIA 1º–10) -->
+<!-- MODAL "MINHA VENDA NÃO APARECEU" (CONSULTORA, DIA 1º–10) · "PESQUISAR VENDA QUE NÃO APARECEU" (COORDENADOR, 10/12/2026) -->
 <div class="modal-overlay" id="modal-faltou">
   <div class="modal" style="max-width:680px;max-height:90vh;overflow:auto">
-    <h3>Minha venda não apareceu — <span id="faltou-mes"></span></h3>
-    <p style="font-size:13px;color:var(--mid);margin-bottom:14px">Informe cada aluno. A plataforma confere na EVO, com as regras do Bônus, e responde na hora: se a venda devia entrar, entra; se não, mostra o motivo e você escolhe: "Entendi" ou "Quero a decisão do coordenador". Se o aluno já tem aviso no mês, mostra em que pé ele está.</p>
+    <h3><span id="faltou-titulo">Minha venda não apareceu</span> — <span id="faltou-mes"></span></h3>
+    <p id="faltou-intro" style="font-size:13px;color:var(--mid);margin-bottom:14px">Informe cada aluno. A plataforma confere na EVO, com as regras do Bônus, e responde na hora: se a venda devia entrar, entra; se não, mostra o motivo e você escolhe: "Entendi" ou "Quero a decisão do coordenador". Se o aluno já tem aviso no mês, mostra em que pé ele está.</p>
     <div id="faltou-blocos"></div>
     <button class="btn-add" id="faltou-mais" onclick="adicionarBlocoFaltou()" style="padding:8px 14px;font-size:13px">+ Adicionar outro aluno</button>
     <div class="modal-actions">
@@ -658,7 +658,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261210155411';
+import * as motor from '../shared/bonus-motor.js?v=20261210162836';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -2866,6 +2866,7 @@ function renderSales(sales) {
             <input type="checkbox" id="review-filter" onchange="applyFilters()"> Só revisar (${reviewCount})
           </label>` : ''}
           ${!isCoord && MONTH === mesFechadoBonus() && contestacaoAberta(MONTH) ? `<button class="btn-add" onclick="abrirFaltou()" style="padding:8px 16px;font-size:13px">+ Minha venda não apareceu</button>` : ''}
+          ${isCoord ? `<button class="btn-add" onclick="abrirFaltou()" style="padding:8px 16px;font-size:13px;background:#fff;color:var(--dark);border:1px solid var(--gray)">🔎 Pesquisar venda que não apareceu</button>` : ''}
           ${isCoord ? `<button class="btn-add" onclick="openAddSaleModal()" style="padding:8px 16px;font-size:13px">+ Adicionar Venda</button>
           <button onclick="exportPaymentReport()" style="padding:8px 16px;font-size:13px;background:#e3f2fd;color:#1565c0;border:none;border-radius:8px;font-family:inherit;font-weight:800;cursor:pointer">📄 Relatório de Pagamento</button>` : ''}
         </div>
@@ -3175,9 +3176,10 @@ const FALTOU_PARTES = [['matricula', 'Matrícula inteira (cadastro + conversão)
 const FALTOU_SIT = { incluida: 'incluída automaticamente', ja_estava: 'já estava na lista', outro_mes: 'é de outro mês', contestacao: 'contestação aberta',
   coordenador: 'com o coordenador', nome_nao_confere: 'código não confere', aprovada: 'aprovada pelo coordenador', recusada: 'recusada',
   consultora: 'motivo explicado à consultora (ela ainda não respondeu)', entendida: 'a consultora entendeu o motivo' };
-const FALTOU_ICONE = { incluida: '✅', ja_estava: '✅', outro_mes: '📅', contestacao: '⚖️', coordenador: '📨', nome_nao_confere: '❓', consultora: '🤖', entendida: '👍' };
+const FALTOU_ICONE = { incluida: '✅', ja_estava: '✅', outro_mes: '📅', contestacao: '⚖️', coordenador: '📨', nome_nao_confere: '❓', consultora: '🤖', entendida: '👍', falta: '🔎' };
 let faltouBlocos = 0, faltouMudou = false;
 function blocoFaltouHtml(k) {
+  if (ehCoordFaltou()) return blocoPesquisaHtml(k);
   return `<div class="faltou-bloco" data-k="${k}" style="border:1px solid var(--gray);border-radius:12px;padding:12px;margin-bottom:10px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Aluno ${k + 1}</b>
       ${k ? `<button class="btn-del" onclick="removerBlocoFaltou(${k})" style="font-size:11px;padding:3px 8px">✕</button>` : ''}</div>
@@ -3191,8 +3193,18 @@ function blocoFaltouHtml(k) {
     <div class="form-group" style="margin:8px 0 0"><label>O que aconteceu? (opcional)</label><input type="text" id="faltou-obs-${k}" maxlength="300" placeholder="ex.: vendi dia 20, plano anual"></div>
     <div id="faltou-res-${k}" style="margin-top:8px;font-size:13px"></div></div>`;
 }
+const FALTOU_TEXTOS = {};   // título, texto e botão da consultora (o modal é o mesmo; o coordenador troca)
 function abrirFaltou() {
   faltouBlocos = 0; faltouMudou = false;
+  for (const k of Object.keys(pesquisasFaltou)) delete pesquisasFaltou[k];
+  const t = document.getElementById('faltou-titulo'), intro = document.getElementById('faltou-intro'), b = document.getElementById('faltou-enviar');
+  if (t && !FALTOU_TEXTOS.titulo) Object.assign(FALTOU_TEXTOS, { titulo: t.textContent, intro: intro.textContent, botao: b.textContent });
+  if (t) {
+    const c = ehCoordFaltou();
+    t.textContent = c ? 'Pesquisar venda que não apareceu' : FALTOU_TEXTOS.titulo;
+    intro.textContent = c ? 'Digite o código do aluno na EVO. A plataforma confere com as regras do Bônus e diz de quem é a venda, se está na lista e, se não está, por quê. Quando ela devia estar na lista do mês que fechou, você inclui com um clique.' : FALTOU_TEXTOS.intro;
+    b.textContent = c ? 'Pesquisar na EVO' : FALTOU_TEXTOS.botao;
+  }
   document.getElementById('faltou-mes').textContent = MONTH;
   document.getElementById('faltou-blocos').innerHTML = '';
   adicionarBlocoFaltou();
@@ -3294,6 +3306,7 @@ async function responderFaltou(id, coordenador, btn) {
 }
 async function enviarFaltou() {
   if (soOlhar()) return;   // "ver como consultora": só para olhar
+  if (ehCoordFaltou()) return pesquisarFaltou();
   const btn = document.getElementById('faltou-enviar');
   btn.disabled = true;
   for (let k = 0; k < faltouBlocos; k++) {
@@ -3314,6 +3327,84 @@ async function enviarFaltou() {
     res.innerHTML = await respostaFaltouFinal(r, pedido);
   }
   btn.disabled = false;
+}
+// ── Pesquisa do coordenador (10/12/2026, Kaique: "tínhamos falado de ter para o coordenador pesquisar uma venda que não apareceu
+// também; hoje só aparece para as meninas"): a mesma conferência da EVO (bonus-faltou), só que para ele: de quem é a venda pela
+// regra, se está na lista e por quê. Não grava aviso. Se a regra diz que entra e falta na lista do mês que fechou, "Incluir na
+// lista" inclui a linha da regra; se a regra deixa de fora, "Incluir mesmo assim" abre a venda manual já preenchida.
+const ehCoordFaltou = () => session?.role === 'coordinator';
+const pesquisasFaltou = {};
+function consultorasPesquisa() {
+  const nomes = [...(CENTRAL[MONTH]?.consultoras || []).map(c => c.nome_bonus),
+    ...getConsultants(getFilteredSales(null, { includeUnassigned: true }).filter(s => s.consultant))];
+  return [...new Set(nomes.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+function blocoPesquisaHtml(k) {
+  return `<div class="faltou-bloco" data-k="${k}" style="border:1px solid var(--gray);border-radius:12px;padding:12px;margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Aluno ${k + 1}</b>
+      ${k ? `<button class="btn-del" onclick="removerBlocoFaltou(${k})" style="font-size:11px;padding:3px 8px">✕</button>` : ''}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group" style="margin-bottom:0"><label>Código do aluno na EVO *</label><input type="text" id="faltou-aluno-${k}" inputmode="numeric" placeholder="ex.: 20974">
+        <small style="color:var(--mid)">aparece na ficha do cliente na EVO</small></div>
+      <div class="form-group" style="margin-bottom:0"><label>De quem seria a venda?</label><select id="faltou-consultora-${k}">
+        <option value="">Não sei (a regra diz de quem é)</option>${consultorasPesquisa().map(c => `<option value="${escHtml(c)}">${escHtml(shortName(c))}</option>`).join('')}</select></div>
+    </div>
+    <div style="margin:8px 0 4px;font-size:13px;font-weight:700">O que procurar</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px">${FALTOU_PARTES.map(([v, t]) => `<label><input type="radio" name="faltou-parte-${k}" value="${v}"${v === 'matricula' ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+    <div class="form-group" style="margin:8px 0 0"><label>Nome do aluno (opcional: confere se o código está certo)</label><input type="text" id="faltou-nome-${k}" placeholder="Nome e sobrenome"></div>
+    <div id="faltou-res-${k}" style="margin-top:8px;font-size:13px"></div></div>`;
+}
+// aviso que uma consultora já mandou desse aluno (o coordenador lê todos os da unidade dele)
+function avisoParaCoord(f) {
+  const d = ddmmFaltou;
+  if (f.situacao === 'coordenador') return `${f.quem} já avisou esse aluno em ${d(f.criado_em)}: o aviso espera sua decisão em Disputas → Vendas que faltaram.`;
+  return `${f.quem} já avisou esse aluno em ${d(f.criado_em)}: ${FALTOU_SIT[f.situacao] || f.situacao}.`;
+}
+function pesquisaHtml(r, pedido, k) {
+  if (!r || r.erro) return respostaFaltouHtml(r);
+  const aviso = FALTOU.find(f => f.mes === MONTH && String(f.aluno) === pedido.aluno && partesCruzam(f.parte, pedido.parte));
+  let acao = '';
+  if (r.situacao === 'falta') acao = r.pode_incluir ? `<button class="btn-sm btn-approve" onclick="incluirPesquisa(${k}, this)">Incluir na lista</button>`
+    : `<span style="color:var(--mid)">Daqui só dá para incluir vendas do mês que fechou. Para ${escHtml(MONTH)}, use "+ Adicionar Venda".</span>`;
+  else if (r.situacao === 'coordenador') acao = `<button class="btn-sm btn-transfer" onclick="incluirMesmoAssimPesquisa(${k})">Incluir mesmo assim</button>`;
+  return `<div>${aviso ? `<div style="margin-bottom:4px">📌 ${escHtml(avisoParaCoord(aviso))}</div>` : ''}${FALTOU_ICONE[r.situacao] || 'ℹ️'} ${escHtml(r.explicacao)}
+    ${acao ? `<div class="faltou-botoes" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${acao}</div>` : ''}</div>`;
+}
+async function pesquisarFaltou() {
+  const btn = document.getElementById('faltou-enviar');
+  btn.disabled = true;
+  for (let k = 0; k < faltouBlocos; k++) {
+    const bloco = document.querySelector(`.faltou-bloco[data-k="${k}"]`);
+    if (!bloco) continue;
+    const v = (id) => (document.getElementById(id)?.value || '').trim();
+    const pedido = { aluno: v(`faltou-aluno-${k}`).replace(/\D/g, ''), nome: v(`faltou-nome-${k}`), consultora: v(`faltou-consultora-${k}`),
+      parte: document.querySelector(`input[name="faltou-parte-${k}"]:checked`)?.value || 'matricula' };
+    const res = document.getElementById(`faltou-res-${k}`);
+    const ant = pesquisasFaltou[k];
+    if (ant && ant.r?.situacao && JSON.stringify(ant.pedido) === JSON.stringify(pedido)) continue;   // já pesquisado (com resposta)
+    if (!/^\d{1,9}$/.test(pedido.aluno)) { res.innerHTML = '<span style="color:#c62828">Informe o código do aluno na EVO (só números).</span>'; continue; }
+    res.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Pesquisando na EVO…</span></span>';
+    const r = await chamarFaltou({ mes: MONTH, ...pedido });
+    pesquisasFaltou[k] = { pedido, r };
+    res.innerHTML = pesquisaHtml(r, pedido, k);
+  }
+  btn.disabled = false;
+}
+async function incluirPesquisa(k, btn) {
+  if (soOlhar()) return;
+  const p = pesquisasFaltou[k], caixa = btn?.closest('.faltou-botoes');
+  if (!p || !caixa) return;
+  caixa.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Incluindo na lista…</span></span>';
+  const r = await chamarFaltou({ mes: MONTH, ...p.pedido, incluir: true });
+  if (r?.situacao === 'incluida') faltouMudou = true;   // ao fechar, a página relê a lista
+  caixa.outerHTML = `<div style="margin-top:8px;font-weight:700">${r?.erro ? `<span style="color:#c62828">⚠️ ${escHtml(r.erro)}</span>` : `${FALTOU_ICONE[r?.situacao] || 'ℹ️'} ${escHtml(r?.explicacao || '')}`}</div>`;
+}
+function incluirMesmoAssimPesquisa(k) {
+  const p = pesquisasFaltou[k];
+  if (!p) return;
+  closeModal('modal-faltou');
+  abrirIncluirManual({ aluno: p.pedido.aluno, parte: p.pedido.parte, quem: p.pedido.consultora, nome_evo: p.r.aluno_evo, nome_digitado: p.pedido.nome,
+    unidade: p.r.unidade, analise: p.r.analise }, null);
 }
 function fecharFaltou() {
   closeModal('modal-faltou');
@@ -3356,9 +3447,12 @@ function painelFaltou() {
 }
 function incluirFaltou(id) {
   const f = FALTOU.find(x => x.id === id);
-  if (!f) return;
+  if (f) abrirIncluirManual(f, f.id);
+}
+// f: o aviso da consultora (idAviso = o id dele) ou a pesquisa do coordenador (idAviso = null: não há aviso para aprovar)
+function abrirIncluirManual(f, idAviso) {
   openAddSaleModal();
-  pendingFaltou = { id: f.id, evo_id: f.aluno, parte: f.parte };
+  pendingFaltou = { id: idAviso, evo_id: f.aluno, parte: f.parte };
   const dep = (f.analise?.depuracao || [])[0] || {};
   const sel = document.getElementById('add-consultant');
   if (f.quem && ![...(sel.options || [])].some(o => o.value === f.quem)) sel.innerHTML += `<option value="${escHtml(f.quem)}">${escHtml(shortName(f.quem))}</option>`;
@@ -3374,7 +3468,8 @@ function incluirFaltou(id) {
   document.getElementById('add-commission').value = '';
   document.getElementById('add-meta').checked = !(f.parte === 'rematricula' && dep.kind === 'renewal');
   document.getElementById('add-sale-title').textContent = 'Incluir venda que faltou';
-  document.getElementById('add-sale-sub').textContent = `Aviso de ${f.quem}: confira o valor do bônus antes de salvar.`;
+  document.getElementById('add-sale-sub').textContent = idAviso ? `Aviso de ${f.quem}: confira o valor do bônus antes de salvar.`
+    : 'Pela regra essa venda fica de fora: confira a consultora e o valor do bônus antes de salvar.';
 }
 async function recarregarFaltou() {
   const { data } = await db.from('bonus_vendas_faltando').select('*').eq('mes', MONTH).order('criado_em', { ascending: false });
@@ -3403,27 +3498,39 @@ function tagZerado(s) {
 }
 
 // Coordenador: contratos com valor zerado do mês (vale / não vale)
+// 10/12/2026 (Kaique: "estou apertando não vale e nada acontece"): a decisão gravava, mas o cartão ficava igual, com os mesmos
+// botões. Agora só o que espera decisão fica em cartão; o decidido vai para "Decididos" (com "Mudar") e aparece a confirmação.
+let zeradoAviso = null;   // { line_id, unit, decisao }: a última decisão, para a frase de confirmação
 function painelZerados(sales) {
   const zerados = sales.filter(s => s.valor_zerado && !s._manual && (!activeUnit || s.unit === activeUnit));
   if (!zerados.length) return '';
-  const pend = zerados.filter(s => s._zerado === 'pendente').length;
+  const pend = zerados.filter(s => s._zerado === 'pendente'), feitos = zerados.filter(s => s._zerado !== 'pendente');
   const brl = (v) => v == null ? '—' : `R$ ${money(v)}`;
+  const botoes = (s, mudar) => `<button class="btn-primary"${mudar ? ' style="padding:6px 12px;font-size:12px"' : ''} onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'vale')">Vale</button>
+        <button class="btn-cancel"${mudar ? ' style="padding:6px 12px;font-size:12px"' : ''} onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'nao_vale')">Não vale</button>`;
   const linha = (s) => {
     const e = s.contrato_evo || {};
-    const situ = s._zerado === 'pendente' ? '<span class="tag" style="background:#fff8e1;color:#8d6e00">Aguardando</span>'
-      : s._zerado === 'vale' ? '<span class="tag" style="background:#e8f5e9;color:#2e7d32">Vale</span>' : '<span class="tag" style="background:#ffebee;color:#c62828">Não vale</span>';
     return `<div class="dispute-card">
-      <div class="dispute-meta">${situ} <strong>#${escHtml(s.id)}</strong> ${escHtml(s.student || '')} <span style="color:var(--mid);font-size:13px">${escHtml(s.unit_label || s.unit)} · ${escHtml(s.date || '')}</span></div>
+      <div class="dispute-meta"><span class="tag" style="background:#fff8e1;color:#8d6e00">Aguardando</span> <strong>#${escHtml(s.id)}</strong> ${escHtml(s.student || '')} <span style="color:var(--mid);font-size:13px">${escHtml(s.unit_label || s.unit)} · ${escHtml(s.date || '')}</span></div>
       <div style="font-size:13px;margin:6px 0">${escHtml(s.contract || '')} · ${escHtml(roleLabel(s) || '')} · ${escHtml(shortName(s.consultant || ''))}</div>
-      <div style="font-size:12px;color:var(--mid)">Na EVO: preço ${brl(e.preco)} · desconto ${brl(e.desconto)} · cobrado na venda ${brl(e.cobrado)}${e.mensal != null ? ` · mensalidade seguinte ${brl(e.mensal)}` : ''}${s._zerado_obs ? ` · obs.: ${escHtml(s._zerado_obs)}` : ''}</div>
-      <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
-        <button class="btn-primary" onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'vale')">Vale</button>
-        <button class="btn-cancel" onclick="decidirZerado(${jsArg(s.line_id)},${jsArg(s.unit)},'nao_vale')">Não vale</button>
-      </div></div>`;
+      <div style="font-size:12px;color:var(--mid)">Na EVO: preço ${brl(e.preco)} · desconto ${brl(e.desconto)} · cobrado na venda ${brl(e.cobrado)}${e.mensal != null ? ` · mensalidade seguinte ${brl(e.mensal)}` : ''}</div>
+      <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">${botoes(s, false)}</div></div>`;
   };
-  return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Contratos com valor zerado (${zerados.length}${pend ? ` · ${pend} aguardando` : ''})</h3>
+  const feito = (s) => {
+    const vale = s._zerado === 'vale';
+    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--gray)">
+      <span class="tag" style="background:${vale ? '#e8f5e9;color:#2e7d32' : '#ffebee;color:#c62828'}">${vale ? 'Vale' : 'Não vale'}</span>
+      <span><b>#${escHtml(s.id)}</b> ${escHtml(s.student || '')} · ${escHtml(shortName(s.consultant || ''))}${s._zerado_obs ? ` · "${escHtml(s._zerado_obs)}"` : ''}</span>
+      <span style="margin-left:auto;display:flex;gap:6px"><span style="color:var(--mid);align-self:center">Mudar:</span>${botoes(s, true)}</span></div>`;
+  };
+  const ult = zeradoAviso && zerados.find(s => s.line_id === zeradoAviso.line_id && s.unit === zeradoAviso.unit);
+  const confirmacao = ult ? `<div class="faixa" style="display:block;margin-bottom:12px;background:#e8f5e9;color:#1b5e20">✅ Salvo: #${escHtml(ult.id)} ${escHtml(ult.student || '')} — ${ult._zerado === 'vale'
+    ? 'vale (entra com o valor da tabela)' : 'não vale (fica com R$ 0 e fora da meta)'}. A consultora vê a decisão na lista dela.</div>` : '';
+  zeradoAviso = null;
+  return `<h3 style="font-size:15px;font-weight:800;margin:6px 0 12px">Contratos com valor zerado (${pend.length ? `${pend.length} aguardando sua decisão` : 'todos decididos'})</h3>
     <p class="page-sub" style="margin-top:-6px">Contrato vendido sem nada a receber na EVO não paga sozinho: decida se vale. Enquanto não decidir, fica com R$ 0 e fora da meta.</p>
-    ${zerados.map(linha).join('')}`;
+    ${confirmacao}${pend.map(linha).join('')}
+    ${feitos.length ? `<details style="margin:6px 0 18px"${pend.length ? '' : ' open'}><summary style="cursor:pointer;font-size:13px;font-weight:700">Decididos (${feitos.length})</summary>${feitos.map(feito).join('')}</details>` : ''}`;
 }
 
 async function decidirZerado(lineId, unit, decisao) {
@@ -3434,6 +3541,7 @@ async function decidirZerado(lineId, unit, decisao) {
   if (error) { alert('Não foi possível salvar a decisão: ' + error.message); return; }
   const { data } = await db.from('bonus_decisoes').select('*').eq('mes', MONTH);
   DECISOES = (data || []).filter(r => unidadePermitida(r.unidade));
+  zeradoAviso = { line_id: lineId, unit, decisao };
   buildSectionNav();
   renderSection('disputes');
 }
@@ -3752,7 +3860,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261210155411'),
+      import('../shared/bonus-config-editor.js?v=20261210162836'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -3995,7 +4103,7 @@ async function submitAddSale() {
   renderSection('sales');
   const res = await sbAddManualSale(newSale);
   // venda que faltou incluída pelo coordenador: o aviso da consultora fica "aprovado" com a venda manual
-  if (faltou && !res?.error) await decidirFaltou(faltou.id, 'aprovada', null, lineId);
+  if (faltou?.id && !res?.error) await decidirFaltou(faltou.id, 'aprovada', null, lineId);
 }
 
 // ══════════════════════════════════════════════
