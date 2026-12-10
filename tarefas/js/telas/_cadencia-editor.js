@@ -1,8 +1,8 @@
 // Editor da cadência do risco de abandono (plano D, 02/12/2026), usado na trilha (passo "Listas automáticas") e em
 // Configurações → EVO → Risco de abandono. Cada contato: com mais de quantos dias sem vir ele sai e a mensagem do WhatsApp.
 // O banco recusa cadência inválida (controle_salvar_config, migração 224) e a rotina escolhe o contato (functions/evo/cadencia.ts).
-import { esc, toast, erro } from '../ui.js?v=20261210163038';
-import { validarCadencia, lerCadencia, linhasDoEditor, cadenciaMudou } from '../cadencia.js?v=20261210163038';
+import { esc, toast, erro } from '../ui.js?v=20261210163211';
+import { validarCadencia, lerCadencia, linhasDoEditor, cadenciaMudou } from '../cadencia.js?v=20261210163211';
 
 const MAX_CONTATOS = 10;
 
