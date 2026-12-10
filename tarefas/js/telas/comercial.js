@@ -2,12 +2,12 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261210163211';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261210163211';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261210163211';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261210163211';
-import { resumoContatos } from '../painel-regras.js?v=20261210163211';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261210163211';
+import * as dados from '../dados.js?v=20261210165646';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261210165646';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261210165646';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261210165646';
+import { resumoContatos } from '../painel-regras.js?v=20261210165646';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261210165646';
 
 let escolhido = null;
 
