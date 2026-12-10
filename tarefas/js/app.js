@@ -1,14 +1,14 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261209213603';
-import * as dados from './dados.js?v=20261209213603';
-import { seloLicenca } from './conta-regras.js?v=20261209213603';
-import { hojeSP } from './regras.js?v=20261209213603';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261209213603';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261209213603';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261209213603';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261209213603';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261209213603';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261209213603';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261209223208';
+import * as dados from './dados.js?v=20261209223208';
+import { seloLicenca } from './conta-regras.js?v=20261209223208';
+import { hojeSP } from './regras.js?v=20261209223208';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261209223208';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261209223208';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261209223208';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261209223208';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261209223208';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261209223208';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -235,6 +235,7 @@ async function mostrarConta() {
   try {
     const c = await dados.minhaConta();
     if (!c?.nome) return;
+    if (c.interna) { location.replace('../master/'); return; }   // conta da equipe WasFit não tem Central: escolhe a academia no painel (09/12)
     if (c.ativa === false && !c.master) {   // academia bloqueada ou encerrada (27/11/2026): só o master entra
       document.body.innerHTML = `<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:var(--fonte)"><div class="cartao" style="max-width:440px;text-align:center">
         <h2 style="margin-bottom:8px">${c.encerrada ? 'Academia encerrada' : 'Acesso suspenso'}</h2>
@@ -249,13 +250,13 @@ async function mostrarConta() {
     const logo = escuro ? (c.logo_claro || c.logo_escuro) : (c.logo_escuro || c.logo_claro);
     if (logo) $('conta-logo').src = /^https?:/.test(logo) ? logo : `../${logo}`; else $('conta-logo').hidden = true;
     $('conta-box').hidden = false;
-    // master admin: a etiqueta da academia vira o botão para trocar de academia (painel das academias no login)
-    if (c.master) {
+    // equipe WasFit (dono, master, suporte): a etiqueta da academia vira o botão para trocar de academia (painel das academias)
+    if (c.equipe) {
       const box = $('conta-box');
       box.classList.add('trocavel');
       box.classList.toggle('outra', !!c.em_outra_conta);
       box.setAttribute('role', 'button'); box.tabIndex = 0;
-      box.title = c.em_outra_conta ? `Você (master) está vendo ${c.nome}. Clique para trocar de academia.` : 'Trocar de academia';
+      box.title = c.em_outra_conta ? `Você (WasFit) está vendo ${c.nome}. Clique para trocar de academia.` : 'Trocar de academia';
       const ir = () => { location.href = '../master/'; };
       box.addEventListener('click', ir);
       box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
@@ -289,7 +290,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261209213603`);
+    const tela = await import(`./telas/${modulo}.js?v=20261209223208`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -389,7 +390,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261209213603`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261209223208`).catch(() => {});
 }
 try {
   await carregarBase();

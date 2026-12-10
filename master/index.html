@@ -9,8 +9,8 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261209213603">
-<link rel="stylesheet" href="master.css?v=20261209213603">
+<link rel="stylesheet" href="../shared/marca.css?v=20261209223208">
+<link rel="stylesheet" href="master.css?v=20261209223208">
 </head>
 <body>
 <header class="topo">
@@ -33,7 +33,7 @@
   <section class="cabeca">
     <div><h1>Academias na Wasfit gestão</h1>
     <p class="dica" id="atualizado"><span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></span></p></div>
-    <button class="btn" id="nova" type="button">+ Nova academia</button>
+    <button class="btn" id="nova" type="button" hidden>+ Nova academia</button>
   </section>
   <section class="numeros" id="numeros" aria-label="Resumo"></section>
   <section class="cartao">
@@ -48,9 +48,9 @@
       <tbody id="linhas"></tbody>
     </table></div>
     <p class="dica rodape">Saúde: <b>verde</b> = em dia e em uso · <b>amarelo</b> = licença vencendo, sem contatos na semana ou 7+ dias sem ninguém entrar · <b>vermelho</b> = licença vencida, 30 dias sem contatos ou 14+ dias sem acesso.
-      Receita mensal soma o valor das academias ativas. Academia inativa ainda consegue entrar (o bloqueio vem com a cobrança).</p>
+      <span id="rodape-receita" hidden>Receita mensal soma o valor das academias ativas.</span> Academia inativa ainda consegue entrar (o bloqueio vem com a cobrança).</p>
   </section>
-  <section class="cartao" aria-labelledby="hist-titulo">
+  <section class="cartao" id="historico" hidden aria-labelledby="hist-titulo">
     <div class="hist-cabeca"><h2 id="hist-titulo">Histórico por mês</h2>
       <label class="dica">Mostrar <select id="hist-meses"><option value="6">6 meses</option><option value="12" selected>12 meses</option><option value="24">24 meses</option></select></label></div>
     <div class="tabela-wrap"><table class="tabela hist">
@@ -59,6 +59,15 @@
     </table></div>
     <p class="dica rodape">Receita contratada = soma do valor mensal das academias ativas no fim do mês. Recebido = cobranças marcadas como pagas no mês.
       O sistema tira uma foto de cada academia todo dia às 23h50; mês marcado com * foi calculado pela situação de hoje (sem foto guardada).</p>
+  </section>
+  <section class="cartao" id="equipe" hidden aria-labelledby="eq-titulo">
+    <div class="hist-cabeca"><h2 id="eq-titulo">Equipe WasFit</h2><button class="btn" id="eq-add" type="button">+ Adicionar pessoa</button></div>
+    <p class="dica">Dono e master veem e fazem tudo aqui (o dono não muda). O suporte entra nas academias ativas e age como gestor geral lá dentro, sem ver valores nem cobranças.</p>
+    <div class="tabela-wrap"><table class="tabela">
+      <thead><tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="eq-linhas"></tbody>
+    </table></div>
+    <p class="msg" id="eq-msg" role="alert"></p>
   </section>
   <p class="msg" id="msg" role="alert"></p>
 </main>
@@ -93,6 +102,19 @@
   </form>
 </dialog>
 
-<script type="module" src="master.js?v=20261209213603"></script>
+<dialog id="dlg-equipe" aria-labelledby="eq-dlg-titulo">
+  <form method="dialog" id="eq-form">
+    <h2 id="eq-dlg-titulo">Adicionar pessoa à equipe WasFit</h2>
+    <label class="campo">Nome<input id="eq-nome" required maxlength="80"></label>
+    <label class="campo">E-mail<input id="eq-email" type="email" required></label>
+    <label class="campo">Papel<select id="eq-papel"><option value="suporte">Suporte</option><option value="master">Master</option></select></label>
+    <p class="dica" id="eq-dica-papel"></p>
+    <p class="dica">A pessoa recebe por e-mail o link para criar a senha (o mesmo convite das academias).</p>
+    <p class="msg" id="eq-dlg-msg" role="alert"></p>
+    <div class="acoes"><button class="btn sec" value="cancelar" type="submit" formnovalidate>Cancelar</button><button class="btn" value="adicionar" type="submit" id="eq-salvar">Adicionar</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="master.js?v=20261209223208"></script>
 </body>
 </html>

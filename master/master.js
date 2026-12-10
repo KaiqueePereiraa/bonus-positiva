@@ -1,8 +1,12 @@
 // Painel master da WasFit (26/11/2026): todas as academias do sistema — cadastradas, ativas e inativas, saúde (licença e
-// uso), receita mensal — com "Entrar" e "Editar". Só o master admin (o banco recusa os outros com "Só o master admin.").
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261209213603';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261209213603';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261209213603';
+// uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
+// 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
+// Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261209223208';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261209223208';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261209223208';
+import { podeVer } from './equipe-regras.js?v=20261209223208';
+import { montarEquipe } from './equipe.js?v=20261209223208';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,6 +15,8 @@ const SAUDE = { verde: 'Saudável', amarelo: 'Atenção', vermelho: 'Em risco', 
 let contas = [];
 let trilhas = new Map();   // conta_id → passo da trilha do 1º acesso (master_trilhas)
 let filtro = 'todas';
+let pode = podeVer(null);   // o que o papel na equipe deixa ver (master_painel().papel)
+let equipeMontada = false;
 
 const logoDe = (c) => {
   const escuro = document.documentElement.dataset.tema === 'escuro';
@@ -26,7 +32,7 @@ function numeros(r) {
     card('Em uso nesta semana', r.emUso, r.paradas ? `${n(r.paradas, 'parada', 'paradas')} (sem contatos em 7 dias)` : `${r.contatos7d.toLocaleString('pt-BR')} contatos em 7 dias`),
     card('Precisam de atenção', r.emRisco, r.emRisco ? 'licença, uso ou acesso' : 'tudo em dia', r.emRisco ? 'laranja' : ''),
     card('Licença', r.licencaVencida + r.licencaVencendo, `${r.licencaVencida} vencida${r.licencaVencida === 1 ? '' : 's'} · ${r.licencaVencendo} vencendo${r.semLicenca ? ` · ${r.semLicenca} sem data` : ''}`, r.licencaVencida ? 'vermelho' : r.licencaVencendo ? 'laranja' : ''),
-    card('Receita mensal', reais(r.receitaMensal), r.semValor ? `${n(r.semValor, 'academia', 'academias')} sem valor cadastrado` : 'academias ativas'),
+    pode.dinheiro ? card('Receita mensal', reais(r.receitaMensal), r.semValor ? `${n(r.semValor, 'academia', 'academias')} sem valor cadastrado` : 'academias ativas') : '',
   ].join('');
 }
 
@@ -45,13 +51,13 @@ function linhas(agora) {
         <div><b>${esc(c.nome)}</b><span class="sub">${c.casa ? 'sua academia' : `desde ${new Date(c.criado_em).toLocaleDateString('pt-BR')}`}${c.atual ? ' · você está aqui' : ''}</span></div></td>
       <td>${c.apagada_em ? '<span class="saude inativa">Apagada</span>' : c.encerrada_em ? `<span class="saude vermelho">Encerrada</span><span class="sub">apaga em ${new Date(`${c.apagar_em}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>`
         : `<span class="saude ${s.nivel}">${SAUDE[s.nivel]}</span><span class="sub" title="${esc(s.motivos.join(' · '))}">${esc(s.motivos[0])}</span>`}</td>
-      <td>${c.plano ? esc(c.plano) : '<span class="dica">—</span>'}<span class="sub">${Number(c.valor_mensal) > 0 ? `${reais(c.valor_mensal)}/mês` : 'sem valor'}</span>${c.cobranca_aberta ? `<span class="sub" style="color:${c.cobranca_aberta.status === 'vencida' ? 'var(--texto-perigo)' : 'inherit'}">${c.cobranca_aberta.status === 'vencida' ? 'cobrança vencida' : 'cobrança aberta'} · ${reais(c.cobranca_aberta.valor)}</span>` : ''}${c.bloqueio_motivo ? `<span class="sub" style="color:var(--texto-perigo)">bloqueada: ${esc(c.bloqueio_motivo)}</span>` : ''}</td>
+      <td>${c.plano ? esc(c.plano) : '<span class="dica">—</span>'}${!pode.dinheiro ? '' : `<span class="sub">${Number(c.valor_mensal) > 0 ? `${reais(c.valor_mensal)}/mês` : 'sem valor'}</span>`}${pode.dinheiro && c.cobranca_aberta ? `<span class="sub" style="color:${c.cobranca_aberta.status === 'vencida' ? 'var(--texto-perigo)' : 'inherit'}">${c.cobranca_aberta.status === 'vencida' ? 'cobrança vencida' : 'cobrança aberta'} · ${reais(c.cobranca_aberta.valor)}</span>` : ''}${c.bloqueio_motivo ? `<span class="sub" style="color:var(--texto-perigo)">bloqueada: ${esc(c.bloqueio_motivo)}</span>` : ''}</td>
       <td>${sl ? `<span class="selo ${sl.cor}" title="${esc(sl.dica)}">${esc(sl.texto)}</span>` : '<span class="dica">sem data</span>'}</td>
       <td>${configHtml(trilhas.get(c.id))}</td>
       <td>${n(c.unidades || 0, 'unidade', 'unidades')}<span class="sub">${n(c.usuarios || 0, 'usuário', 'usuários')} · ${n(c.consultoras || 0, 'consultora', 'consultoras')}</span></td>
       <td><b>${(c.contatos_7d || 0).toLocaleString('pt-BR')}</b> <span class="dica">em 7 dias</span><span class="sub">${(c.contatos_30d || 0).toLocaleString('pt-BR')} em 30 dias</span></td>
       <td>${haQuanto(c.ultimo_login, agora)}</td>
-      <td class="acoes"><button class="btn ${c.atual ? '' : 'sec'}" data-entrar="${esc(c.id)}">${c.atual ? 'Continuar' : 'Entrar'}</button><button class="btn sec" data-editar="${esc(c.id)}">Editar</button></td></tr>`;
+      <td class="acoes">${pode.editar || (c.ativa !== false && !c.encerrada_em) ? `<button class="btn ${c.atual ? '' : 'sec'}" data-entrar="${esc(c.id)}">${c.atual ? 'Continuar' : 'Entrar'}</button>` : ''}${pode.editar ? `<button class="btn sec" data-editar="${esc(c.id)}">Editar</button>` : ''}</td></tr>`;
   }).join('') || `<tr><td colspan="9" class="vazio">Nenhuma academia neste filtro.</td></tr>`;
 }
 
@@ -84,6 +90,10 @@ async function carregar() {
   const [{ data, error }, tr] = await Promise.all([sb.rpc('master_painel'), sb.rpc('master_trilhas')]);
   if (error) throw error;
   contas = data?.contas || [];
+  pode = podeVer(data?.papel);
+  $('nova').hidden = !pode.editar;
+  $('historico').hidden = !pode.editar;
+  $('rodape-receita').hidden = !pode.dinheiro;
   trilhas = new Map(((tr && !tr.error && tr.data) || []).map((t) => [t.conta_id, t]));
   const agora = Date.now();
   numeros(resumo(contas, agora));
@@ -91,7 +101,8 @@ async function carregar() {
   linhas(agora);
   $('atualizado').textContent = `Atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${n(contas.length, 'academia', 'academias')} no sistema`;
   $('conteudo').setAttribute('aria-busy', 'false');
-  historico();
+  if (pode.editar) historico();
+  if (pode.equipe && !equipeMontada) { equipeMontada = true; montarEquipe($('equipe'), sb).catch((e) => { $('msg').textContent = e?.message || 'Não foi possível carregar a equipe.'; }); }
 }
 
 async function entrar(c, b) {
@@ -163,7 +174,7 @@ else {
   $('quem').textContent = perfil.email;
   try { await carregar(); }
   catch (e) {
-    if (/master admin/i.test(e?.message || '')) location.replace('../index.html');   // não é o master: volta para o login
+    if (/master admin|equipe WasFit/i.test(e?.message || '')) location.replace('../index.html');   // não é da equipe WasFit: volta para o login
     else { $('atualizado').textContent = ''; $('msg').textContent = 'Não foi possível carregar as academias. Atualize a página.'; }
   }
 }
@@ -269,4 +280,4 @@ async function cobrancaHtml(c) {
   };
 }
 
-$('hist-meses').addEventListener('change', () => historico());
+$('hist-meses').addEventListener('change', () => { if (pode.editar) historico(); });
