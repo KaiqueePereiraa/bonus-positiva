@@ -180,6 +180,8 @@ export function checarCentral(versao) {
     if (!ok(c.bom) || !ok(c.otimo)) return `Na equipe "${e.nome}", os % da Central precisam ficar entre 0% e 100%.`;
     if (Number(c.otimo) < Number(c.bom)) return `Na equipe "${e.nome}", o % do Ótimo não pode ser menor que o do Bom.`;
     if (!(Number(c.bom) > 0 || Number(c.otimo) > 0)) return `Na equipe "${e.nome}", ponha pelo menos um % maior que 0 na Central (ou desligue).`;
+    const m = c.regua_minima;   // piso C (09/12/2026): pontos por semana; vazio = sem piso
+    if (m != null && m !== '' && !(Number.isFinite(Number(m)) && Number(m) >= 0 && Number(m) <= 500)) return `Na equipe "${e.nome}", a régua mínima da Central precisa ficar entre 0 e 500 pontos (ou vazia).`;
   }
   return '';
 }

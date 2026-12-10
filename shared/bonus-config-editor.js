@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261209201826';
+import * as M from './bonus-motor.js?v=20261209213603';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -48,8 +48,9 @@ export function campoCentral(e, i) {
     <label class="chk"><input type="checkbox" data-acao-sel="central" data-re="1" ${c ? 'checked' : ''}> Paga um % a mais pela Central de Tarefas</label>
     ${c ? `<div class="linha" style="margin-top:8px">
       <label>% no Bom<span><input type="number" min="0" max="100" step="1" data-t="n" data-k="equipes.${i}.central.bom" value="${esc(c.bom ?? '')}"> % a mais na semana</span></label>
-      <label>% no Ótimo<span><input type="number" min="0" max="100" step="1" data-t="n" data-k="equipes.${i}.central.otimo" value="${esc(c.otimo ?? '')}"> % a mais na semana</span></label></div>
-    <p class="dica">O % é sobre o que a consultora ganhou na semana. Bom = 70% dos pontos da régua; Ótimo = 90%. A régua é a melhor média de pontos de uma consultora no mês anterior (nunca desce). Só paga na semana em que ela bate o Básico e o mínimo da Central${e?.bonus_equipe?.trava_saidas ? ', e no mês em que a equipe vende pelo menos as saídas' : ''}. Sem pontos no mês anterior ainda não há régua: começa a pagar depois do 1º mês com pontos.</p>` : ''}</div>`;
+      <label>% no Ótimo<span><input type="number" min="0" max="100" step="1" data-t="n" data-k="equipes.${i}.central.otimo" value="${esc(c.otimo ?? '')}"> % a mais na semana</span></label>
+      <label title="A régua nunca fica abaixo deste número. Vazio = sem piso (a régua sai só depois do 1º mês com pontos)">Régua mínima<span><input type="number" min="0" max="500" step="1" data-t="n" data-k="equipes.${i}.central.regua_minima" value="${esc(c.regua_minima ?? '')}" placeholder="sem piso"> pontos por semana</span></label></div>
+    <p class="dica">O % é sobre o que a consultora ganhou na semana. Bom = 70% dos pontos da régua; Ótimo = 90%. A régua é a melhor média de pontos de uma consultora no mês anterior (nunca desce) e nunca fica abaixo da régua mínima. Só paga na semana em que ela bate o Básico e o mínimo da Central${e?.bonus_equipe?.trava_saidas ? ', e no mês em que a equipe vende pelo menos as saídas' : ''}. Sem régua mínima e sem pontos no mês anterior, ainda não há régua: começa a pagar depois do 1º mês com pontos. Com a régua mínima, já paga no 1º mês.</p>` : ''}</div>`;
 }
 
 export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salvar, podeSalvar = true, aoSalvar } = {}) {
