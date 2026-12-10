@@ -1,7 +1,7 @@
 // Editor das regras do Bônus de uma academia (27/11/2026). Usado no Bônus → Configurações e no passo "Bônus" da trilha do
 // 1º acesso (Central). Edita uma versão (bonus_config) que vale a partir de um mês — meses que já fecharam não mudam.
 // Formato das regras: site/shared/bonus-motor.js. Salvar = função bonus_config_salvar (quem chama passa `salvar`).
-import * as M from './bonus-motor.js?v=20261209223208';
+import * as M from './bonus-motor.js?v=20261210124928';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (iso) => `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(0, 4)}`;
@@ -119,17 +119,18 @@ export function montarEditorBonus(el, { versoes = [], unidades = [], hoje, salva
       <td><select data-k="equipes.${i}.planos.${j}.modo"><option value="igual" ${p.modo !== 'contem' ? 'selected' : ''}>Nome igual</option><option value="contem" ${p.modo === 'contem' ? 'selected' : ''}>Contém</option></select></td>
       <td>R$ <input type="number" min="0" step="0.5" data-t="n" data-k="equipes.${i}.planos.${j}.venda" value="${esc(p.venda ?? '')}" placeholder="não conta"></td>
       ${e.renovacao?.paga ? `<td>R$ <input type="number" min="0" step="0.5" data-t="n" data-k="equipes.${i}.planos.${j}.renovacao" value="${esc(p.renovacao ?? '')}" placeholder="não paga"></td>
-        <td><input type="number" min="1" max="9" step="1" data-t="n" data-k="equipes.${i}.planos.${j}.degrau" value="${esc(p.degrau ?? '')}" placeholder="—" title="Nível do plano: trocar para um nível maior é upgrade" style="width:64px"></td>` : ''}
+        <td><input type="number" min="1" max="9" step="1" data-t="n" data-k="equipes.${i}.planos.${j}.degrau" value="${esc(p.degrau ?? '')}" placeholder="—" title="Nível do plano: trocar para um nível maior é upgrade" style="width:64px"></td>
+        <td style="text-align:center"><input type="checkbox" data-t="b" data-k="equipes.${i}.planos.${j}.renova_mensal" ${p.renova_mensal ? 'checked' : ''} title="A renovação deste plano paga todo mês, mesmo sendo contrato mensal (sem o mínimo de 12 meses)"></td>` : ''}
       <td><select data-t="n" data-k="equipes.${i}.planos.${j}.meta"><option value="1" ${(p.meta ?? 1) === 1 ? 'selected' : ''}>Inteira</option><option value="0.5" ${p.meta === 0.5 ? 'selected' : ''}>Meia</option><option value="0" ${p.meta === 0 ? 'selected' : ''}>Não conta</option></select></td>
       <td><button class="bt x" data-acao="tirar-plano" data-j="${j}" title="Tirar este plano">✕</button></td></tr>`).join('');
     return `<div class="caixa"><h4>Valor por plano</h4>
-      <p class="dica">Escreva o nome do contrato como está na EVO ("Nome igual") ou só um pedaço dele ("Contém", ex.: <i>Anual</i>). Valor vazio = o plano não conta. Meta: quanto a venda vale na meta da semana.${e.renovacao?.paga ? ' Renovação vazia = não paga. Nível (1, 2, 3…): trocar para um plano de nível maior paga o valor do upgrade.' : ''}</p>
+      <p class="dica">Escreva o nome do contrato como está na EVO ("Nome igual") ou só um pedaço dele ("Contém", ex.: <i>Anual</i>). Valor vazio = o plano não conta. Meta: quanto a venda vale na meta da semana.${e.renovacao?.paga ? ' Renovação vazia = não paga. Nível (1, 2, 3…): trocar para um plano de nível maior paga o valor do upgrade. Todo mês: a renovação deste plano paga mesmo sendo contrato mensal (ex.: Sem Fidelidade).' : ''}</p>
       <div class="linha" style="margin:8px 0"><label>Procurar<input type="text" data-busca="1" value="${esc(busca)}" placeholder="nome do plano"></label>
         <label>Plano que não está na lista<select data-k="equipes.${i}.plano_sem_regra">
           ${e.plano_sem_regra === 'positiva' ? '<option value="positiva" selected>Regra antiga do sistema (como era antes)</option>' : ''}
           <option value="nao_conta" ${e.plano_sem_regra === 'nao_conta' || !e.plano_sem_regra ? 'selected' : ''}>Não conta</option>
           <option value="revisar" ${e.plano_sem_regra === 'revisar' ? 'selected' : ''}>Entra com R$ 0 para o gestor revisar</option></select></label></div>
-      <table><thead><tr><th>Plano</th><th>Como achar</th><th>Venda</th>${e.renovacao?.paga ? '<th>Renovação</th><th title="Trocar para um plano de nível maior é upgrade">Nível</th>' : ''}<th>Meta</th><th></th></tr></thead><tbody>${linhas}</tbody></table>
+      <table><thead><tr><th>Plano</th><th>Como achar</th><th>Venda</th>${e.renovacao?.paga ? '<th>Renovação</th><th title="Trocar para um plano de nível maior é upgrade">Nível</th><th title="A renovação paga mesmo sendo contrato mensal">Todo mês</th>' : ''}<th>Meta</th><th></th></tr></thead><tbody>${linhas}</tbody></table>
       ${lista.length > mostrar.length ? `<button class="bt" data-acao="todos-planos" style="margin-top:8px">Mostrar os ${lista.length} planos</button>` : ''}
       <button class="bt" data-acao="mais-plano" style="margin-top:8px">+ Plano</button>
       <span class="dica" style="margin-left:8px">${(e.planos || []).length} plano(s)</span></div>`;

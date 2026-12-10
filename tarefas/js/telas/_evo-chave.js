@@ -2,9 +2,9 @@
 // O gestor digita a chave aqui; ela vai direto para a função evo-chave (testa na EVO e guarda no cofre) e nunca volta para a
 // tela: depois de salva, o cartão mostra só a situação (estadoDaChave). Os campos são limpos em qualquer resultado — menos
 // quando a chave enxerga várias filiais (precisa_filial): aí ela ainda NÃO foi salva e o gestor escolhe a filial e salva de novo.
-import * as dados from '../dados.js?v=20261209223208';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261209223208';
-import { estadoDaChave } from '../evo-chave-regras.js?v=20261209223208';
+import * as dados from '../dados.js?v=20261210124928';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261210124928';
+import { estadoDaChave } from '../evo-chave-regras.js?v=20261210124928';
 
 const AVISO = 'Peça ao suporte da EVO a chave de integração (API) desta unidade. Ela é testada na hora e fica guardada no cofre da plataforma: depois de salva, ninguém consegue ler de volta, nem você.';
 

@@ -11,7 +11,7 @@
 //       | { modo: 'saidas', faixas: [{ nome, chave, delta, pct }], abaixo,        → automática pelas saídas: Básico =
 //           semanas: 4, base_padrao, consultoras_padrao }                            média das saídas ÷ consultoras ÷ semanas
 //   planos: [{ texto, modo: 'igual'|'contem', venda (null = não conta), revisar, renovacao, upgrade, meta: 1|0.5|0,
-//              degrau, renda_extra }]
+//              degrau, renda_extra, renova_mensal (10/12/2026: a renovação paga mesmo de contrato mensal — Sem Fidelidade do Club) }]
 //   plano_sem_regra: 'positiva' (regras antigas do código) | 'nao_conta' | 'revisar'
 //   renovacao: { paga, upgrade: { valor } }        rematricula: { paga, dias }
 //   bonus_equipe: { modo: 'fixo', faixas: [{ vendas, valor }], quem, trava_saidas }

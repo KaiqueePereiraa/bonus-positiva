@@ -104,4 +104,5 @@ export const NOVIDADES = [
   { em: '2026-12-09', para: 'gestor', texto: 'Bônus recepção: ao incluir uma venda à mão, o Tipo agora tem Renovação (além de Novo e Rematrícula). A renovação paga, aparece como "Renovação" e já vem fora da meta, igual às renovações que vêm da EVO.' },
   { em: '2026-12-09', para: 'consultora', texto: 'O Meu dia abre mais rápido (cerca de 2 s). Sua carteira do mês, em "Seu mês", aparece sozinha uns segundos depois.' },
   { em: '2026-12-09', para: 'todos', texto: 'Tudo o que ainda está carregando mostra a logo da WasFit girando, até a parte chegar (antes aparecia só um texto ou um bloco cinza).' },
+  { em: '2026-12-10', para: 'gestor_geral', texto: 'Regras do Bônus: na tabela de planos há a coluna "Todo mês". Marcada, a renovação daquele plano paga mesmo sendo contrato mensal (sem o mínimo de 12 meses), com o valor da coluna Renovação — por exemplo, um plano sem fidelidade.' },
 ];
