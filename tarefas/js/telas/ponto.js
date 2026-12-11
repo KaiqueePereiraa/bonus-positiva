@@ -12,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211180052';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211180052';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211180052';
+import * as dados from '../dados.js?v=20261211182759';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211182759';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211182759';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261211180052';
-import { textoHorario } from '../horario-regras.js?v=20261211180052';
+} from '../ponto-gestor-regras.js?v=20261211182759';
+import { textoHorario } from '../horario-regras.js?v=20261211182759';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -151,7 +151,7 @@ export async function render(el, ctx, params = []) {
   const corpoBanco = (r) => {
     const ps = pessoasBanco();
     if (!ps.length) return vazio('Ninguém com código de ponto ainda.');
-    const semAcordo = r.acordo === 'nenhum';
+    const semAcordo = ['nenhum', 'repor'].includes(r.acordo);   // sem prazo de vencimento (425: o padrão também)
     const mesPassado = mesesParaEscolher()[1]?.valor;
     return `<p style="margin-bottom:6px"><b>${esc(conclusaoBanco(ps))}</b></p>
       <p class="dica" style="margin-bottom:10px">${esc(textoAcordo(r.acordo))}. Conta até ontem. <a href="#/configuracoes/horarios">Trocar o acordo</a></p>
@@ -243,7 +243,7 @@ export async function render(el, ctx, params = []) {
   async function lancarBanco(pessoaId, pre = {}) {
     const p = (bco?.pessoas || []).find((x) => x.id === pessoaId);
     const nome = p?.nome || pre.nome || '';
-    const semAcordo = (bco?.acordo || 'nenhum') === 'nenhum';
+    const semAcordo = ['nenhum', 'repor'].includes(bco?.acordo || 'repor');   // 425: no padrão a hora a mais é paga (folga não compensa)
     const tipos = Object.entries(TIPOS_LANCAMENTO).filter(([k]) => k !== 'folga' || !semAcordo);
     const n = p ? numerosBanco(p.banco) : null;
     const min = Math.max(0, Math.round(Number(pre.minutos) || 0));
@@ -256,7 +256,7 @@ export async function render(el, ctx, params = []) {
         <label class="campo">Dia (só no ajuste)<input class="ctrl" id="b-dia" type="date" max="${hojeSP()}" value="${hojeSP()}"></label></div>
       <label class="campo">Só no ajuste<select class="ctrl" id="b-lado"><option value="favor">A favor dela (horas a mais)</option><option value="contra">Contra ela (horas a menos)</option></select></label>
       <label class="campo">Motivo<input class="ctrl" id="b-motivo" maxlength="200" value="${esc(pre.motivo || '')}" placeholder="Ex.: hora extra paga na folha de novembro"></label>
-      ${semAcordo ? '<p class="dica" style="margin-top:8px">Sem acordo de banco de horas, folga não compensa hora extra: por isso não aparece "Dei folga".</p>' : ''}`,
+      ${semAcordo ? '<p class="dica" style="margin-top:8px">Neste acordo a hora a mais é paga no mês, então folga não compensa hora extra: por isso não aparece "Dei folga".</p>' : ''}`,
     { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Lançar', valor: 'ok' }] });
     if (r?.valor !== 'ok') return false;
     const c = r.campos;

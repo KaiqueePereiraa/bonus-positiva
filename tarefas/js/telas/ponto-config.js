@@ -3,11 +3,11 @@
 //   • código de ponto de cada pessoa (4 números): gerado aqui, aparece uma vez só para o gestor passar à pessoa;
 //   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral;
 //   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral;
-//   • banco de horas (419): o acordo da academia (padrão: sem acordo) e de quando vale — administrador geral.
+//   • banco de horas (419): o acordo da academia (425: padrão "repor") e de quando vale — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261211180052';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211180052';
-import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261211180052';
+import * as dados from '../dados.js?v=20261211182759';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211182759';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261211182759';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');
@@ -17,7 +17,7 @@ export async function montar(el, ctx) {
   const unidadeNome = (id) => cfg.unidades.find((u) => u.id === id)?.nome || (ctx?.nomeUnidade ? ctx.nomeUnidade(id) : '') || '—';
   const tol = cfg.tolerancia || { por_batida: 5, por_dia: 10 };
   const jor = cfg.jornada || { limite_semana_min: 2520, lei_min: 2520 };
-  const bco = cfg.banco || { acordo: 'nenhum', desde: null };
+  const bco = cfg.banco || { acordo: 'repor', desde: null };
   const recarregar = () => montar(el, ctx);
 
   el.innerHTML = `<h2 style="margin-top:26px">Ponto da equipe</h2>
@@ -58,7 +58,8 @@ export async function montar(el, ctx) {
     : `<p><b>${horasTxt(jor.limite_semana_min)} por semana.</b> Quem troca é o administrador geral.</p>`}
     </div>
     <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Banco de horas</h3>
-      <p class="dica">Sem acordo, a hora a mais é paga como hora extra no mês e a hora a menos é descontada (uma não compensa a outra). Com acordo, a hora a mais vira folga
+      <p class="dica">No padrão, a hora a menos fica no banco para a pessoa repor; a hora a mais primeiro abate o que ela deve e o resto é pago como hora extra no mês.
+        Sem acordo, a hora a mais é paga e a hora a menos é descontada no mês (uma não compensa a outra). Com acordo, a hora a mais vira folga
         até o prazo; o que passar do prazo, ou de 10 h no dia, é hora extra. O acordo precisa estar assinado: confirme com o contador antes de trocar.</p>
       ${cfg.pode_mudar_tolerancia ? `<div class="linha-acoes" style="align-items:flex-end">
         <label class="campo">Acordo<select class="ctrl" id="pt-banco-acordo">${ACORDOS_BANCO.map((a) => `<option value="${a.valor}" ${a.valor === bco.acordo ? 'selected' : ''}>${esc(a.texto)}</option>`).join('')}</select></label>

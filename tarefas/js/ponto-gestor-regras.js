@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211180052';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211182759';
 
 export { TIPOS, textoTipo };
 
@@ -61,9 +61,14 @@ export function acoesDoItem(it) {
     case 'pedido': return [{ acao: 'aprovar_pedido', rotulo: 'Aprovar' }, { acao: 'recusar_pedido', rotulo: 'Recusar' }, { acao: 'ver_dia', rotulo: 'Abrir o dia' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
     // 423: sem acordo, "Não vou descontar" tira as horas do banco (o "Já resolvi" só escondia o aviso e a dívida voltava)
-    case 'banco_deve': return /Não vou descontar/.test(it.acao || '')
-      ? [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'naodescontar', rotulo: 'Não vou descontar' }]
-      : [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
+    case 'banco_deve': {
+      const combinar = /Já combinei/.test(it.acao || ''), perdoar = /Não vou descontar/.test(it.acao || '');
+      // 425: padrão "repor" — repor (Já combinei), descontar ou perdoar
+      if (combinar && perdoar) return [{ acao: 'resolvi', rotulo: 'Já combinei' }, { acao: 'descontei', rotulo: 'Descontei' }, { acao: 'naodescontar', rotulo: 'Não vou descontar' }];
+      return perdoar
+        ? [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'naodescontar', rotulo: 'Não vou descontar' }]
+        : [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: combinar ? 'Já combinei' : 'Já resolvi' }];
+    }
     default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
   }
 }
@@ -279,6 +284,8 @@ export function resumoMes(t = {}) {
 // ── banco de horas (419) ──
 // Os números vêm de ponto_banco / meu_ponto (o banco faz a conta dia a dia); aqui só se agrupa e se escreve.
 export const ACORDOS_BANCO = [
+  // 425: padrão (sem acordo salvo): a hora a menos fica no banco para repor; a hora a mais abate o que deve e o resto é pago no mês
+  { valor: 'repor', texto: 'Padrão: a hora a menos fica no banco para repor; a hora a mais abate o que a pessoa deve e o resto é pago no mês' },
   { valor: 'nenhum', texto: 'Sem acordo de banco de horas: a hora a mais é paga e a hora a menos é descontada no mês' },
   { valor: 'mes', texto: 'Compensa no mesmo mês (acordo individual): o que sobrar no fim do mês é pago ou descontado' },
   { valor: '6meses', texto: 'Banco de até 6 meses (acordo individual por escrito)' },
@@ -369,6 +376,10 @@ export function textoMeuBanco(b) {
   const receber = n0(b.credito_min) + n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min);
   const descontar = n0(b.divida_min) + n0(b.a_descontar_min);
   if (!receber && !descontar) return `Seu banco de horas está zerado até ontem.${resto}`;
+  if (b.acordo === 'repor') {
+    return [receber ? `Hora extra a receber no fechamento do mês: ${horas(receber)}.` : '',
+      descontar ? `Horas a repor: ${horas(descontar)} (as horas a mais que você fizer abatem primeiro).` : ''].filter(Boolean).join(' ') + resto;
+  }
   if (b.acordo === 'nenhum' || !b.acordo) {
     return [receber ? `Hora extra a receber no fechamento do mês: ${horas(receber)}.` : '',
       descontar ? `Horas a descontar: ${horas(descontar)}.` : ''].filter(Boolean).join(' ') + resto;
