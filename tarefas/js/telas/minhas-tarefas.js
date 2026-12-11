@@ -1,7 +1,7 @@
 // Quadro da consultora: Atrasadas · Para fazer · Em andamento · Concluídas (o que está atrasado vem primeiro).
-import * as dados from '../dados.js?v=20261211164135';
-import { colunaQuadro, somarDias } from '../regras.js?v=20261211164135';
-import { esc, dataCurta, diaSemana, seloStatus, barra, STATUS, NOMES_CONTROLE, ROTA_CONTROLE, LISTAS_DIARIAS } from '../ui.js?v=20261211164135';
+import * as dados from '../dados.js?v=20261211165415';
+import { colunaQuadro, somarDias } from '../regras.js?v=20261211165415';
+import { esc, dataCurta, diaSemana, seloStatus, barra, STATUS, NOMES_CONTROLE, ROTA_CONTROLE, LISTAS_DIARIAS } from '../ui.js?v=20261211165415';
 
 const COLUNAS = [['atrasadas', 'Atrasadas'], ['para_fazer', 'Para fazer'], ['em_andamento', 'Em andamento'], ['concluidas', 'Concluídas']];
 

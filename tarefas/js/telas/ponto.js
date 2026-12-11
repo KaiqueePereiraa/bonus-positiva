@@ -5,19 +5,22 @@
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Semana (418): quem passou ou vai passar do limite (42 h), quem ficou abaixo do horário e quem tem horário que não cabe —
 //      cada número abre a lista; a semana passada e as de antes no seletor;
-//   4. Banco de horas (419): quem a empresa deve, quem deve, o que vence — cada número abre a lista, cada saldo abre os dias; lançar
+//   4. Atrasos do mês (420): a conclusão pronta, uma linha por pessoa (de quem perdeu mais tempo), os dias de cada uma e as
+//      planilhas (relatório do mês e espelho de todos, para o DP);
+//   5. Banco de horas (419): quem a empresa deve, quem deve, o que vence — cada número abre a lista, cada saldo abre os dias; lançar
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
-//   5. Espelho do mês de cada pessoa (com correção e planilha).
+//   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211164135';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211164135';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211164135';
+import * as dados from '../dados.js?v=20261211165415';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211165415';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211165415';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
-} from '../ponto-gestor-regras.js?v=20261211164135';
-import { textoHorario } from '../horario-regras.js?v=20261211164135';
+  conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos,
+} from '../ponto-gestor-regras.js?v=20261211165415';
+import { textoHorario } from '../horario-regras.js?v=20261211165415';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -96,6 +99,46 @@ export async function render(el, ctx, params = []) {
       .map((s) => `<option value="${s.valor}">${esc(s.texto)}</option>`).join('')}</select></div>
     <div id="pt-semana-corpo">${corpoSemana(sem)}</div></div>` : '';
 
+  // ── atrasos do mês (420): carrega depois do resto (um mês por pessoa, mais o mês passado) ──
+  let atr = null;
+  const atrDaUnidade = (r) => ({ ...r, pessoas: (r?.pessoas || []).filter(daUnidade) });
+  const corpoAtrasos = (r0) => {
+    const r = atrDaUnidade(r0);
+    if (!r.pessoas.length) return vazio('Ninguém bateu ponto neste mês.');
+    const dias = (id, txt) => `<button class="num-lista" data-atrdias="${id}" title="Ver os dias">${esc(String(txt))}</button>`;
+    return `<p style="margin-bottom:6px"><b>${esc(conclusaoAtrasos(r))}</b></p>
+      <p class="dica" style="margin-bottom:10px">Atraso conta quando a entrada passa de ${Number(r.tolerancia?.por_batida ?? 5)} min do horário. Toque no número para ver os dias.</p>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th>${unidade ? '' : '<th>Unidade</th>'}<th>Atrasos</th><th>Média por atraso</th>
+        <th>Média por dia trabalhado</th><th>Total no mês</th><th>Maior atraso</th><th>Mês passado</th><th>Saiu antes</th><th>Voltou tarde do intervalo</th><th>Saldo do mês</th></tr></thead><tbody>
+      ${linhasAtrasos(r).map((l) => `<tr><td class="nome">${esc(l.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(l.unidade))}</td>`}
+        <td>${l.atrasos ? dias(l.id, l.atrasos) : '0'}</td><td>${esc(l.media)}</td><td>${esc(l.mediaDia)}</td><td>${esc(l.total)}</td><td>${esc(l.maior)}</td>
+        <td class="dica">${esc(l.anterior)}</td><td>${l.saidas !== '—' ? dias(l.id, l.saidas) : '—'}</td>
+        <td>${l.intervalo !== '—' ? dias(l.id, l.intervalo) : '—'}</td><td>${esc(l.saldo)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  };
+  const atrasosHtml = comCodigo.length ? `<div class="cartao" style="margin-top:14px"><h2>Atrasos do mês</h2>
+    <div class="linha-acoes" style="margin-bottom:12px"><select class="ctrl" id="pt-atr-mes" aria-label="Mês">${mesesParaEscolher()
+      .map((m) => `<option value="${m.valor}">${esc(m.texto)}</option>`).join('')}</select>
+      <button class="btn sec peq" id="pt-atr-csv">Baixar relatório do mês</button>
+      <button class="btn sec peq" id="pt-atr-todos">Baixar espelho de todos</button></div>
+    <div id="pt-atr-corpo">${carregando('Somando os atrasos…', 'medio')}</div></div>` : '';
+  async function carregarAtrasos(mes) {
+    const box = el.querySelector('#pt-atr-corpo');
+    if (!box) return;
+    box.innerHTML = carregando('Somando os atrasos…', 'medio');
+    try { atr = await dados.pontoAtrasos(mes, unidade); box.innerHTML = corpoAtrasos(atr); } catch (err) { box.innerHTML = vazio('Não consegui somar os atrasos.'); console.error(err); }
+  }
+  function abrirDiasAtraso(pessoaId) {
+    const p = (atr?.pessoas || []).find((x) => x.id === pessoaId);
+    if (!p) return;
+    const [a, m] = String(atr.mes).split('-');
+    return mostrarLista(`Atrasos — ${p.nome}, ${m}/${a}`, {
+      resumo: `${[p.atrasos ? plural(p.atrasos, 'atraso', 'atrasos') : '', p.saidas_antes ? plural(p.saidas_antes, 'saída antes', 'saídas antes') : '',
+        p.intervalos_longos ? plural(p.intervalos_longos, 'volta tarde do intervalo', 'voltas tarde do intervalo') : ''].filter(Boolean).join(', ') || 'Nada'} no mês.`,
+      daEvo: false, cab: ['Dia', 'O que foi', 'Como foi', 'Minutos'], linhas: linhasDiasAtraso(p), arquivo: `atrasos-${nomeArquivo(p.nome)}-${atr.mes}.csv`,
+      vazio: 'Nenhum atraso, saída antes ou intervalo a mais neste mês.' });
+  }
+
   // ── banco de horas (419): carrega depois do resto (a conta é dia a dia, até 13 meses por pessoa) ──
   let bco = null;
   const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
@@ -145,7 +188,7 @@ export async function render(el, ctx, params = []) {
       <button class="btn sec peq" id="pt-csv">Baixar planilha (CSV)</button>
     </div><div id="pt-espelho">${carregando('Montando o espelho…', 'medio')}</div></div>` : '';
 
-  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${bancoHtml}${espelhoHtml}</div>`;
+  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${atrasosHtml}${bancoHtml}${espelhoHtml}</div>`;
   const tela = el.querySelector('.pt-tela');
   const recarregar = () => render(el, ctx, [el.querySelector('#pt-pessoa')?.value || pessoaSel, el.querySelector('#pt-mes')?.value || mesSel]);
 
@@ -372,6 +415,12 @@ export async function render(el, ctx, params = []) {
           daEvo: false, cab: ['Dia', 'O que foi', 'Horas'], arquivo: `banco-de-horas-${nomeArquivo(p.nome)}.csv`, linhas: linhasDiasBanco(p.banco),
           vazio: 'Nenhum dia mexeu no banco ainda.' });
       }
+      if (b.dataset.atrdias) return abrirDiasAtraso(b.dataset.atrdias);
+      if (b.id === 'pt-atr-csv') { if (!atr) return; return baixarCsv(csvAtrasos(atrDaUnidade(atr), nomeUnidade), `atrasos-${atr.mes}.csv`); }
+      if (b.id === 'pt-atr-todos') {
+        const r = await dados.pontoEspelhoTodos(el.querySelector('#pt-atr-mes').value, unidade);
+        return baixarCsv(csvEspelhoTodos({ ...r, pessoas: (r.pessoas || []).filter((p) => daUnidade(p.pessoa || {})) }, nomeUnidade), `espelho-de-todos-${r.mes}.csv`);
+      }
       if (b.dataset.blancar) { if (await lancarBanco(b.dataset.blancar)) recarregar(); return; }
       if (b.dataset.bsal) { if (await salario(b.dataset.bsal)) recarregar(); return; }
       if (b.id === 'pt-banco-csv') {
@@ -425,10 +474,17 @@ export async function render(el, ctx, params = []) {
       if (a === 'abonar') { if (await abonar(it)) recarregar(); return; }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'faltou') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'faltou'); toast('Marcado: faltou.'); return recarregar(); }
-      if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso', 'conversou'); toast('Pronto.'); return recarregar(); }
+      // o atraso repetido (420) traz o assunto do mês e o dia 1
+      if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.visto_dia || it.dia, it.assunto || (it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso'), 'conversou'); toast('Pronto.'); return recarregar(); }
+      if (a === 'ver_atrasos') {
+        const mes = `${String(it.visto_dia || it.dia).slice(0, 7)}-01`;
+        if (atr?.mes !== mes.slice(0, 7)) { atr = await dados.pontoAtrasos(mes, unidade); }
+        return abrirDiasAtraso(it.pessoa_id);
+      }
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
     } catch (err) { erro(err); }
   };
+  el.querySelector('#pt-atr-mes')?.addEventListener('change', (e) => carregarAtrasos(e.target.value));
   el.querySelector('#pt-semana')?.addEventListener('change', async (e) => {
     const box = el.querySelector('#pt-semana-corpo');
     box.innerHTML = carregando('Somando a semana…', 'medio');
@@ -436,5 +492,5 @@ export async function render(el, ctx, params = []) {
   });
   el.querySelector('#pt-pessoa')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   el.querySelector('#pt-mes')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
-  if (comCodigo.length) { desenharEspelho(); carregarBanco(); }
+  if (comCodigo.length) { desenharEspelho(); carregarAtrasos(null); carregarBanco(); }
 }

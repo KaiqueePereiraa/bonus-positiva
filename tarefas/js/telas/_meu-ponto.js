@@ -1,10 +1,10 @@
 // Meu dia → Meu ponto (11/12/2026; plano docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md): os pontos dela de hoje e do mês,
 // com as horas trabalhadas. Só aparece para quem tem código de ponto (academia que não usa o ponto não vê nada). No "Ver como
 // consultora" mostra o dela (dados.meuPonto usa a pessoa do "ver como"; o banco confere se o coordenador pode ver).
-import * as dados from '../dados.js?v=20261211164135';
-import { esc } from '../ui.js?v=20261211164135';
-import { horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco } from '../ponto-gestor-regras.js?v=20261211164135';
-import { textoVolta } from '../ponto-regras.js?v=20261211164135';
+import * as dados from '../dados.js?v=20261211165415';
+import { esc } from '../ui.js?v=20261211165415';
+import { horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco } from '../ponto-gestor-regras.js?v=20261211165415';
+import { textoVolta } from '../ponto-regras.js?v=20261211165415';
 
 export async function montar(box) {
   if (!box) return;

@@ -1,9 +1,9 @@
 // Risco de abandono — a lista chega sozinha da EVO toda quarta (prazo na sexta); o admin acompanha e a consultora marca as mensagens.
-import * as dados from '../dados.js?v=20261211164135';
-import { semanaDe, prazoSemanal, CLASSES_RISCO } from '../regras.js?v=20261211164135';
-import { esc, dataCurta, dataLonga, seloStatus, toast, erro, vazio, confirmar } from '../ui.js?v=20261211164135';
-import { cabecalhoTarefa, listaContatos, linhaProgresso, baixarArquivo, escolherUnidade } from './_comum.js?v=20261211164135';
-import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211164135';   // (11/12/2026) "Equipe: X/Y" abre os contatos
+import * as dados from '../dados.js?v=20261211165415';
+import { semanaDe, prazoSemanal, CLASSES_RISCO } from '../regras.js?v=20261211165415';
+import { esc, dataCurta, dataLonga, seloStatus, toast, erro, vazio, confirmar } from '../ui.js?v=20261211165415';
+import { cabecalhoTarefa, listaContatos, linhaProgresso, baixarArquivo, escolherUnidade } from './_comum.js?v=20261211165415';
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211165415';   // (11/12/2026) "Equipe: X/Y" abre os contatos
 
 export async function render(el, ctx, [tarefaId]) {
   if (tarefaId) return detalhe(el, ctx, tarefaId);

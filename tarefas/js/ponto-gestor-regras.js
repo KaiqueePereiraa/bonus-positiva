@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211164135';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211165415';
 
 export { TIPOS, textoTipo };
 
@@ -55,6 +55,8 @@ export function acoesDoItem(it) {
     case 'folga': return [{ acao: 'resolvi', rotulo: 'Já resolvi' }];
     // banco de horas (419): o lançamento abre já preenchido; o gestor confere e confirma
     case 'banco_pagar': return [{ acao: 'paguei', rotulo: 'Paguei' }];
+    // atraso repetido (420): "Já conversei" vale para o mês (assunto e dia vêm no item)
+    case 'atraso_repetido': return [{ acao: 'conversei', rotulo: 'Já conversei' }, { acao: 'ver_atrasos', rotulo: 'Ver os atrasos' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
     case 'banco_deve': return [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
     default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
@@ -83,6 +85,7 @@ export function impactoItem(it) {
     case 'descanso_amanha': return `evita ${horas(it.minutos)} de hora extra`;
     case 'dia_longo': return `${horas(it.minutos)} acima de 10 h no dia`;
     case 'banco_pagar': return `${horas(it.minutos)} de hora extra (+50%)${comValor(it.valor)}`;
+    case 'atraso_repetido': return `${horas(it.minutos)} a menos de trabalho no mês`;
     case 'banco_vence': return `${horas(it.minutos)} viram hora extra (+50%) se não compensar${comValor(it.valor)}`;
     case 'banco_deve': return `${horas(it.minutos)} a descontar ou repor${comValor(it.valor)}`;
     default: return '';
@@ -163,9 +166,10 @@ export function situacaoDia(d) {
       // o intervalo conta pela duração (saída → volta) × o do horário dela (417); a hora em que saiu não importa;
       // até 5 min a menos de intervalo não vira aviso
       const t = [];
-      if (d.fora_tolerancia && d.atraso_min > 0) t.push(`Atraso de ${d.atraso_min} min`);
+      // 420: atraso conta quando a entrada passou da tolerância (dado antigo, sem o campo: como era)
+      if (d.atraso_fora ?? (d.fora_tolerancia && d.atraso_min > 0)) t.push(`Atraso de ${d.atraso_min} min`);
       if (d.intervalo_longo) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_excesso_min} min a mais)`);
-      if (d.fora_tolerancia && d.saida_antes_min > 0) t.push(`Saiu ${d.saida_antes_min} min antes`);
+      if (d.saida_antes_fora ?? (d.fora_tolerancia && d.saida_antes_min > 0)) t.push(`Saiu ${d.saida_antes_min} min antes`);
       if (d.intervalo_curto_min > 5) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_curto_min} min a menos)`);
       return t.length ? t.join(' · ') : 'Completo';
     }
@@ -194,15 +198,19 @@ export function linhasEspelho(esp) {
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-export function csvEspelho(esp) {
-  const t = esp?.totais || {};
-  const resumo = [
+function resumoEspelho(t) {
+  return [
     t.sem_ponto ? plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto') : '',
     t.incompletos ? plural(t.incompletos, 'dia aberto', 'dias abertos') : '',
     t.atrasos ? plural(t.atrasos, 'atraso', 'atrasos') : '',
     t.saidas_antes ? plural(t.saidas_antes, 'saída antes', 'saídas antes') : '',
     t.intervalos_longos ? `${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : '',
   ].filter(Boolean).join(' · ');
+}
+
+export function csvEspelho(esp) {
+  const t = esp?.totais || {};
+  const resumo = resumoEspelho(t);
   const ano = (esp?.mes || '').slice(0, 4);
   return [
     ['Data', 'Dia', 'Entrada', 'Saída para o intervalo', 'Volta do intervalo', 'Saída', 'Trabalhado', 'Previsto', 'Situação'],
@@ -394,5 +402,97 @@ export function csvBanco(r, nomeUnidade = () => '') {
   });
   return [cab, ...linhas,
     [`Acordo: ${textoAcordo(r?.acordo)}. Conta até ontem, pela hora de Brasília. Folga ou feriado trabalhado costuma ter adicional maior: confira com o contador.`]];
+}
+
+// ── atrasos do mês (420) ──
+// Os números vêm de ponto_atrasos / ponto_espelho_todos; aqui só se escreve.
+const DIAS_LONGOS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
+const mesMinusculo = (ym) => {
+  const [a, m] = String(ym || '').split('-').map(Number);
+  return a && m ? MESES[m - 1].toLowerCase() : 'o mês';
+};
+const hh = (v) => String(v || '').slice(0, 5);
+
+// a conclusão pronta no topo do cartão
+export function conclusaoAtrasos(r) {
+  const ps = r?.pessoas || [];
+  const mesTxt = mesMinusculo(r?.mes);
+  if (!ps.length) return `Ninguém bateu ponto em ${mesTxt}.`;
+  const com = ps.filter((p) => n0(p.atrasos) > 0).sort((a, b) => n0(b.atraso_total_min) - n0(a.atraso_total_min) || n0(b.atrasos) - n0(a.atrasos));
+  const partes = [];
+  if (!com.length) partes.push(`Ninguém chegou atrasado em ${mesTxt} além da tolerância de ${r?.tolerancia?.por_batida ?? 5} min.`);
+  else {
+    const p = com[0];
+    const ant = p.atrasos_mes_anterior == null ? '' : n0(p.atrasos_mes_anterior) ? ` (${p.atrasos_mes_anterior} no mês passado)` : ' (nenhum no mês passado)';
+    const ds = p.dia_semana && n0(p.dia_semana.n) >= 2
+      ? `, ${p.dia_semana.n} deles ${p.dia_semana.isodow >= 6 ? 'no' : 'na'} ${DIAS_LONGOS[p.dia_semana.isodow - 1]}` : '';
+    partes.push(`Quem mais atrasa: ${primeiroNome(p.nome)}, com ${plural(p.atrasos, 'atraso', 'atrasos')} em ${mesTxt}${ant}, média de ${horas(p.media_atraso_min)} por atraso${ds}.`);
+    partes.push(`Foram ${horas(p.atraso_total_min)} a menos de trabalho no mês.`);
+    if (com.length > 1) {
+      partes.push(`Também ${com.length > 2 ? 'atrasaram' : 'atrasou'}: ${com.slice(1, 4).map((x) => `${primeiroNome(x.nome)} (${x.atrasos})`).join(', ')}${
+        com.length > 4 ? ` e mais ${com.length - 4}` : ''}.`);
+    }
+  }
+  const sa = ps.reduce((s, p) => s + n0(p.saidas_antes), 0);
+  if (sa) partes.push(`Saídas antes do horário: ${plural(sa, 'vez', 'vezes')}.`);
+  const il = ps.reduce((s, p) => s + n0(p.intervalos_longos), 0);
+  if (il) partes.push(`Voltas tarde do intervalo: ${plural(il, 'vez', 'vezes')} (${horas(ps.reduce((s, p) => s + n0(p.intervalo_excesso_min), 0))} a mais).`);
+  return partes.join(' ');
+}
+
+// uma linha por pessoa, na ordem do banco (quem perdeu mais tempo primeiro)
+export function linhasAtrasos(r) {
+  return (r?.pessoas || []).map((p) => ({
+    id: p.id, nome: p.nome, unidade: p.unidade, atrasos: n0(p.atrasos),
+    media: n0(p.atrasos) ? horas(p.media_atraso_min) : '—', mediaDia: n0(p.atrasos) ? horas(p.media_dia_min) : '—',
+    total: n0(p.atrasos) ? horas(p.atraso_total_min) : '—', maior: n0(p.atrasos) ? horas(p.maior_atraso_min) : '—',
+    anterior: `vs ${n0(p.atrasos_mes_anterior)}`,
+    saidas: n0(p.saidas_antes) ? `${p.saidas_antes} (${horas(p.saida_antes_min)})` : '—',
+    intervalo: n0(p.intervalos_longos) ? `${p.intervalos_longos} (${horas(p.intervalo_excesso_min)} a mais)` : '—',
+    saldo: horasComSinal(p.saldo_min),
+  }));
+}
+
+// os dias de uma pessoa (lista clicável): atraso, saída antes e volta tarde do intervalo
+export function linhasDiasAtraso(p) {
+  const sem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  return (p?.dias || []).map((d) => {
+    const dia = `${ddmm(d.dia)} ${sem[new Date(`${d.dia}T12:00:00Z`).getUTCDay()]}`;
+    if (d.tipo === 'saida') return [dia, 'Saiu antes', `Saiu ${hh(d.hora)}; o horário é ${hh(d.previsto)}`, horas(d.min)];
+    if (d.tipo === 'intervalo') return [dia, 'Voltou tarde do intervalo', `Ficou ${horas(d.feito)}; o intervalo é ${horas(d.previsto)}`, horas(d.min)];
+    return [dia, 'Atraso', `Entrou ${hh(d.hora)}; o horário é ${hh(d.previsto)}`, horas(d.min)];
+  });
+}
+
+// planilha: o relatório do mês, uma linha por pessoa
+export function csvAtrasos(r, nomeUnidade = () => '') {
+  const [a, m] = String(r?.mes || '').split('-').map(Number);
+  const mesTxt = a && m ? `${MESES[m - 1].toLowerCase()}/${a}` : '';
+  const h0 = (v) => (n0(v) ? horas(n0(v)) : '0');
+  const tol = r?.tolerancia?.por_batida ?? 5;
+  return [
+    ['Pessoa', 'Unidade', 'Mês', 'Dias trabalhados', 'Atrasos', 'Média por atraso', 'Média por dia trabalhado', 'Total de atraso', 'Maior atraso',
+      'Atrasos no mês passado', 'Saiu antes (vezes)', 'Saiu antes (total)', 'Voltou tarde do intervalo (vezes)', 'Intervalo a mais (total)', 'Saldo do mês'],
+    ...(r?.pessoas || []).map((p) => [p.nome, nomeUnidade(p.unidade) || '', mesTxt, String(n0(p.dias_trabalhados)), String(n0(p.atrasos)),
+      h0(p.media_atraso_min), h0(p.media_dia_min), h0(p.atraso_total_min), h0(p.maior_atraso_min), String(n0(p.atrasos_mes_anterior)),
+      String(n0(p.saidas_antes)), h0(p.saida_antes_min), String(n0(p.intervalos_longos)), h0(p.intervalo_excesso_min), horasComSinal(p.saldo_min)]),
+    [`Atraso conta quando a entrada passa da tolerância de ${tol} min do horário; saída antes, quando a saída passa. Saldo do mês = trabalhado − previsto até ontem, sem as faltas abonadas. Hora de Brasília.`],
+  ];
+}
+
+// planilha para o DP: todos os dias de todas as pessoas
+export function csvEspelhoTodos(r, nomeUnidade = () => '') {
+  const linhas = [];
+  for (const p of r?.pessoas || []) {
+    const nome = p.pessoa?.nome || '', un = nomeUnidade(p.pessoa?.unidade) || '';
+    const ano = String(p.mes || r?.mes || '').slice(0, 4);
+    for (const l of linhasEspelho(p)) {
+      linhas.push([nome, un, `${l.data}/${ano}`, l.semana, l.entrada, l.saida_intervalo, l.volta_intervalo, l.saida, l.trabalhado, l.previsto, l.situacao]);
+    }
+    const t = p.totais || {};
+    linhas.push([nome, un, 'Total', '', '', '', '', '', horas(t.trabalhado_min || 0), horas(t.previsto_min || 0), resumoEspelho(t)]);
+  }
+  return [['Pessoa', 'Unidade', 'Data', 'Dia', 'Entrada', 'Saída para o intervalo', 'Volta do intervalo', 'Saída', 'Trabalhado', 'Previsto', 'Situação'],
+    ...linhas, ['* corrigido pelo gestor (o original fica guardado). Hora do servidor, de Brasília.']];
 }
 

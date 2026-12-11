@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211164135';
+import { sb } from '../../shared/sessao.js?v=20261211165415';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -503,6 +503,9 @@ export const pontoBanco = (unidade = null, mes = null) => rpc('ponto_banco', { p
 export const pontoBancoLancar = (pessoa, dia, minutos, tipo, motivo) => rpc('ponto_banco_lancar', { p_profile: pessoa, p_dia: dia, p_minutos: minutos, p_tipo: tipo, p_motivo: motivo });
 export const pontoBancoConfigSalvar = (acordo, desde = null) => rpc('ponto_banco_config_salvar', { p_acordo: acordo, p_desde: desde || null });
 export const pontoSalarioSalvar = (pessoa, salario) => rpc('ponto_salario_salvar', { p_profile: pessoa, p_salario: salario });
+// atrasos do mês e espelho de todos (420)
+export const pontoAtrasos = (mes = null, unidade = null) => rpc('ponto_atrasos', { p_mes: mes || null, p_unidade: unidade || null });
+export const pontoEspelhoTodos = (mes = null, unidade = null) => rpc('ponto_espelho_todos', { p_mes: mes || null, p_unidade: unidade || null });
 // foto: o banco confere quem pode ver e devolve o caminho; o Storage dá um link que vale 1 minuto (a regra do bucket confere de novo)
 export async function pontoFotoUrl({ registro = null, pendente = null }) {
   const c = await rpc('ponto_foto_caminho', { p_registro: registro, p_pendente: pendente });
