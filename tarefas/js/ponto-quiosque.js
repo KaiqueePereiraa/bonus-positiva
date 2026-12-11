@@ -1,17 +1,22 @@
 // Ponto no celular da recepção (tarefas/ponto.html, 11/12/2026). Fala só com a função "ponto" (sem login); quem vale é o celular
 // ativado (chave guardada aqui; no banco só o hash). Regras puras em ponto-regras.js. A hora da batida é a do servidor; sem internet,
 // a batida fica numa fila (IndexedDB) com a foto e a hora do celular e sobe sozinha quando a internet volta.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211184623';
-import { carregando, esc } from './ui.js?v=20261211184623';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211190714';
+import { carregando, esc } from './ui.js?v=20261211190714';
 import {
   TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila, podeTentarDetector,
   mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO, textoVolta,
-} from './ponto-regras.js?v=20261211184623';
+} from './ponto-regras.js?v=20261211190714';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto`;
 const GUARDA = 'wasfit_ponto';   // { id, chave, unidade, academia } — o celular ativado
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
-const MODELO_ROSTO = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+// detector de rosto (MediaPipe 1.3.0): a cópia guardada no próprio site (11/12/2026, autorizado pelo Kaique) e, se ela não carregar
+// (ex.: celular antigo sem SIMD, que pede outra versão do wasm), a de fora como reserva
+const FONTES_ROSTO = [
+  { mp: new URL('../vendor/mediapipe', import.meta.url).href, modelo: new URL('../vendor/mediapipe/blaze_face_short_range.tflite', import.meta.url).href },
+  { mp: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0',
+    modelo: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' },
+];
 
 const $ = (id) => document.getElementById(id);
 const telas = ['tela-inicio', 'tela-ativar', 'tela-teclado', 'tela-tipo', 'tela-foto', 'tela-enviando', 'tela-ok'];
@@ -192,14 +197,19 @@ async function carregarDetector() {
   if (detector || carregandoDetector || !podeTentarDetector(detectorFalhouEm, Date.now())) return;
   carregandoDetector = true;
   try {
-    const { FaceDetector, FilesetResolver } = await import(`${MP}/vision_bundle.mjs`);
-    const vision = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
-    const criar = (delegate) => FaceDetector.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: MODELO_ROSTO, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.6,
-    });
-    try { detector = await criar('GPU'); } catch { detector = await criar('CPU'); }
-    detectorFalhouEm = null;
-  } catch { detectorFalhouEm = Date.now(); } finally { carregandoDetector = false; }
+    for (const fonte of FONTES_ROSTO) {
+      try { detector = await criarDetector(fonte); break; } catch { detector = null; }
+    }
+    detectorFalhouEm = detector ? null : Date.now();
+  } finally { carregandoDetector = false; }
+}
+async function criarDetector({ mp, modelo }) {
+  const { FaceDetector, FilesetResolver } = await import(`${mp}/vision_bundle.mjs`);
+  const vision = await FilesetResolver.forVisionTasks(`${mp}/wasm`);
+  const criar = (delegate) => FaceDetector.createFromOptions(vision, {
+    baseOptions: { modelAssetPath: modelo, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.6,
+  });
+  try { return await criar('GPU'); } catch { return await criar('CPU'); }
 }
 
 let fluxo = null;

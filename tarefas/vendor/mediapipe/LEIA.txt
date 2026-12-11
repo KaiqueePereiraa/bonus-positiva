@@ -1,0 +1,5 @@
+Detector de rosto do celular do ponto (tarefas/ponto.html), guardado no próprio site em 11/12/2026 com autorização do Kaique.
+Origem (conferida pela impressão digital publicada):
+  vision_bundle.mjs, wasm/vision_wasm_internal.js, wasm/vision_wasm_internal.wasm — pacote npm @mediapipe/tasks-vision 1.3.0 (cdn.jsdelivr.net), licença Apache-2.0 (Google)
+  blaze_face_short_range.tflite — modelo MediaPipe face_detector/blaze_face_short_range/float16/1 (storage.googleapis.com), licença Apache-2.0 (Google)
+Não editar. Para trocar de versão: baixar a nova, conferir e atualizar tests/ponto-quiosque.test.js (tamanhos).
