@@ -87,3 +87,13 @@ export function resumoRemRen(n, grupo, { quem = '', mes = '', esperando = false,
   const up = upgrades ? ` Inclui ${upgrades} upgrade${upgrades === 1 ? '' : 's'}, que o Bônus conta junto com as renovações.` : '';
   return `${qtd} de ${quem} em ${mes} que vale${m} no Bônus dela (as mesmas da página do Bônus).${up}`;
 }
+
+// (11/12/2026, Kaique: "compara tudo, até renovação e rematrícula") o Bônus do mês passado até o mesmo dia, para o "vs" da
+// Conversão da equipe. corte = 'AAAA-MM-DD' (o corte do mês anterior de desempenho_comercial); sem corte = o mês inteiro.
+// ate = o dia do corte, para os textos ("novembro até o dia 11"); null quando o mês vai inteiro.
+export function ateODia(resp, corte, mesInteiro = false) {
+  if (!resp?.linhas) return resp;
+  if (!corte || mesInteiro) return { ...resp, ate: null };
+  const iso = (d) => { const [dd, mm, aa] = String(d || '').split('/'); return aa ? `${aa}-${mm}-${dd}` : ''; };
+  return { ...resp, ate: String(Number(corte.slice(8, 10))), linhas: resp.linhas.filter((l) => { const x = iso(l.data); return !x || x <= corte; }) };
+}

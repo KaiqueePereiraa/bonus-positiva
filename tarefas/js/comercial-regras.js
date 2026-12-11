@@ -42,14 +42,18 @@ export function tendencia(taxaAtual, taxaAnterior) {
 }
 
 // Situação da consultora na equipe + uma frase de diagnóstico para o gestor
-export function avaliar(p, taxaEquipe, media) {
+// (11/12/2026) taxaEquipeAnt = o padrão da equipe no mesmo período do mês passado: dá a situação dela naquele período (statusAnt),
+// que separa um mês ruim de um problema que se repete (fraseMesPassado). Sem ele (chamadas antigas), statusAnt fica null.
+const situacao = (taxa, equipe) => (equipe == null ? 'dentro' : taxa >= equipe + MARGEM_PADRAO ? 'acima' : taxa <= equipe - MARGEM_PADRAO ? 'abaixo' : 'dentro');
+export function avaliar(p, taxaEquipe, media, taxaEquipeAnt = null) {
   const c = p.atual.cadastros, taxa = pct(p.atual.vendas, c);
   const taxaAnt = pct(p.anterior.vendas, p.anterior.cadastros);
   const tend = p.anterior.cadastros >= MIN_CADASTROS && c >= MIN_CADASTROS ? tendencia(taxa, taxaAnt) : null;
+  const statusAnt = taxaEquipeAnt != null && taxaAnt != null && p.anterior.cadastros >= MIN_CADASTROS ? situacao(taxaAnt, taxaEquipeAnt) : null;
   if (c < MIN_CADASTROS) {
-    return { taxa, taxaAnt, tend, status: 'poucos', diagnostico: c === 0 ? 'Carteira vazia no período.' : `Só ${c} contato${c > 1 ? 's' : ''} na carteira no período: pouco para avaliar a conversão — o primeiro ponto é ter mais oportunidades (cadastrar ou assumir contatos da IA).` };
+    return { taxa, taxaAnt, tend, statusAnt, status: 'poucos', diagnostico: c === 0 ? 'Carteira vazia no período.' : `Só ${c} contato${c > 1 ? 's' : ''} na carteira no período: pouco para avaliar a conversão — o primeiro ponto é ter mais oportunidades (cadastrar ou assumir contatos da IA).` };
   }
-  const status = taxaEquipe == null ? 'dentro' : taxa >= taxaEquipe + MARGEM_PADRAO ? 'acima' : taxa <= taxaEquipe - MARGEM_PADRAO ? 'abaixo' : 'dentro';
+  const status = situacao(taxa, taxaEquipe);
   const cadastraPouco = media > 0 && c < 0.6 * media;
   const cadastraBem = media > 0 && c >= media;
   let diagnostico;
@@ -61,7 +65,18 @@ export function avaliar(p, taxaEquipe, media) {
   else diagnostico = 'Dentro do padrão da equipe.';
   if (tend?.tipo === 'piorou') diagnostico += ` Caiu ${br(Math.abs(tend.pontos))} pontos em relação ao mês anterior.`;
   if (tend?.tipo === 'melhorou') diagnostico += ` Subiu ${br(tend.pontos)} pontos em relação ao mês anterior.`;
-  return { taxa, taxaAnt, tend, status, diagnostico };
+  return { taxa, taxaAnt, tend, status, statusAnt, diagnostico };
+}
+
+// (11/12/2026, Kaique: "compara tudo") frase a mais só na tabela do gestor (o Meu dia da consultora não muda): a situação dela no
+// mesmo período do mês passado, contra o padrão da equipe daquele período. '' = nada a dizer.
+export function fraseMesPassado(p) {
+  if (!p.statusAnt || p.status === 'poucos') return '';
+  if (p.status === 'abaixo' && p.statusAnt === 'abaixo') return 'No mesmo período do mês passado também estava abaixo do padrão: não é um mês ruim, é o jeito de acompanhar — vale sentar com ela e olhar o kanban juntos.';
+  if (p.status === 'abaixo') return `No mesmo período do mês passado estava ${p.statusAnt === 'acima' ? 'acima do' : 'no'} padrão: é coisa deste mês, vale perguntar o que mudou.`;
+  if (p.status === 'acima' && p.statusAnt === 'acima') return 'Também estava acima do padrão no mesmo período do mês passado: o jeito dela de acompanhar vale virar exemplo para a equipe.';
+  if (p.statusAnt === 'abaixo') return 'No mesmo período do mês passado estava abaixo do padrão: neste mês saiu dessa faixa.';
+  return '';
 }
 
 // Resumo do time: taxa, variação de oportunidades/vendas e uma frase sobre o mês
@@ -124,7 +139,8 @@ export function avaliarTime(t) {
   const padrao = taxaConsultoras(t);
   const pessoas = (t.pessoas || []).filter((p) => p.atual.cadastros > 0 || p.anterior.cadastros > 0);
   const media = mediaCadastros(pessoas);
-  return pessoas.map((p) => ({ ...p, ...avaliar(p, padrao, media) }));
+  const padraoAnt = taxaConsultoras(t, 'anterior');
+  return pessoas.map((p) => ({ ...p, ...avaliar(p, padrao, media, padraoAnt) }));
 }
 
 // Unidades do time separadas (o gestor vê qual melhora, qual piora e qual precisa de atenção; a conversão das consultoras
