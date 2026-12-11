@@ -5,14 +5,14 @@
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211142455';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211142455';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211142455';
+import * as dados from '../dados.js?v=20261211142653';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211142653';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211142653';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal,
-} from '../ponto-gestor-regras.js?v=20261211142455';
-import { textoHorario } from '../horario-regras.js?v=20261211142455';
+} from '../ponto-gestor-regras.js?v=20261211142653';
+import { textoHorario } from '../horario-regras.js?v=20261211142653';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());

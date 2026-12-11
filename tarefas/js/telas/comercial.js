@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261211142455';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211142455';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211142455';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211142455';
-import { resumoContatos } from '../painel-regras.js?v=20261211142455';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211142455';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211142455';
+import * as dados from '../dados.js?v=20261211142653';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211142653';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211142653';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211142653';
+import { resumoContatos } from '../painel-regras.js?v=20261211142653';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211142653';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211142653';
 
 let escolhido = null;
 
@@ -118,7 +118,7 @@ function time(t, r, ctx, rotuloAnt, prof, rr, rrAnt) {
     ${r.admin && t.por_unidade?.length > 1 ? porUnidade(t, rotuloAnt, nv) : ''}
     ${daUnidade ? `${canaisHtml}${funilHtml}<h3 class="titulo-equipe">Equipe ${esc(t.nome)}</h3>` : ''}
     ${alerta ? `<div class="faixa urgente" style="display:block;margin:12px 0"><b>⚠️ Conversão muito diferente entre as consultoras</b><div style="margin-top:4px">${esc(alerta.texto)}</div></div>` : ''}
-    ${eu ? quadroEu(eu, padrao) : ''}
+    ${eu ? quadroEu(eu, padrao, (n, cv, extra = {}) => (n > 0 ? numLista(n, { cv, per: 'atual', un: t.unidades.join(','), time: t.unidades.join(','), dono: eu.evo, ...extra }) : n ?? 0)) : ''}
     ${r.admin ? tabelaPessoas(pessoas, padrao, nv, t, rr, rrAnt, rotuloAnt) : ''}
     ${daUnidade ? '' : `${canaisHtml}${funilHtml}`}
     ${r.admin ? '<p class="dica" style="margin-top:14px">Aula experimental e retenção por professor: <a href="#/professores">Professores e treinos →</a></p>' : ''}
@@ -188,10 +188,12 @@ function porUnidade(t, rotuloAnt, nv) {
     <p class="dica">Cada unidade com os próprios cadastros (onde a oportunidade foi cadastrada na EVO), comparada com ${esc(rotuloAnt)}. A conversão das consultoras, abaixo, é da equipe junta.</p>`;
 }
 
-function quadroEu(p, padrao) {
+// (11/12/2026, Kaique: "pode fazer") a consultora clica nos números da própria carteira e vê só os contatos dela (431: o banco só
+// deixa ela abrir oportunidades e vendas em que ela é a dona, nas unidades da equipe dela)
+function quadroEu(p, padrao, nvEu) {
   const [cor, rot] = SELO[p.status];
   return `<div class="faixa" style="display:block;margin:12px 0;background:#F4F7FB;border-color:#D8E1EC;color:var(--navy)">
-    <b>Sua carteira: ${p.atual.cadastros === 1 ? '1 contato' : `${p.atual.cadastros} contatos`} — ${p.atual.cadastros - (p.atual.da_ia || 0)} que você cadastrou${p.atual.da_ia ? ` + ${p.atual.da_ia} da IA que você assumiu` : ''} · ${p.atual.vendas} viraram cliente — ${pctTxt(p.taxa)}</b>
+    <b>Sua carteira: ${nvEu(p.atual.cadastros, 'oportunidades')} ${p.atual.cadastros === 1 ? 'contato' : 'contatos'} — ${nvEu(p.atual.cadastros - (p.atual.da_ia || 0), 'oportunidades', { origem: 'propria' })} que você cadastrou${p.atual.da_ia ? ` + ${nvEu(p.atual.da_ia, 'oportunidades', { origem: 'ia' })} da IA que você assumiu` : ''} · ${nvEu(p.atual.vendas, 'vendas')} viraram cliente — ${pctTxt(p.taxa)}</b>
     Consultoras da equipe: ${pctTxt(padrao)} · Seu mês anterior: ${pctTxt(p.taxaAnt)} ${p.tend ? `(${TEND[p.tend.tipo]})` : ''} · <span class="selo ${cor}">${rot}</span>
     <div style="margin-top:6px">${esc(p.diagnostico)}</div></div>`;
 }
