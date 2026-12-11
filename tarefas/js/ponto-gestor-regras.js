@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211171622';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211172640';
 
 export { TIPOS, textoTipo };
 
@@ -219,6 +219,7 @@ export function csvEspelho(esp) {
     ...linhasEspelho(esp).map((l) => [`${l.data}/${ano}`, l.semana, l.entrada, l.saida_intervalo, l.volta_intervalo, l.saida, l.trabalhado, l.previsto, l.situacao]),
     ['Total', '', '', '', '', '', horas(t.trabalhado_min || 0), horas(t.previsto_min || 0), resumo],
     ['* corrigido pelo gestor (o original fica guardado). Hora do servidor, de Brasília.'],
+    ...(esp?.conferido ? [[textoConferido(esp.conferido, esp.pessoa?.nome)]] : []),   // "de acordo" (422): só no mês fechado
   ];
 }
 
@@ -489,12 +490,12 @@ export function csvEspelhoTodos(r, nomeUnidade = () => '') {
     const nome = p.pessoa?.nome || '', un = nomeUnidade(p.pessoa?.unidade) || '';
     const ano = String(p.mes || r?.mes || '').slice(0, 4);
     for (const l of linhasEspelho(p)) {
-      linhas.push([nome, un, `${l.data}/${ano}`, l.semana, l.entrada, l.saida_intervalo, l.volta_intervalo, l.saida, l.trabalhado, l.previsto, l.situacao]);
+      linhas.push([nome, un, `${l.data}/${ano}`, l.semana, l.entrada, l.saida_intervalo, l.volta_intervalo, l.saida, l.trabalhado, l.previsto, l.situacao, '']);
     }
     const t = p.totais || {};
-    linhas.push([nome, un, 'Total', '', '', '', '', '', horas(t.trabalhado_min || 0), horas(t.previsto_min || 0), resumoEspelho(t)]);
+    linhas.push([nome, un, 'Total', '', '', '', '', '', horas(t.trabalhado_min || 0), horas(t.previsto_min || 0), resumoEspelho(t), textoConferido(p.conferido)]);
   }
-  return [['Pessoa', 'Unidade', 'Data', 'Dia', 'Entrada', 'Saída para o intervalo', 'Volta do intervalo', 'Saída', 'Trabalhado', 'Previsto', 'Situação'],
+  return [['Pessoa', 'Unidade', 'Data', 'Dia', 'Entrada', 'Saída para o intervalo', 'Volta do intervalo', 'Saída', 'Trabalhado', 'Previsto', 'Situação', 'Conferido'],
     ...linhas, ['* corrigido pelo gestor (o original fica guardado). Hora do servidor, de Brasília.']];
 }
 
@@ -564,4 +565,27 @@ export function validarPedido(c, hoje = hojeSP()) {
 
 // as batidas de um dia (meu_ponto_dia) para escolher qual está errada
 export const opcoesBatidas = (dia) => (dia?.batidas || []).map((b) => ({ id: b.id, tipo: b.tipo, hora: b.hora, texto: `${textoTipo(b.tipo)} ${b.hora}` }));
+
+// ── "de acordo" do mês (422) ──
+// A pessoa confere o mês fechado no Meu ponto ("Está certo"); o espelho e o relatório do mês mostram se conferiu.
+// c = { em, corrigido_depois } (null no mês que ainda não fechou). Com nome: o espelho da pessoa; sem nome: a coluna do relatório.
+export function textoConferido(c, nome = '') {
+  if (!c) return '';
+  if (!c.em) return 'Não conferido';
+  const quando = ddmm(diaSP(new Date(c.em)));
+  const base = nome ? `Conferido por ${primeiroNome(nome)} em ${quando}` : `Conferido em ${quando}`;
+  return c.corrigido_depois ? `${base}, mas o ponto foi corrigido depois (falta conferir de novo)` : base;
+}
+
+// o mês passado no Meu ponto: para conferir (com as horas) ou só a data em que ela conferiu
+export function textoMesAnterior(m) {
+  if (!m) return null;
+  const mes = `${String(m.mes).slice(0, 7)}-01`, nome = mesMinusculo(m.mes), c = m.conferido || {};
+  if (c.em && !c.corrigido_depois) return { conferido: true, mes, nome, texto: `Você conferiu o seu ponto de ${nome} em ${ddmm(diaSP(new Date(c.em)))}.` };
+  return {
+    conferido: false, mes, nome,
+    titulo: c.em ? `O seu ponto de ${nome} foi corrigido depois que você conferiu: confira de novo` : `Confira o seu ponto de ${nome}`,
+    texto: `${resumoMes(m.totais || {})}.`,
+  };
+}
 

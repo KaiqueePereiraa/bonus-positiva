@@ -4,13 +4,15 @@
 // 421 (11/12/2026): pedido de correção — os avisos dos últimos 7 dias ("ontem você não bateu a saída") já com o botão, "Pedir
 // correção" de qualquer dia dos últimos 35, os pedidos dela com a situação (e o porquê da recusa) e "Cancelar". No "Ver como
 // consultora" o coordenador só olha: os botões não aparecem (e o banco só aceita o pedido da própria pessoa).
-import * as dados from '../dados.js?v=20261211171622';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211171622';
+// 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
+// depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
+import * as dados from '../dados.js?v=20261211172640';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211172640';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
-  TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP,
-} from '../ponto-gestor-regras.js?v=20261211171622';
-import { textoVolta } from '../ponto-regras.js?v=20261211171622';
+  TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
+} from '../ponto-gestor-regras.js?v=20261211172640';
+import { textoVolta } from '../ponto-regras.js?v=20261211172640';
 
 export async function montar(box) {
   if (!box) return;
@@ -31,7 +33,23 @@ export async function montar(box) {
   const minimo = diaMinPedido(hoje);
   const pedir = (pre, rotulo = 'Pedir correção', classe = 'btn sec peq') =>
     (soOlhar ? '' : `<button class="${classe}" data-pedir="${esc(JSON.stringify(pre))}">${esc(rotulo)}</button>`);
+  // os dias de um mês (o atual e, para conferir, o passado), do mais recente; "Pedir" nos dias que ainda dá para corrigir
+  const tabelaDias = (ls, titulo) => (ls.length ? `<details style="margin-top:8px"><summary class="dica" style="cursor:pointer">${esc(titulo)}</summary>
+      <div class="tabela-wrap" style="margin-top:8px"><table class="tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Volta</th><th>Saída</th><th>Trabalhado</th><th>Situação</th>${soOlhar ? '' : '<th></th>'}</tr></thead><tbody>
+      ${ls.map((l) => `<tr><td>${esc(l.data)} <span class="dica">${esc(l.semana)}</span></td><td>${esc(l.entrada)}</td><td>${esc(l.saida_intervalo)}</td>
+        <td>${esc(l.volta_intervalo)}</td><td>${esc(l.saida)}</td><td>${esc(l.trabalhado)}</td><td>${esc(l.situacao)}</td>${soOlhar ? ''
+          : `<td>${l.dia >= minimo && l.dia <= hoje ? pedir({ dia: l.dia }, 'Pedir') : ''}</td>`}</tr>`).join('')}
+      </tbody></table></div><p class="dica" style="margin-top:6px">* corrigido pelo gestor.</p></details>` : '');
+  const ma = textoMesAnterior(r.mes_anterior);
+  const mesPassado = !ma ? '' : ma.conferido ? `<p class="dica" style="margin:0 0 8px">✅ ${esc(ma.texto)}</p>`
+    : `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--borda, #e5e7eb);border-radius:10px">
+      <p style="margin:0"><b>${esc(ma.titulo)}</b></p>
+      <p class="dica" style="margin:4px 0 0">${esc(ma.texto)} Se estiver tudo certo, toque em "Está certo". Se algo estiver errado, peça a correção.</p>
+      ${tabelaDias(linhasEspelho(r.mes_anterior).reverse(), `Ver os dias de ${ma.nome}`)}
+      <div class="linha-acoes" style="margin-top:8px">${soOlhar ? '' : `<button class="btn peq" data-mesok="${esc(ma.mes)}" data-nome="${esc(ma.nome)}">Está certo</button>`}
+        ${ma.mes.slice(0, 7) < hoje.slice(0, 7) ? pedir({ dia: ma.mes >= minimo ? ma.mes : minimo }) : ''}</div></div>`;
   box.innerHTML = `<div class="cartao"><h2>🕒 Meu ponto</h2>
+    ${mesPassado}
     ${avisos.map((a) => `<p style="margin:0 0 8px"><b>${esc(a.texto)}</b> ${pedir(a.pre)}</p>`).join('')}
     <p><b>Hoje:</b> ${h.batidas?.length ? `${esc(textoBatidas(h.batidas))} <span class="dica">· ${esc(horas(h.trabalhado_min))} trabalhadas</span>` : 'você ainda não bateu ponto hoje.'}</p>
     ${r.descanso?.volta_a_partir ? `<p style="margin-top:6px"><b>Descanso de 11 h:</b> você pode voltar ${esc(textoVolta(r.descanso.volta_a_partir))}.</p>` : ''}
@@ -45,17 +63,18 @@ export async function montar(box) {
       ${pedidos.map((p) => { const l = linhaPedido(p); return `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td>${soOlhar ? ''
         : `<td>${p.situacao === 'aberto' ? `<button class="btn sec peq" data-cancelar="${Number(p.id)}">Cancelar</button>` : ''}</td>`}</tr>`; }).join('')}
       </tbody></table></div></details>` : ''}
-    ${linhas.length ? `<details style="margin-top:8px"><summary class="dica" style="cursor:pointer">Ver os dias do mês</summary>
-      <div class="tabela-wrap" style="margin-top:8px"><table class="tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Volta</th><th>Saída</th><th>Trabalhado</th><th>Situação</th>${soOlhar ? '' : '<th></th>'}</tr></thead><tbody>
-      ${linhas.map((l) => `<tr><td>${esc(l.data)} <span class="dica">${esc(l.semana)}</span></td><td>${esc(l.entrada)}</td><td>${esc(l.saida_intervalo)}</td>
-        <td>${esc(l.volta_intervalo)}</td><td>${esc(l.saida)}</td><td>${esc(l.trabalhado)}</td><td>${esc(l.situacao)}</td>${soOlhar ? ''
-          : `<td>${l.dia >= minimo && l.dia <= hoje ? pedir({ dia: l.dia }, 'Pedir') : ''}</td>`}</tr>`).join('')}
-      </tbody></table></div><p class="dica" style="margin-top:6px">* corrigido pelo gestor.</p></details>` : ''}
+    ${tabelaDias(linhas, 'Ver os dias do mês')}
   </div>`;
   box.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.pedir) { await pedirCorrecao(JSON.parse(b.dataset.pedir), () => montar(box)); return; }
+    if (b.dataset.mesok) {
+      const nome = b.dataset.nome || 'o mês';
+      if (!(await confirmar(`O seu ponto de ${nome} está certo?`, `Você confirma que as batidas e as horas de ${nome} estão certas. Se o coordenador corrigir algo depois, o Meu ponto pede para você conferir de novo.`, 'Está certo'))) return;
+      try { await dados.meuPontoMesOk(b.dataset.mesok); toast(`Pronto: você conferiu o ponto de ${nome}.`); montar(box); } catch (err) { erro(err); }
+      return;
+    }
     if (b.dataset.cancelar) {
       if (!(await confirmar('Cancelar o pedido?', 'O coordenador deixa de ver este pedido. Você pode pedir de novo depois.', 'Cancelar o pedido'))) return;
       try { await dados.meuPontoPedidoCancelar(Number(b.dataset.cancelar)); toast('Pedido cancelado.'); montar(box); } catch (err) { erro(err); }

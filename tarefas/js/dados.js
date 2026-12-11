@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211171622';
+import { sb } from '../../shared/sessao.js?v=20261211172640';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -523,3 +523,5 @@ export const meuPontoPedidoCancelar = (id) => rpc('meu_ponto_pedido_cancelar', {
 export const meuPontoDia = (dia) => rpc('meu_ponto_dia', { p_dia: dia, p_como: comoId || null });
 SO_LEITURA.add('meu_ponto_dia');
 export const pontoPedidoDecidir = (id, aprovar, texto = null) => rpc('ponto_pedido_decidir', { p_id: id, p_aprovar: aprovar, p_texto: texto });
+// "de acordo" do mês (422): ela confere o mês fechado (o banco grava para quem está logado; no "ver como" o rpc trava)
+export const meuPontoMesOk = (mes) => rpc('meu_ponto_mes_ok', { p_mes: mes });

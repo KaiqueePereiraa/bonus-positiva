@@ -6,10 +6,10 @@
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
 // 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o cartão saiu da tela Professores e mora na tela Bônus professores (telas/bonus-professores.js).
 // Mês antes do início do bônus: simulação — o R$ "se valesse" por professor e no total, sem a planilha de pagar.
-import * as dados from '../dados.js?v=20261211171622';
-import { esc, modal, toast, erro } from '../ui.js?v=20261211171622';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261211171622';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211171622';
+import * as dados from '../dados.js?v=20261211172640';
+import { esc, modal, toast, erro } from '../ui.js?v=20261211172640';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261211172640';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211172640';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
