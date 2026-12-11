@@ -2,7 +2,7 @@
 // Só dono e master veem (master.js só chama com podeVer(papel).equipe; o banco recusa os outros).
 // Adicionar: e-mail que já tem cadastro vira Master depois de confirmar quem é (equipe_wasfit_promover em 2 passos, sem convite); e-mail novo recebe o
 // convite por e-mail (convidar-usuario, caminho "equipe") e nasce na conta da equipe.
-import { PAPEIS, acoesDaPessoa, situacao } from './equipe-regras.js?v=20261211184306';
+import { PAPEIS, acoesDaPessoa, situacao } from './equipe-regras.js?v=20261211184623';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CARREGANDO = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></span>';
