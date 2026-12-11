@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211172640';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211180052';
 
 export { TIPOS, textoTipo };
 
@@ -60,7 +60,10 @@ export function acoesDoItem(it) {
     // pedido de correção (421): um item junta os pedidos da pessoa no dia; o gestor marca quais aprova ou recusa
     case 'pedido': return [{ acao: 'aprovar_pedido', rotulo: 'Aprovar' }, { acao: 'recusar_pedido', rotulo: 'Recusar' }, { acao: 'ver_dia', rotulo: 'Abrir o dia' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
-    case 'banco_deve': return [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
+    // 423: sem acordo, "Não vou descontar" tira as horas do banco (o "Já resolvi" só escondia o aviso e a dívida voltava)
+    case 'banco_deve': return /Não vou descontar/.test(it.acao || '')
+      ? [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'naodescontar', rotulo: 'Não vou descontar' }]
+      : [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
     default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
   }
 }
@@ -170,6 +173,8 @@ export function situacaoDia(d) {
       const t = [];
       // 420: atraso conta quando a entrada passou da tolerância (dado antigo, sem o campo: como era)
       if (d.atraso_fora ?? (d.fora_tolerancia && d.atraso_min > 0)) t.push(`Atraso de ${d.atraso_min} min`);
+      // 423: só entrada e saída num dia de mais de 6 h: o banco conta o intervalo do horário como feito
+      if (d.intervalo_presumido) t.push('Intervalo não batido (contado o do horário)');
       if (d.intervalo_longo) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_excesso_min} min a mais)`);
       if (d.saida_antes_fora ?? (d.fora_tolerancia && d.saida_antes_min > 0)) t.push(`Saiu ${d.saida_antes_min} min antes`);
       if (d.intervalo_curto_min > 5) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_curto_min} min a menos)`);
@@ -280,7 +285,8 @@ export const ACORDOS_BANCO = [
   { valor: '12meses', texto: 'Banco de até 12 meses (convenção ou acordo coletivo)' },
 ];
 export const textoAcordo = (a) => (ACORDOS_BANCO.find((x) => x.valor === a) || ACORDOS_BANCO[0]).texto;
-export const TIPOS_LANCAMENTO = { pago: 'Paguei (hora extra na folha)', folga: 'Dei folga', desconto: 'Descontei na folha', ajuste: 'Ajuste' };
+export const TIPOS_LANCAMENTO = { pago: 'Paguei (hora extra na folha)', folga: 'Dei folga', desconto: 'Descontei na folha',
+  nao_descontar: 'Não vou descontar (perdoado)', ajuste: 'Ajuste' };
 
 export function horasComSinal(min) {
   const m = Math.round(Number(min) || 0);
@@ -294,7 +300,7 @@ const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
 
 // empresaDeve = tudo o que ela tem a mais (no banco, a pagar e acima de 10 h); elaDeve = o que ela deve (no banco e a descontar)
 export function numerosBanco(b, agora = new Date()) {
-  if (!b) return { empresaDeve: 0, elaDeve: 0, pagarAgora: 0, descontarAgora: 0, vence: null, conferir: 0 };
+  if (!b) return { empresaDeve: 0, elaDeve: 0, pagarAgora: 0, descontarAgora: 0, vence: null, conferir: 0, horario: false };
   const janela = JANELA_VENCE[b.acordo];
   let vence = null;
   if (janela) {
@@ -305,7 +311,10 @@ export function numerosBanco(b, agora = new Date()) {
   return {
     empresaDeve: n0(b.credito_min) + n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min),
     elaDeve: n0(b.divida_min) + n0(b.a_descontar_min),
-    pagarAgora: n0(b.a_pagar_min), descontarAgora: n0(b.a_descontar_min), vence, conferir: (b.pendentes || []).length,
+    pagarAgora: n0(b.a_pagar_min), descontarAgora: n0(b.a_descontar_min), vence,
+    // 423: horário que passa do limite da semana: os dias esperam o ajuste do horário (não são "a conferir" do gestor)
+    conferir: (b.pendentes || []).filter((d) => d.motivo !== 'horario').length,
+    horario: (b.pendentes || []).some((d) => d.motivo === 'horario'),
   };
 }
 
@@ -329,6 +338,7 @@ export function conclusaoBanco(pessoas, agora = new Date()) {
   const deve = comN.filter((p) => p.n.empresaDeve > 0).sort((a, b) => b.n.empresaDeve - a.n.empresaDeve);
   const devem = comN.filter((p) => p.n.elaDeve > 0).sort((a, b) => b.n.elaDeve - a.n.elaDeve);
   const conferir = comN.reduce((s, p) => s + p.n.conferir, 0);
+  const ajustar = comN.filter((p) => p.n.horario);
   const partes = [];
   if (deve.length) {
     const quem = deve.slice(0, 2).map((p) => `${primeiroNome(p.nome)} tem ${horas(p.n.empresaDeve)}${
@@ -341,6 +351,10 @@ export function conclusaoBanco(pessoas, agora = new Date()) {
     partes.push(`${plural(devem.length, 'pessoa deve', 'pessoas devem')} horas: ${devem.slice(0, 2).map((p) => `${primeiroNome(p.nome)} deve ${horas(p.n.elaDeve)}`).join('; ')}${
       devem.length > 2 ? ` e mais ${devem.length - 2}` : ''}.`);
   }
+  if (ajustar.length) {
+    partes.push(`${plural(ajustar.length, 'pessoa está', 'pessoas estão')} com o horário para ajustar (${ajustar.slice(0, 3).map((p) => primeiroNome(p.nome)).join(', ')}${
+      ajustar.length > 3 ? ` e mais ${ajustar.length - 3}` : ''}): o banco começa a contar depois do ajuste.`);
+  }
   if (!partes.length) partes.push('Banco de horas zerado até ontem: ninguém tem hora a mais nem a menos.');
   if (conferir) partes.push(`${plural(conferir, 'dia', 'dias')} sem conferência do gestor ainda ${conferir === 1 ? 'não entra' : 'não entram'} na conta (dia sem ponto ou que ficou aberto).`);
   return partes.join(' ');
@@ -349,6 +363,7 @@ export function conclusaoBanco(pessoas, agora = new Date()) {
 // Meu ponto: o banco dela numa frase
 export function textoMeuBanco(b) {
   if (!b) return '';
+  if ((b.pendentes || []).some((d) => d.motivo === 'horario')) return 'Seu banco de horas começa a contar quando o coordenador ajustar o seu horário.';
   const pend = (b.pendentes || []).length;
   const resto = pend ? ` ${plural(pend, 'dia', 'dias')} ainda sem conferência do gestor ${pend === 1 ? 'não entra' : 'não entram'} na conta.` : '';
   const receber = n0(b.credito_min) + n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min);
@@ -377,7 +392,8 @@ export function linhasDiasBanco(b) {
     return { dia: d.dia, ordem: 0, linha: [ddmm(d.dia), txt, horasComSinal(s)] };
   });
   const lanc = (b?.lancamentos || []).map((l) => ({ dia: l.dia, ordem: 1,
-    linha: [ddmm(l.dia), `${TIPOS_LANCAMENTO[l.tipo] || l.tipo}: ${l.motivo || ''}`.trim(), horasComSinal(l.minutos)] }));
+    linha: [ddmm(l.dia), `${TIPOS_LANCAMENTO[l.tipo] || l.tipo}: ${l.motivo || ''}`.trim()
+      + (n0(l.sem_efeito_min) > 0 ? ` (${horas(l.sem_efeito_min)} sem efeito: era mais do que o saldo)` : ''), horasComSinal(l.minutos)] }));
   return [...dias, ...lanc].sort((a, c) => (a.dia === c.dia ? c.ordem - a.ordem : a.dia < c.dia ? 1 : -1)).map((x) => x.linha);
 }
 

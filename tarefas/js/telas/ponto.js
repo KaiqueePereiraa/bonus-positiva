@@ -12,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211172640';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211172640';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211172640';
+import * as dados from '../dados.js?v=20261211180052';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211180052';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211180052';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261211172640';
-import { textoHorario } from '../horario-regras.js?v=20261211172640';
+} from '../ponto-gestor-regras.js?v=20261211180052';
+import { textoHorario } from '../horario-regras.js?v=20261211180052';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -166,11 +166,12 @@ export async function render(el, ctx, params = []) {
           <td>${n.empresaDeve ? `<button class="num-lista" data-bdias="${p.id}" title="Ver os dias">${esc(horas(n.empresaDeve))}</button>${valor}` : '—'}</td>
           <td>${n.elaDeve ? `<button class="num-lista" data-bdias="${p.id}" title="Ver os dias">${esc(horas(n.elaDeve))}</button>` : '—'}</td>
           <td>${n.pagarAgora ? esc(horas(n.pagarAgora)) : '—'}</td>${semAcordo ? '' : `<td>${n.vence ? `${esc(horas(n.vence.min))} em ${ddmm(n.vence.ate)}` : '—'}</td>`}
-          <td>${n.conferir ? esc(plural(n.conferir, 'dia', 'dias')) : '—'}</td>
+          <td>${n.horario ? 'Ajustar o horário' : n.conferir ? esc(plural(n.conferir, 'dia', 'dias')) : '—'}</td>
           ${r.pode_salario ? `<td>${p.valor_hora ? esc(emReais(p.valor_hora)) : '—'} <button class="btn sec peq" data-bsal="${p.id}">Salário</button></td>` : ''}
           <td><button class="btn sec peq" data-blancar="${p.id}">Lançar</button></td></tr>`;
       }).join('')}</tbody></table></div>
       ${ps.some((p) => numerosBanco(p.banco).conferir) ? '<p class="dica" style="margin-top:8px">"A conferir": dia sem ponto ou que ficou aberto, ainda sem resposta no "Para resolver". Só entra na conta depois.</p>' : ''}
+      ${ps.some((p) => numerosBanco(p.banco).horario) ? '<p class="dica" style="margin-top:8px">"Ajustar o horário": o horário da pessoa passa do limite da semana. O banco começa a contar quando o horário for ajustado em Configurações → Horários e ponto.</p>' : ''}
       <div class="linha-acoes" style="margin-top:12px"><select class="ctrl" id="pt-banco-mes" aria-label="Mês da planilha">${mesesParaEscolher()
         .map((m) => `<option value="${m.valor}" ${m.valor === mesPassado ? 'selected' : ''}>${esc(m.texto)}</option>`).join('')}</select>
         <button class="btn sec peq" id="pt-banco-csv">Baixar banco de horas (CSV)</button></div>`;
@@ -238,7 +239,7 @@ export async function render(el, ctx, params = []) {
   }
 
   // banco de horas: o lançamento já vem preenchido pelo item (o gestor confere e confirma). A data é a do toque: o mês fechado
-  // fica com o total dele (a planilha do contador não muda depois do pagamento).
+  // fica com o total dele (a planilha do contador não muda depois do pagamento). 423: só o ajuste aceita outra data.
   async function lancarBanco(pessoaId, pre = {}) {
     const p = (bco?.pessoas || []).find((x) => x.id === pessoaId);
     const nome = p?.nome || pre.nome || '';
@@ -252,7 +253,7 @@ export async function render(el, ctx, params = []) {
         <label class="campo">O que foi<select class="ctrl" id="b-tipo">${tipos.map(([k, v]) => `<option value="${k}" ${k === (pre.tipo || 'pago') ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
         <label class="campo">Horas<input class="ctrl" id="b-h" type="number" min="0" max="100" value="${Math.floor(min / 60)}" style="width:80px"></label>
         <label class="campo">Minutos<input class="ctrl" id="b-m" type="number" min="0" max="59" value="${min % 60}" style="width:80px"></label>
-        <label class="campo">Dia<input class="ctrl" id="b-dia" type="date" max="${hojeSP()}" value="${hojeSP()}"></label></div>
+        <label class="campo">Dia (só no ajuste)<input class="ctrl" id="b-dia" type="date" max="${hojeSP()}" value="${hojeSP()}"></label></div>
       <label class="campo">Só no ajuste<select class="ctrl" id="b-lado"><option value="favor">A favor dela (horas a mais)</option><option value="contra">Contra ela (horas a menos)</option></select></label>
       <label class="campo">Motivo<input class="ctrl" id="b-motivo" maxlength="200" value="${esc(pre.motivo || '')}" placeholder="Ex.: hora extra paga na folha de novembro"></label>
       ${semAcordo ? '<p class="dica" style="margin-top:8px">Sem acordo de banco de horas, folga não compensa hora extra: por isso não aparece "Dei folga".</p>' : ''}`,
@@ -262,7 +263,7 @@ export async function render(el, ctx, params = []) {
     const minutos = minutosDoLancamento(c['b-tipo'], c['b-h'], c['b-m'], c['b-lado']);
     if (!minutos) { toast('Diga quantas horas.', 'erro'); return false; }
     if (String(c['b-motivo'] || '').trim().length < 3) { toast('Diga o motivo.', 'erro'); return false; }
-    await dados.pontoBancoLancar(pessoaId, c['b-dia'] || hojeSP(), minutos, c['b-tipo'], String(c['b-motivo']).trim());
+    await dados.pontoBancoLancar(pessoaId, c['b-tipo'] === 'ajuste' ? (c['b-dia'] || hojeSP()) : hojeSP(), minutos, c['b-tipo'], String(c['b-motivo']).trim());
     toast('Lançado no banco de horas.');
     return true;
   }
@@ -497,6 +498,7 @@ export async function render(el, ctx, params = []) {
       if (a === 'resolvi') { await dados.pontoDiaVisto(it.pessoa_id, it.visto_dia || it.dia, it.assunto, 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'paguei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'pago', minutos: it.minutos, motivo: 'Hora extra paga na folha' })) recarregar(); return; }
       if (a === 'deifolga') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'folga', minutos: it.minutos, motivo: 'Folga para compensar as horas do banco' })) recarregar(); return; }
+      if (a === 'naodescontar') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'nao_descontar', minutos: it.minutos, motivo: 'Decidi não descontar' })) recarregar(); return; }
       if (a === 'descontei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'desconto', minutos: it.minutos, motivo: 'Descontado na folha' })) recarregar(); return; }
       if (a === 'abonar') { if (await abonar(it)) recarregar(); return; }
       // pedido de correção (421)
