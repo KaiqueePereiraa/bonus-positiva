@@ -5,16 +5,19 @@
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Semana (418): quem passou ou vai passar do limite (42 h), quem ficou abaixo do horário e quem tem horário que não cabe —
 //      cada número abre a lista; a semana passada e as de antes no seletor;
-//   4. Espelho do mês de cada pessoa (com correção e planilha).
+//   4. Banco de horas (419): quem a empresa deve, quem deve, o que vence — cada número abre a lista, cada saldo abre os dias; lançar
+//      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
+//   5. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211161309';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211161309';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211161309';
+import * as dados from '../dados.js?v=20261211164135';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211164135';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211164135';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
-} from '../ponto-gestor-regras.js?v=20261211161309';
-import { textoHorario } from '../horario-regras.js?v=20261211161309';
+  gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
+} from '../ponto-gestor-regras.js?v=20261211164135';
+import { textoHorario } from '../horario-regras.js?v=20261211164135';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -93,6 +96,48 @@ export async function render(el, ctx, params = []) {
       .map((s) => `<option value="${s.valor}">${esc(s.texto)}</option>`).join('')}</select></div>
     <div id="pt-semana-corpo">${corpoSemana(sem)}</div></div>` : '';
 
+  // ── banco de horas (419): carrega depois do resto (a conta é dia a dia, até 13 meses por pessoa) ──
+  let bco = null;
+  const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+  const pessoasBanco = () => (bco?.pessoas || []).filter(daUnidade);
+  const hz = (m) => (m ? horas(m) : '—');
+  const deveTxt = (n, nome) => [n.empresaDeve ? `a empresa deve ${horas(n.empresaDeve)}` : '', n.elaDeve ? `${String(nome).split(' ')[0]} deve ${horas(n.elaDeve)}` : '']
+    .filter(Boolean).join('; ') || 'banco zerado';
+  const corpoBanco = (r) => {
+    const ps = pessoasBanco();
+    if (!ps.length) return vazio('Ninguém com código de ponto ainda.');
+    const semAcordo = r.acordo === 'nenhum';
+    const mesPassado = mesesParaEscolher()[1]?.valor;
+    return `<p style="margin-bottom:6px"><b>${esc(conclusaoBanco(ps))}</b></p>
+      <p class="dica" style="margin-bottom:10px">${esc(textoAcordo(r.acordo))}. Conta até ontem. <a href="#/configuracoes/horarios">Trocar o acordo</a></p>
+      <div class="numeros">${gruposBanco(ps).filter((g) => g.pessoas.length || ['empresa', 'ela'].includes(g.grupo))
+        .map((g) => `<div class="numero ${g.cor}"><small>${esc(g.titulo)}</small><b>${numLista(g.pessoas.length, { banco: g.grupo })}</b></div>`).join('')}</div>
+      <div class="tabela-wrap" style="margin-top:14px"><table class="tabela"><thead><tr><th>Pessoa</th>${unidade ? '' : '<th>Unidade</th>'}<th>A empresa deve</th><th>Deve à empresa</th>
+        <th>Para pagar já</th>${semAcordo ? '' : '<th>Vence logo</th>'}<th>A conferir</th>${r.pode_salario ? '<th>Valor da hora</th>' : ''}<th></th></tr></thead><tbody>
+      ${ps.map((p) => {
+        const n = numerosBanco(p.banco);
+        const valor = p.valor_hora && n.empresaDeve ? ` <span class="dica">≈ ${esc(emReais(n.empresaDeve / 60 * p.valor_hora * 1.5))}</span>` : '';
+        return `<tr><td class="nome">${esc(p.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(p.unidade))}</td>`}
+          <td>${n.empresaDeve ? `<button class="num-lista" data-bdias="${p.id}" title="Ver os dias">${esc(horas(n.empresaDeve))}</button>${valor}` : '—'}</td>
+          <td>${n.elaDeve ? `<button class="num-lista" data-bdias="${p.id}" title="Ver os dias">${esc(horas(n.elaDeve))}</button>` : '—'}</td>
+          <td>${n.pagarAgora ? esc(horas(n.pagarAgora)) : '—'}</td>${semAcordo ? '' : `<td>${n.vence ? `${esc(horas(n.vence.min))} em ${ddmm(n.vence.ate)}` : '—'}</td>`}
+          <td>${n.conferir ? esc(plural(n.conferir, 'dia', 'dias')) : '—'}</td>
+          ${r.pode_salario ? `<td>${p.valor_hora ? esc(emReais(p.valor_hora)) : '—'} <button class="btn sec peq" data-bsal="${p.id}">Salário</button></td>` : ''}
+          <td><button class="btn sec peq" data-blancar="${p.id}">Lançar</button></td></tr>`;
+      }).join('')}</tbody></table></div>
+      ${ps.some((p) => numerosBanco(p.banco).conferir) ? '<p class="dica" style="margin-top:8px">"A conferir": dia sem ponto ou que ficou aberto, ainda sem resposta no "Para resolver". Só entra na conta depois.</p>' : ''}
+      <div class="linha-acoes" style="margin-top:12px"><select class="ctrl" id="pt-banco-mes" aria-label="Mês da planilha">${mesesParaEscolher()
+        .map((m) => `<option value="${m.valor}" ${m.valor === mesPassado ? 'selected' : ''}>${esc(m.texto)}</option>`).join('')}</select>
+        <button class="btn sec peq" id="pt-banco-csv">Baixar banco de horas (CSV)</button></div>`;
+  };
+  const bancoHtml = comCodigo.length ? `<div class="cartao" style="margin-top:14px"><h2>Banco de horas</h2>
+    <div id="pt-banco-corpo">${carregando('Somando o banco de horas…', 'medio')}</div></div>` : '';
+  async function carregarBanco() {
+    const box = el.querySelector('#pt-banco-corpo');
+    if (!box) return;
+    try { bco = await dados.pontoBanco(unidade); box.innerHTML = corpoBanco(bco); } catch (err) { box.innerHTML = vazio('Não consegui somar o banco de horas.'); console.error(err); }
+  }
+
   const espelhoHtml = comCodigo.length ? `<div class="cartao" style="margin-top:14px"><h2>Espelho do mês</h2>
     <div class="linha-acoes" style="margin-bottom:12px">
       <select class="ctrl" id="pt-pessoa" aria-label="Pessoa">${comCodigo.map((p) => `<option value="${p.id}" ${p.id === pessoaSel ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
@@ -100,7 +145,7 @@ export async function render(el, ctx, params = []) {
       <button class="btn sec peq" id="pt-csv">Baixar planilha (CSV)</button>
     </div><div id="pt-espelho">${carregando('Montando o espelho…', 'medio')}</div></div>` : '';
 
-  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${espelhoHtml}</div>`;
+  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${bancoHtml}${espelhoHtml}</div>`;
   const tela = el.querySelector('.pt-tela');
   const recarregar = () => render(el, ctx, [el.querySelector('#pt-pessoa')?.value || pessoaSel, el.querySelector('#pt-mes')?.value || mesSel]);
 
@@ -143,6 +188,65 @@ export async function render(el, ctx, params = []) {
     if (!/^\d{2}:\d{2}$/.test(r.campos['c-hora'] || '')) { toast('Escolha a hora.', 'erro'); return false; }
     await dados.pontoCorrigir({ pessoa, tipo: r.campos['c-tipo'], hora: isoDeLocal(dia, r.campos['c-hora']), motivo: r.campos['c-motivo'] });
     toast('Batida lançada.');
+    return true;
+  }
+
+  // banco de horas: o lançamento já vem preenchido pelo item (o gestor confere e confirma). A data é a do toque: o mês fechado
+  // fica com o total dele (a planilha do contador não muda depois do pagamento).
+  async function lancarBanco(pessoaId, pre = {}) {
+    const p = (bco?.pessoas || []).find((x) => x.id === pessoaId);
+    const nome = p?.nome || pre.nome || '';
+    const semAcordo = (bco?.acordo || 'nenhum') === 'nenhum';
+    const tipos = Object.entries(TIPOS_LANCAMENTO).filter(([k]) => k !== 'folga' || !semAcordo);
+    const n = p ? numerosBanco(p.banco) : null;
+    const min = Math.max(0, Math.round(Number(pre.minutos) || 0));
+    const r = await modal(`Banco de horas — ${nome}`, `
+      ${n ? `<p class="dica">Hoje: ${esc(deveTxt(n, nome))}. Fica marcado com o seu nome e o motivo.</p>` : ''}
+      <div class="linha-acoes" style="margin:10px 0;align-items:flex-end">
+        <label class="campo">O que foi<select class="ctrl" id="b-tipo">${tipos.map(([k, v]) => `<option value="${k}" ${k === (pre.tipo || 'pago') ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label class="campo">Horas<input class="ctrl" id="b-h" type="number" min="0" max="100" value="${Math.floor(min / 60)}" style="width:80px"></label>
+        <label class="campo">Minutos<input class="ctrl" id="b-m" type="number" min="0" max="59" value="${min % 60}" style="width:80px"></label>
+        <label class="campo">Dia<input class="ctrl" id="b-dia" type="date" max="${hojeSP()}" value="${hojeSP()}"></label></div>
+      <label class="campo">Só no ajuste<select class="ctrl" id="b-lado"><option value="favor">A favor dela (horas a mais)</option><option value="contra">Contra ela (horas a menos)</option></select></label>
+      <label class="campo">Motivo<input class="ctrl" id="b-motivo" maxlength="200" value="${esc(pre.motivo || '')}" placeholder="Ex.: hora extra paga na folha de novembro"></label>
+      ${semAcordo ? '<p class="dica" style="margin-top:8px">Sem acordo de banco de horas, folga não compensa hora extra: por isso não aparece "Dei folga".</p>' : ''}`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Lançar', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return false;
+    const c = r.campos;
+    const minutos = minutosDoLancamento(c['b-tipo'], c['b-h'], c['b-m'], c['b-lado']);
+    if (!minutos) { toast('Diga quantas horas.', 'erro'); return false; }
+    if (String(c['b-motivo'] || '').trim().length < 3) { toast('Diga o motivo.', 'erro'); return false; }
+    await dados.pontoBancoLancar(pessoaId, c['b-dia'] || hojeSP(), minutos, c['b-tipo'], String(c['b-motivo']).trim());
+    toast('Lançado no banco de horas.');
+    return true;
+  }
+
+  async function salario(pessoaId) {
+    const p = (bco?.pessoas || []).find((x) => x.id === pessoaId);
+    if (!p) return false;
+    const r = await modal(`Salário — ${p.nome}`, `<p class="dica">Opcional. Só o administrador geral vê. Serve para mostrar quanto vale a hora extra
+      (salário ÷ 5 ÷ horas da semana, +50%). Deixe em branco para apagar.</p>
+      <label class="campo">Salário (R$)<input class="ctrl" id="b-sal" type="number" min="0" step="0.01" value="${p.salario ?? ''}" style="width:160px"></label>`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return false;
+    const v = Number(String(r.campos['b-sal'] || '').replace(',', '.')) || 0;
+    if (v && (v < 100 || v > 100000)) { toast('Salário inválido.', 'erro'); return false; }
+    await dados.pontoSalarioSalvar(pessoaId, v || null);
+    toast(v ? 'Salário salvo.' : 'Salário apagado.');
+    return true;
+  }
+
+  // falta abonada (atestado, declaração): não conta como falta nem no banco; o motivo fica guardado
+  async function abonar(it) {
+    const r = await modal(`Falta abonada — ${it.pessoa}, ${ddmm(it.dia)}`, `<p class="dica">Use quando ela trouxe atestado ou outra justificativa aceita.
+      O dia não conta como falta nem desconta do banco de horas.</p>
+      <label class="campo">Motivo<input class="ctrl" id="b-abono" maxlength="150" placeholder="Ex.: atestado médico"></label>`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Abonar', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return false;
+    const motivo = String(r.campos['b-abono'] || '').trim();
+    if (motivo.length < 3) { toast('Diga o motivo (ex.: atestado médico).', 'erro'); return false; }
+    await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'abonado: ' + motivo);
+    toast('Falta abonada.');
     return true;
   }
 
@@ -251,6 +355,30 @@ export async function render(el, ctx, params = []) {
             p.semana ? horas(p.semana.previstas_min) : '—', p.semana ? horas(p.semana.projecao_min) : '—',
             g.grupo === 'horario' ? `${p.situacao.texto}: ${p.horario_jornada.problemas.join('; ')}` : p.situacao.texto]) });
       }
+      if (b.dataset.banco) {
+        const g = gruposBanco(pessoasBanco()).find((x) => x.grupo === b.dataset.banco);
+        if (!g) return;
+        return mostrarLista(`${g.titulo} — banco de horas`, { resumo: `${plural(g.pessoas.length, 'pessoa', 'pessoas')}. ${textoAcordo(bco.acordo)}. Conta até ontem.`, daEvo: false,
+          cab: ['Pessoa', 'Unidade', 'A empresa deve', 'Deve à empresa', 'Para pagar já', 'Vence logo', 'Dias a conferir'], arquivo: `banco-de-horas-${nomeArquivo(g.titulo)}.csv`,
+          linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade) || '—', hz(p.numeros.empresaDeve), hz(p.numeros.elaDeve), hz(p.numeros.pagarAgora),
+            p.numeros.vence ? `${horas(p.numeros.vence.min)} em ${ddmm(p.numeros.vence.ate)}` : '—', p.numeros.conferir ? String(p.numeros.conferir) : '—']) });
+      }
+      if (b.dataset.bdias) {
+        const p = pessoasBanco().find((x) => x.id === b.dataset.bdias);
+        if (!p) return;
+        const n = numerosBanco(p.banco);
+        return mostrarLista(`Banco de horas — ${p.nome}`, {
+          resumo: `${deveTxt(n, p.nome).replace(/^./, (c) => c.toUpperCase())}${bco.acordo === 'nenhum' ? '' : ` (saldo ${horasComSinal(p.banco.saldo_min)})`}. Os dias que mexeram no banco e os lançamentos, do mais novo para o mais velho.`,
+          daEvo: false, cab: ['Dia', 'O que foi', 'Horas'], arquivo: `banco-de-horas-${nomeArquivo(p.nome)}.csv`, linhas: linhasDiasBanco(p.banco),
+          vazio: 'Nenhum dia mexeu no banco ainda.' });
+      }
+      if (b.dataset.blancar) { if (await lancarBanco(b.dataset.blancar)) recarregar(); return; }
+      if (b.dataset.bsal) { if (await salario(b.dataset.bsal)) recarregar(); return; }
+      if (b.id === 'pt-banco-csv') {
+        const mes = el.querySelector('#pt-banco-mes').value;
+        const r = await dados.pontoBanco(unidade, mes);
+        return baixarCsv(csvBanco(r, nomeUnidade), `banco-de-horas-${String(r.mes || mes).slice(0, 7)}.csv`);
+      }
       if (b.dataset.semcodigo) {
         return mostrarLista('Sem código de ponto', { resumo: 'Gere o código em Configurações → Horários e ponto e passe para a pessoa.', daEvo: false,
           cab: ['Pessoa', 'Unidade'], arquivo: 'ponto-sem-codigo.csv', linhas: faltaCodigo.map((p) => [p.nome, nomeUnidade(p.unidade) || '—']) });
@@ -289,7 +417,12 @@ export async function render(el, ctx, params = []) {
         }
         return;
       }
-      if (a === 'resolvi') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.assunto, 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
+      // banco de horas (419): o "Já combinei" de quem deve vale para o mês (visto_dia = dia 1)
+      if (a === 'resolvi') { await dados.pontoDiaVisto(it.pessoa_id, it.visto_dia || it.dia, it.assunto, 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
+      if (a === 'paguei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'pago', minutos: it.minutos, motivo: 'Hora extra paga na folha' })) recarregar(); return; }
+      if (a === 'deifolga') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'folga', minutos: it.minutos, motivo: 'Folga para compensar as horas do banco' })) recarregar(); return; }
+      if (a === 'descontei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'desconto', minutos: it.minutos, motivo: 'Descontado na folha' })) recarregar(); return; }
+      if (a === 'abonar') { if (await abonar(it)) recarregar(); return; }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'faltou') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'faltou'); toast('Marcado: faltou.'); return recarregar(); }
       if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso', 'conversou'); toast('Pronto.'); return recarregar(); }
@@ -303,5 +436,5 @@ export async function render(el, ctx, params = []) {
   });
   el.querySelector('#pt-pessoa')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   el.querySelector('#pt-mes')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
-  if (comCodigo.length) desenharEspelho();
+  if (comCodigo.length) { desenharEspelho(); carregarBanco(); }
 }

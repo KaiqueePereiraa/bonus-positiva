@@ -2,11 +2,12 @@
 //   • celular da recepção de cada unidade: "Ativar um celular" mostra um código de uso único (10 min) para digitar no celular; desativar;
 //   • código de ponto de cada pessoa (4 números): gerado aqui, aparece uma vez só para o gestor passar à pessoa;
 //   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral;
-//   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral.
+//   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral;
+//   • banco de horas (419): o acordo da academia (padrão: sem acordo) e de quando vale — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261211161309';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211161309';
-import { urlPonto, celularDa, horas as horasTxt } from '../ponto-gestor-regras.js?v=20261211161309';
+import * as dados from '../dados.js?v=20261211164135';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211164135';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261211164135';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');
@@ -16,6 +17,7 @@ export async function montar(el, ctx) {
   const unidadeNome = (id) => cfg.unidades.find((u) => u.id === id)?.nome || (ctx?.nomeUnidade ? ctx.nomeUnidade(id) : '') || '—';
   const tol = cfg.tolerancia || { por_batida: 5, por_dia: 10 };
   const jor = cfg.jornada || { limite_semana_min: 2520, lei_min: 2520 };
+  const bco = cfg.banco || { acordo: 'nenhum', desde: null };
   const recarregar = () => montar(el, ctx);
 
   el.innerHTML = `<h2 style="margin-top:26px">Ponto da equipe</h2>
@@ -54,6 +56,16 @@ export async function montar(el, ctx) {
         <label class="campo">Horas por semana<input class="ctrl" id="pt-jor" type="number" min="10" max="${Math.floor(jor.lei_min / 60)}" step="0.5" value="${jor.limite_semana_min / 60}" style="width:110px"></label>
         <button class="btn sec peq" id="pt-jor-salvar">Salvar o limite</button></div>`
     : `<p><b>${horasTxt(jor.limite_semana_min)} por semana.</b> Quem troca é o administrador geral.</p>`}
+    </div>
+    <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Banco de horas</h3>
+      <p class="dica">Sem acordo, a hora a mais é paga como hora extra no mês e a hora a menos é descontada (uma não compensa a outra). Com acordo, a hora a mais vira folga
+        até o prazo; o que passar do prazo, ou de 10 h no dia, é hora extra. O acordo precisa estar assinado: confirme com o contador antes de trocar.</p>
+      ${cfg.pode_mudar_tolerancia ? `<div class="linha-acoes" style="align-items:flex-end">
+        <label class="campo">Acordo<select class="ctrl" id="pt-banco-acordo">${ACORDOS_BANCO.map((a) => `<option value="${a.valor}" ${a.valor === bco.acordo ? 'selected' : ''}>${esc(a.texto)}</option>`).join('')}</select></label>
+        <label class="campo">Contar a partir de<input class="ctrl" id="pt-banco-desde" type="date" value="${esc(bco.desde || '')}"></label>
+        <button class="btn sec peq" id="pt-banco-salvar">Salvar o acordo</button></div>
+        <p class="dica" style="margin-top:6px">"Contar a partir de": em branco, o banco conta desde a primeira batida de cada pessoa.</p>`
+    : `<p><b>${esc(textoAcordo(bco.acordo))}</b>${bco.desde ? ` (contando a partir de ${esc(String(bco.desde).split('-').reverse().join('/'))})` : ''}. Quem troca é o administrador geral.</p>`}
     </div>`;
 
   el.onclick = async (e) => {
@@ -91,6 +103,12 @@ export async function montar(el, ctx) {
         if (!(h >= 10 && h * 60 <= jor.lei_min)) return toast(`O limite vai de 10 h até ${horasTxt(jor.lei_min)} (a lei).`, 'erro');
         await dados.pontoJornadaSalvar(Math.round(h * 60));
         toast('Limite da semana salvo.'); return recarregar();
+      }
+      if (b.id === 'pt-banco-salvar') {
+        const acordo = el.querySelector('#pt-banco-acordo').value, desde = el.querySelector('#pt-banco-desde').value || null;
+        if (acordo !== bco.acordo && !(await confirmar('Trocar o acordo do banco de horas?', 'As contas de todo o período passam a seguir o acordo novo. Só troque se o acordo estiver assinado (confirme com o contador).', 'Trocar'))) return;
+        await dados.pontoBancoConfigSalvar(acordo, desde);
+        toast('Acordo do banco de horas salvo.'); return recarregar();
       }
       if (b.id === 'pt-tol-salvar') {
         await dados.pontoToleranciaSalvar({ por_batida: Number(el.querySelector('#pt-tol-b').value), por_dia: Number(el.querySelector('#pt-tol-d').value) });

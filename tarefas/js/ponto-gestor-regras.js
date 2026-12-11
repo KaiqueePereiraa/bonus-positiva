@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211161309';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211164135';
 
 export { TIPOS, textoTipo };
 
@@ -37,7 +37,8 @@ export function acoesDoItem(it) {
   switch (it.tipo) {
     case 'pendente': return [...foto, { acao: 'de_quem', rotulo: 'Dizer de quem é' }, { acao: 'descartar', rotulo: 'Descartar' }];
     case 'incompleto': return [{ acao: 'corrigir', rotulo: 'Lançar a saída' }, { acao: 'visto', rotulo: 'Já resolvi' }];
-    case 'sem_ponto': return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'corrigir', rotulo: 'Lançar as batidas' }];
+    case 'sem_ponto': return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'abonar', rotulo: 'Falta abonada (atestado)' },
+      { acao: 'corrigir', rotulo: 'Lançar as batidas' }];
     case 'atraso':
     case 'intervalo_longo': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
     case 'sem_internet':
@@ -52,6 +53,10 @@ export function acoesDoItem(it) {
     case 'semana_passou':
     case 'semana_abaixo':
     case 'folga': return [{ acao: 'resolvi', rotulo: 'Já resolvi' }];
+    // banco de horas (419): o lançamento abre já preenchido; o gestor confere e confirma
+    case 'banco_pagar': return [{ acao: 'paguei', rotulo: 'Paguei' }];
+    case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
+    case 'banco_deve': return [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
     default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
   }
 }
@@ -60,6 +65,10 @@ export function quemResolve(it, nomeUnidade) {
   const u = it.unidade ? nomeUnidade(it.unidade) : '';
   return u ? `Coordenador de ${u}` : 'Gestor';
 }
+
+const reaisBR = (v) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const emReais = (v) => `R$ ${reaisBR(v)}`;
+const comValor = (v) => (v != null && Number(v) > 0 ? ` ≈ R$ ${reaisBR(v)}` : '');   // só com salário preenchido (administrador geral)
 
 // impacto só quando há número de verdade (CLAUDE.md: nunca inventar)
 export function impactoItem(it) {
@@ -73,6 +82,9 @@ export function impactoItem(it) {
     case 'descanso_curto': return `${horas(it.minutos)} de descanso que faltou (costuma virar hora extra)`;
     case 'descanso_amanha': return `evita ${horas(it.minutos)} de hora extra`;
     case 'dia_longo': return `${horas(it.minutos)} acima de 10 h no dia`;
+    case 'banco_pagar': return `${horas(it.minutos)} de hora extra (+50%)${comValor(it.valor)}`;
+    case 'banco_vence': return `${horas(it.minutos)} viram hora extra (+50%) se não compensar${comValor(it.valor)}`;
+    case 'banco_deve': return `${horas(it.minutos)} a descontar ou repor${comValor(it.valor)}`;
     default: return '';
   }
 }
@@ -81,6 +93,8 @@ export function impactoItem(it) {
 export function textoPrazo(prazo) {
   if (!prazo) return '';
   if (prazo === 'Hoje') return 'hoje';
+  if (/^Atrasado/.test(prazo)) return 'atrasado (era até o 5º dia útil)';
+  if (/dia útil|próxima folha|^Até \d{2}\/\d{2}$/.test(prazo)) return prazo.charAt(0).toLowerCase() + prazo.slice(1);
   if (/fechamento/i.test(prazo)) return 'até o fechamento do mês';
   return 'nesta semana';
 }
@@ -245,3 +259,140 @@ export function resumoMes(t = {}) {
     t.atrasos ? plural(t.atrasos, 'atraso', 'atrasos') : '',
   ].filter(Boolean).join(' · ');
 }
+
+// ── banco de horas (419) ──
+// Os números vêm de ponto_banco / meu_ponto (o banco faz a conta dia a dia); aqui só se agrupa e se escreve.
+export const ACORDOS_BANCO = [
+  { valor: 'nenhum', texto: 'Sem acordo de banco de horas: a hora a mais é paga e a hora a menos é descontada no mês' },
+  { valor: 'mes', texto: 'Compensa no mesmo mês (acordo individual): o que sobrar no fim do mês é pago ou descontado' },
+  { valor: '6meses', texto: 'Banco de até 6 meses (acordo individual por escrito)' },
+  { valor: '12meses', texto: 'Banco de até 12 meses (convenção ou acordo coletivo)' },
+];
+export const textoAcordo = (a) => (ACORDOS_BANCO.find((x) => x.valor === a) || ACORDOS_BANCO[0]).texto;
+export const TIPOS_LANCAMENTO = { pago: 'Paguei (hora extra na folha)', folga: 'Dei folga', desconto: 'Descontei na folha', ajuste: 'Ajuste' };
+
+export function horasComSinal(min) {
+  const m = Math.round(Number(min) || 0);
+  if (!m) return '0';
+  return `${m > 0 ? '+' : '−'}${horas(Math.abs(m))}`;
+}
+
+const JANELA_VENCE = { mes: 10, '6meses': 30, '12meses': 30 };
+const n0 = (v) => Number(v) || 0;
+const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+
+// empresaDeve = tudo o que ela tem a mais (no banco, a pagar e acima de 10 h); elaDeve = o que ela deve (no banco e a descontar)
+export function numerosBanco(b, agora = new Date()) {
+  if (!b) return { empresaDeve: 0, elaDeve: 0, pagarAgora: 0, descontarAgora: 0, vence: null, conferir: 0 };
+  const janela = JANELA_VENCE[b.acordo];
+  let vence = null;
+  if (janela) {
+    const lim = diaSP(new Date(agora.getTime() + janela * 86400000));
+    const dentro = (b.a_vencer || []).filter((v) => v.ate <= lim && n0(v.min) > 0);
+    if (dentro.length) vence = { ate: dentro.map((v) => v.ate).sort()[0], min: dentro.reduce((s, v) => s + n0(v.min), 0) };
+  }
+  return {
+    empresaDeve: n0(b.credito_min) + n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min),
+    elaDeve: n0(b.divida_min) + n0(b.a_descontar_min),
+    pagarAgora: n0(b.a_pagar_min), descontarAgora: n0(b.a_descontar_min), vence, conferir: (b.pendentes || []).length,
+  };
+}
+
+export const GRUPOS_BANCO = [
+  { grupo: 'empresa', titulo: 'A empresa deve', cor: 'vermelho', tem: (n) => n.empresaDeve > 0 },
+  { grupo: 'ela', titulo: 'Devem horas', cor: 'laranja', tem: (n) => n.elaDeve > 0 },
+  { grupo: 'pagar', titulo: 'Para pagar já', cor: 'vermelho', tem: (n) => n.pagarAgora > 0 },
+  { grupo: 'vence', titulo: 'Vencem logo', cor: 'laranja', tem: (n) => !!n.vence },
+  { grupo: 'conferir', titulo: 'Com dias a conferir', cor: 'cinza', tem: (n) => n.conferir > 0 },
+  { grupo: 'zerado', titulo: 'Zerado', cor: 'verde', tem: (n) => !n.empresaDeve && !n.elaDeve },
+];
+
+export function gruposBanco(pessoas, agora = new Date()) {
+  const comN = (pessoas || []).map((p) => ({ ...p, numeros: numerosBanco(p.banco, agora) }));
+  return GRUPOS_BANCO.map((g) => ({ grupo: g.grupo, titulo: g.titulo, cor: g.cor, pessoas: comN.filter((p) => g.tem(p.numeros)) }));
+}
+
+// a conclusão pronta no topo do cartão (quem a empresa deve, quem deve, e o que ainda não entrou)
+export function conclusaoBanco(pessoas, agora = new Date()) {
+  const comN = (pessoas || []).map((p) => ({ ...p, n: numerosBanco(p.banco, agora) }));
+  const deve = comN.filter((p) => p.n.empresaDeve > 0).sort((a, b) => b.n.empresaDeve - a.n.empresaDeve);
+  const devem = comN.filter((p) => p.n.elaDeve > 0).sort((a, b) => b.n.elaDeve - a.n.elaDeve);
+  const conferir = comN.reduce((s, p) => s + p.n.conferir, 0);
+  const partes = [];
+  if (deve.length) {
+    const quem = deve.slice(0, 2).map((p) => `${primeiroNome(p.nome)} tem ${horas(p.n.empresaDeve)}${
+      p.n.vence ? ` (${horas(p.n.vence.min)} com prazo até ${ddmm(p.n.vence.ate)})`
+        : p.n.pagarAgora > 0 ? ` (${horas(p.n.pagarAgora)} para pagar no fechamento)` : ''}`).join('; ');
+    partes.push(`A empresa deve ${horas(deve.reduce((s, p) => s + p.n.empresaDeve, 0))} a ${plural(deve.length, 'pessoa', 'pessoas')}: ${quem}${
+      deve.length > 2 ? ` e mais ${deve.length - 2}` : ''}.`);
+  }
+  if (devem.length) {
+    partes.push(`${plural(devem.length, 'pessoa deve', 'pessoas devem')} horas: ${devem.slice(0, 2).map((p) => `${primeiroNome(p.nome)} deve ${horas(p.n.elaDeve)}`).join('; ')}${
+      devem.length > 2 ? ` e mais ${devem.length - 2}` : ''}.`);
+  }
+  if (!partes.length) partes.push('Banco de horas zerado até ontem: ninguém tem hora a mais nem a menos.');
+  if (conferir) partes.push(`${plural(conferir, 'dia', 'dias')} sem conferência do gestor ainda ${conferir === 1 ? 'não entra' : 'não entram'} na conta (dia sem ponto ou que ficou aberto).`);
+  return partes.join(' ');
+}
+
+// Meu ponto: o banco dela numa frase
+export function textoMeuBanco(b) {
+  if (!b) return '';
+  const pend = (b.pendentes || []).length;
+  const resto = pend ? ` ${plural(pend, 'dia', 'dias')} ainda sem conferência do gestor ${pend === 1 ? 'não entra' : 'não entram'} na conta.` : '';
+  const receber = n0(b.credito_min) + n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min);
+  const descontar = n0(b.divida_min) + n0(b.a_descontar_min);
+  if (!receber && !descontar) return `Seu banco de horas está zerado até ontem.${resto}`;
+  if (b.acordo === 'nenhum' || !b.acordo) {
+    return [receber ? `Hora extra a receber no fechamento do mês: ${horas(receber)}.` : '',
+      descontar ? `Horas a descontar: ${horas(descontar)}.` : ''].filter(Boolean).join(' ') + resto;
+  }
+  const v = (b.a_vencer || []).filter((x) => n0(x.min) > 0).sort((x, y) => (x.ate < y.ate ? -1 : 1))[0];
+  const pagar = n0(b.a_pagar_min) + n0(b.extra_10h_aberto_min);
+  return `Seu banco de horas: ${horasComSinal(n0(b.saldo_min))}${v && n0(b.saldo_min) > 0 ? ` (${horas(v.min)} com prazo até ${ddmm(v.ate)})` : ''}.`
+    + (pagar ? ` Hora extra a receber: ${horas(pagar)}.` : '') + (n0(b.a_descontar_min) ? ` A descontar: ${horas(b.a_descontar_min)}.` : '') + resto;
+}
+
+// de onde veio o saldo (lista clicável): os dias que mexeram e os lançamentos do gestor, do mais novo para o mais velho
+export function linhasDiasBanco(b) {
+  const dias = (b?.dias || []).map((d) => {
+    const s = n0(d.saldo_min), x = n0(d.extra_10h_min);
+    let txt;
+    if (d.tipo === 'folga') txt = 'Folga ou feriado trabalhado';
+    else if (d.tipo === 'falta') txt = 'Falta';
+    else if (d.tipo === 'abonado') txt = `Falta abonada${d.nota ? `: ${String(d.nota).replace(/^abonado:?\s*/, '')}` : ''}`;
+    else txt = s > 0 ? 'Hora a mais' : s < 0 ? 'Hora a menos (atraso, saída antes ou intervalo)' : 'Dia';
+    if (x > 0) txt += ` (+${horas(x)} acima de 10 h no dia, paga como hora extra)`;
+    return { dia: d.dia, ordem: 0, linha: [ddmm(d.dia), txt, horasComSinal(s)] };
+  });
+  const lanc = (b?.lancamentos || []).map((l) => ({ dia: l.dia, ordem: 1,
+    linha: [ddmm(l.dia), `${TIPOS_LANCAMENTO[l.tipo] || l.tipo}: ${l.motivo || ''}`.trim(), horasComSinal(l.minutos)] }));
+  return [...dias, ...lanc].sort((a, c) => (a.dia === c.dia ? c.ordem - a.ordem : a.dia < c.dia ? 1 : -1)).map((x) => x.linha);
+}
+
+// minutos do lançamento (o banco põe o sinal de pago/folga/desconto; no ajuste o gestor diz se é a favor dela ou contra)
+export function minutosDoLancamento(tipo, h, m, lado = 'favor') {
+  const total = Math.max(0, Math.round(n0(h) * 60 + n0(m)));
+  return tipo === 'ajuste' && lado === 'contra' ? -total : total;
+}
+
+// planilha para o contador: o mês escolhido de cada pessoa
+export function csvBanco(r, nomeUnidade = () => '') {
+  const comValor = !!r?.pode_salario;
+  const [a, m] = String(r?.mes || '').split('-').map(Number);
+  const mesTxt = a && m ? `${MESES[m - 1].toLowerCase()}/${a}` : '';
+  const h = (v) => (n0(v) ? horas(n0(v)) : '0');
+  const cab = ['Pessoa', 'Unidade', 'Mês', 'Hora extra a pagar', ...(comValor ? ['Valor estimado (R$, +50%)'] : []),
+    'Folga ou feriado trabalhado (dias)', 'Folga ou feriado trabalhado (horas)', 'Acima de 10 h no dia', 'Faltas (dias)', 'Faltas (horas)',
+    'Faltas abonadas (dias)', 'A descontar', 'Saldo do banco', 'Dias sem conferência'];
+  const linhas = (r?.pessoas || []).map((p) => {
+    const x = p.mes || {};
+    return [p.nome, nomeUnidade(p.unidade) || '', mesTxt, h(x.pagar_min),
+      ...(comValor ? [p.valor_hora ? reaisBR(n0(x.pagar_min) / 60 * n0(p.valor_hora) * 1.5) : ''] : []),
+      String(n0(x.folga_dias)), h(x.folga_min), h(x.extra_10h_min), String(n0(x.faltas_dias)), h(x.faltas_min), String(n0(x.abonados_dias)),
+      h(x.descontar_min), horasComSinal(r?.acordo === 'nenhum' ? 0 : n0(p.banco?.saldo_min)), String((p.banco?.pendentes || []).length)];
+  });
+  return [cab, ...linhas,
+    [`Acordo: ${textoAcordo(r?.acordo)}. Conta até ontem, pela hora de Brasília. Folga ou feriado trabalhado costuma ter adicional maior: confira com o contador.`]];
+}
+
