@@ -38,6 +38,7 @@ export const ICONES = {
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
   balao: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',   // 09/12/2026: Feedbacks dos alunos
   prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
+  cracha: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8M10 3v2h4V3"/>',   // 11/12/2026: ponto da equipe (crachá)
 };
 
 // Grupos na ordem do menu. O título vazio (início) não aparece.
@@ -71,6 +72,9 @@ export const ROTAS = {
   // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.
   // Para abrir para as consultoras: trocar quem para 'todos' e religar o cron (supabase/migrations/021_escala_pausar_lembretes.sql).
   escala: { titulo: 'Escala', modulo: 'escala', icone: 'escala', quem: 'admin', grupo: 'equipe', frase: 'Quem trabalha em cada fim de semana.' },
+  // 11/12/2026 (Kaique: "criar dentro da central de tarefas um local para as meninas baterem um ponto"): o gestor vê o ponto aqui; a página
+  // do celular da recepção é tarefas/ponto.html (sem login) e a consultora vê o dela no Meu dia.
+  ponto: { titulo: 'Ponto', modulo: 'ponto', icone: 'cracha', quem: 'admin', grupo: 'equipe', frase: 'O que resolver no ponto, quem já chegou hoje e o espelho do mês de cada pessoa.' },
   retorno: { titulo: 'Retorno em R$', modulo: 'retorno', icone: 'dinheiro', quem: 'admin', grupo: 'resultados', frase: 'Quanto a equipe trouxe de volta em R$ com a Central.' },
   indicadores: { titulo: 'O que cada lista trouxe', modulo: 'indicadores', icone: 'ind', quem: 'admin', grupo: 'resultados', frase: 'O que cada lista trouxe de verdade, os motivos e o que os números dizem.' },
   relatorios: { titulo: 'Relatórios', modulo: 'relatorios', icone: 'rel', quem: 'admin', grupo: 'resultados', frase: 'Escolha o período e baixe em PDF, Excel ou CSV.' },

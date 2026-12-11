@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0D1827">
+<meta name="robots" content="noindex">
+<title>Ponto — WasFit</title>
+<link rel="icon" href="../assets/wasfit/favicon-64.png">
+<!-- Ponto da equipe (11/12/2026, Kaique: "um link onde esse link vai ficar aberto no telefone o tempo todo, e aí a pessoa vai digitar o
+     código dela ... vai para uma tela onde vai tirar a foto dela ... e registra esse ponto"). Fica aberto no celular da recepção, na tomada.
+     Sem login: só funciona no celular ativado pelo gestor (Configurações → Horários e ponto → Ativar um celular). -->
+<link rel="preconnect" href="https://rolmzfaaivyhycugljlm.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/marca.css?v=20261211132404">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--fonte);background:var(--grad-dark);color:#fff;-webkit-font-smoothing:antialiased;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));overflow:auto}
+.tela[hidden]{display:none}
+.coluna{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;flex:1;gap:14px}
+.topo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--texto-sobre-escuro);font-size:13px;font-weight:600}
+.topo img{height:22px;width:auto}
+.onde{text-align:right;line-height:1.25}
+.onde b{display:block;color:#fff;font-size:14px}
+.relogio{font-size:clamp(56px,19vw,84px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;margin-top:6px}
+.data{color:var(--texto-sobre-escuro);font-size:15px;margin-top:-6px}
+.data::first-letter{text-transform:uppercase}
+.digitado{display:flex;gap:14px;margin:10px 0 2px}
+.digitado span{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}
+.digitado span.cheio{background:#15EA9E;border-color:#15EA9E}
+.recado{min-height:40px;text-align:center;font-size:15px;font-weight:600;line-height:1.35;padding:0 6px}
+.recado.erro{color:oklch(80% .14 27)}
+.recado.ok{color:#9EEA4E}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.teclado button{height:clamp(58px,9.5vh,76px);border:0;border-radius:18px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:28px;font-weight:600;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .08s,background .12s}
+.teclado button:active{transform:scale(.96);background:rgba(255,255,255,.18)}
+.teclado .t-ok{background:var(--grad-brand);color:#0D1827;font-size:20px;font-weight:800}
+.teclado .t-ok:disabled{opacity:.35}
+.teclado .t-apagar{font-size:18px;color:var(--texto-sobre-escuro)}
+.status{min-height:18px;text-align:center;font-size:13px;color:oklch(85% .1 80)}
+.lgpd{margin-top:auto;text-align:center;font-size:13px;line-height:1.45;color:var(--texto-sobre-escuro);opacity:.85;max-width:380px}
+h2{font-size:26px;font-weight:700;text-align:center;line-height:1.2}
+.sub{color:var(--texto-sobre-escuro);font-size:15px;text-align:center;line-height:1.4}
+.btn{width:100%;border:0;border-radius:18px;padding:18px;font:inherit;font-size:20px;font-weight:700;background:rgba(255,255,255,.1);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.btn:active{transform:scale(.98)}
+.btn.principal{background:var(--grad-brand);color:#0D1827;font-size:22px;padding:22px}
+.btn.principal small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-bottom:2px}
+.btn.leve{background:transparent;box-shadow:none;color:var(--texto-sobre-escuro);font-size:16px;font-weight:600;padding:12px}
+.outras{display:grid;gap:8px;width:100%}
+.outras .btn{font-size:17px;padding:14px}
+.camera{position:relative;width:100%;aspect-ratio:3/4;max-height:58vh;border-radius:24px;overflow:hidden;background:#000}
+.camera video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera .guia{position:absolute;inset:12% 20% 18%;border:3px dashed rgba(255,255,255,.55);border-radius:50%;transition:border-color .15s}
+.camera.achou .guia{border-color:#15EA9E;border-style:solid}
+.camera .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.camera .flash.vai{animation:flash .35s ease-out}
+@keyframes flash{from{opacity:.85}to{opacity:0}}
+.selo{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:#0D1827;margin-top:8vh}
+.selo.guardado{background:oklch(80% .14 80)}
+.selo svg{width:52px;height:52px}
+.comprovante{width:100%;background:rgba(255,255,255,.07);border-radius:18px;padding:16px 18px;display:grid;gap:6px;font-size:16px}
+.comprovante div{display:flex;justify-content:space-between;gap:10px}
+.comprovante span{color:var(--texto-sobre-escuro)}
+.comprovante b{text-align:right}
+input.codigo{width:100%;text-align:center;font:inherit;font-size:30px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:16px;border-radius:16px;
+  border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;outline:none}
+input.codigo:focus{border-color:#15EA9E}
+.carregador{min-height:120px;color:var(--texto-sobre-escuro)}
+.carregador-anel{background:transparent;box-shadow:0 0 0 4px rgba(255,255,255,.1) inset}
+</style>
+</head>
+<body>
+
+<section class="tela" id="tela-inicio"><div class="coluna" id="inicio-carregando"></div></section>
+
+<section class="tela" id="tela-ativar" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"></div>
+    <h2 style="margin-top:6vh">Ativar o ponto neste celular</h2>
+    <p class="sub">O gestor gera o código na Central, em <b>Configurações → Horários e ponto → Ativar um celular</b>. Ele vale 10 minutos e só uma vez.</p>
+    <input class="codigo" id="ativar-codigo" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" aria-label="Código de ativação">
+    <p class="recado" id="ativar-recado"></p>
+    <button class="btn principal" id="ativar-ok" type="button">Ativar</button>
+    <p class="lgpd">Deixe este celular na tomada, com a câmera da frente livre. A tela fica sempre acesa enquanto o ponto estiver aberto.</p>
+  </div>
+</section>
+
+<section class="tela" id="tela-teclado" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><div class="onde"><b id="onde-unidade"></b><span id="onde-academia"></span></div></div>
+    <div class="relogio" id="relogio">--:--</div>
+    <div class="data" id="data"></div>
+    <div class="sub">Digite o seu código de ponto</div>
+    <div class="digitado" id="digitado" aria-live="polite"><span></span><span></span><span></span><span></span></div>
+    <p class="recado" id="recado" role="status"></p>
+    <div class="teclado" id="teclado">
+      <button type="button" data-t="1">1</button><button type="button" data-t="2">2</button><button type="button" data-t="3">3</button>
+      <button type="button" data-t="4">4</button><button type="button" data-t="5">5</button><button type="button" data-t="6">6</button>
+      <button type="button" data-t="7">7</button><button type="button" data-t="8">8</button><button type="button" data-t="9">9</button>
+      <button type="button" data-t="apagar" class="t-apagar" aria-label="Apagar">Apagar</button><button type="button" data-t="0">0</button>
+      <button type="button" data-t="ok" class="t-ok" id="t-ok" disabled>OK</button>
+    </div>
+    <p class="status" id="status"></p>
+    <p class="lgpd">Ao bater o ponto, o celular tira uma foto sua só para conferir o ponto. Ela fica guardada sem acesso público, só o gestor e o coordenador veem, e é apagada em 3 meses.</p>
+  </div>
+</section>
+
+<section class="tela" id="tela-tipo" hidden>
+  <div class="coluna">
+    <h2 id="tipo-ola" style="margin-top:5vh"></h2>
+    <p class="sub" id="tipo-hoje"></p>
+    <button class="btn principal" id="tipo-sugerido" type="button"></button>
+    <p class="sub" style="margin-top:6px">Não é essa? Escolha:</p>
+    <div class="outras" id="tipo-outras"></div>
+    <button class="btn leve" id="tipo-cancelar" type="button">Cancelar</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-foto" hidden>
+  <div class="coluna">
+    <h2 id="foto-titulo"></h2>
+    <p class="sub" id="foto-sub">Olhe para a câmera</p>
+    <div class="camera" id="camera"><video id="video" playsinline muted autoplay></video><div class="guia"></div><div class="flash" id="flash"></div></div>
+    <p class="recado" id="foto-recado"></p>
+    <button class="btn leve" id="foto-cancelar" type="button">Cancelar</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-enviando" hidden><div class="coluna" id="enviando"></div></section>
+
+<section class="tela" id="tela-ok" hidden>
+  <div class="coluna">
+    <div class="selo" id="ok-selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2 id="ok-titulo"></h2>
+    <p class="sub" id="ok-sub"></p>
+    <div class="comprovante" id="ok-comprovante"></div>
+    <button class="btn" id="ok-pronto" type="button">Pronto</button>
+  </div>
+</section>
+
+<script type="module" src="js/ponto-quiosque.js?v=20261211132404"></script>
+</body>
+</html>

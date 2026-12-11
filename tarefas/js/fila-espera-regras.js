@@ -22,7 +22,11 @@ export function placarFila(f) {
   // (11/12/2026) o mesmo tempo contado só no horário dela (410); horário padrão = a academia ainda não conferiu o dela
   const noHorario = f.minha_horario_mediana_min == null ? ''
     : ` (${tempoEspera(f.minha_horario_mediana_min)} no seu horário${f.meu_horario_padrao ? ' — horário padrão da academia: peça ao gestor para conferir' : ''})`;
-  return { numero: n, texto: `Tempo típico ${tempoEspera(f.minha_mediana_min)}${noHorario} · equipe ${tempoEspera(f.equipe_mediana_min)}${melhor ? ' — mais rápida que a equipe 👏' : ''}` };
+  // (414) assumidos num dia de trabalho em que ela não bateu ponto: fora da conta do tempo no horário
+  const sp = Number(f.minha_sem_ponto) || 0;
+  const semPonto = !sp ? '' : sp === 1 ? '. 1 assumido em dia sem ponto ficou fora dessa conta: bata o ponto todo dia'
+    : `. ${sp} assumidos em dia sem ponto ficaram fora dessa conta: bata o ponto todo dia`;
+  return { numero: n, texto: `Tempo típico ${tempoEspera(f.minha_mediana_min)}${noHorario} · equipe ${tempoEspera(f.equipe_mediana_min)}${melhor ? ' — mais rápida que a equipe 👏' : ''}${semPonto}` };
 }
 
 // Telefone completo para achar o contato no WasFit: 5527999998888 → (27) 99999-8888

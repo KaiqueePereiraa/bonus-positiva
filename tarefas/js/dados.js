@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211131625';
+import { sb } from '../../shared/sessao.js?v=20261211132404';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -478,3 +478,29 @@ export const feedbackGuardar = (id) => rpc('feedback_guardar', { p_id: id });
 export const equipeHorarios = () => rpc('equipe_horarios', {});
 export const equipeHorarioSalvar = (pessoa, horario) => rpc('equipe_horario_salvar', { p_profile: pessoa, p_horario: horario });   // null = volta ao padrão
 export const horarioPadraoSalvar = (horario) => rpc('horario_padrao_salvar', { p_horario: horario });
+
+// ── Ponto da equipe (11/12/2026, migração 413): Configurações → Horários e ponto; Equipe → Ponto; Meu dia → Meu ponto ──
+// O celular da recepção (tarefas/ponto.html) não passa por aqui: fala só com a função "ponto".
+export const pontoConfig = () => rpc('ponto_config', {});
+export const pontoAtivacaoCriar = (unidade) => rpc('ponto_ativacao_criar', { p_unidade: unidade });
+export const pontoCelularDesativar = (id) => rpc('ponto_celular_desativar', { p_id: id });
+export const pontoCodigoGerar = (pessoa) => rpc('ponto_codigo_gerar', { p_profile: pessoa });
+export const pontoToleranciaSalvar = (t) => rpc('ponto_tolerancia_salvar', { p: t });
+export const pontoHoje = (unidade) => rpc('ponto_hoje', { p_unidade: unidade || null });
+export const pontoEspelho = (pessoa, mes) => rpc('ponto_espelho', { p_profile: pessoa, p_mes: mes || null });
+export const pontoResolver = () => rpc('ponto_resolver', {});
+export const pontoCorrigir = ({ registro = null, pessoa = null, tipo = null, hora = null, motivo, remover = false }) =>
+  rpc('ponto_corrigir', { p_registro: registro, p_profile: pessoa, p_tipo: tipo, p_hora: hora, p_motivo: motivo, p_remover: remover });
+export const pontoConferir = (registro) => rpc('ponto_conferir', { p_registro: registro });
+export const pontoDiaVisto = (pessoa, dia, assunto, nota = null) => rpc('ponto_dia_visto', { p_profile: pessoa, p_dia: dia, p_assunto: assunto, p_nota: nota });
+export const pontoPendenteResolver = (id, pessoa, tipo = null) => rpc('ponto_pendente_resolver', { p_id: id, p_profile: pessoa, p_tipo: tipo });
+// foto: o banco confere quem pode ver e devolve o caminho; o Storage dá um link que vale 1 minuto (a regra do bucket confere de novo)
+export async function pontoFotoUrl({ registro = null, pendente = null }) {
+  const c = await rpc('ponto_foto_caminho', { p_registro: registro, p_pendente: pendente });
+  if (!c) return null;
+  const { signedUrl } = ok(await sb.storage.from('ponto-fotos').createSignedUrl(c, 60));
+  return signedUrl;
+}
+// Meu ponto da consultora; no "Ver como consultora" o coordenador vê o dela (só leitura: o banco confere se ele pode ver essa pessoa)
+export const meuPonto = (mes = null) => rpc('meu_ponto', { p_mes: mes, p_como: comoId || null });
+SO_LEITURA.add('meu_ponto');

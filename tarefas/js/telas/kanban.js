@@ -3,10 +3,10 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261211131625';
-import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261211131625';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261211131625';
-import { semFormula } from '../planilha-segura.js?v=20261211131625';
+import * as dados from '../dados.js?v=20261211132404';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261211132404';
+import { texto as regraTexto } from '../kanban-regras.js?v=20261211132404';
+import { semFormula } from '../planilha-segura.js?v=20261211132404';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -102,14 +102,18 @@ function fila(e) {
     </tbody></table></div>` : ''}
     <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. Conta o relógio corrido (inclusive à noite).
       <b>No horário dela</b> = o mesmo tempo contando só as horas em que quem assumiu estava trabalhando, pelo horário dela em Configurações → Horários e ponto
-      (ex.: chegou às 20h, ela entra às 7h e assumiu às 7h20 = 20 min). Cada dia conta no máximo o turno menos o intervalo; feriados não contam.</p></div>`;
+      (ex.: chegou às 20h, ela entra às 7h e assumiu às 7h20 = 20 min). Cada dia conta no máximo o turno menos o intervalo; feriados não contam.
+      Quem bate ponto: nos dias com batida conta o tempo entre as batidas dela (fora o intervalo batido); contato assumido num dia de trabalho sem batida fica "sem ponto" e sai dessa conta.</p></div>`;
 }
 
 // (11/12/2026) tempo típico e "até 1 h" contando só o horário de quem assumiu; sem ligação na Central não há horário
 function noHorario(p) {
-  if (!p.horario_assumidos) return '<td colspan="2" class="dica">sem ligação na Central</td>';
+  // (414) assumiu num dia de trabalho sem bater ponto: fora da conta, aparece à parte (o dia está no "Para resolver" do Ponto)
+  const sp = Number(p.horario_sem_ponto) || 0;
+  const semPonto = sp ? `<span class="sub">${sp} sem ponto — fora da conta</span>` : '';
+  if (!p.horario_assumidos) return `<td colspan="2" class="dica">${sp ? `todos sem ponto (${sp}): veja Equipe → Ponto` : 'sem ligação na Central'}</td>`;
   const padrao = p.horario_padrao ? '<span class="sub">horário padrão — confira</span>' : '';
-  return `<td><b>${minTxt(p.horario_mediana_min)}</b>${padrao}</td><td>${pctDe(p.horario_ate_60, p.horario_assumidos)}</td>`;
+  return `<td><b>${minTxt(p.horario_mediana_min)}</b>${padrao}${semPonto}</td><td>${pctDe(p.horario_ate_60, p.horario_assumidos)}</td>`;
 }
 
 // Auditoria: cada atendimento da fila que entrou na conta (últimos 30 dias), filtrado por unidade ou por quem assumiu,
@@ -130,7 +134,7 @@ function listaEspera(e, campo, valor, rotulo) {
     ${lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
       <td>${esc(dataHora(x.entrou_em))}</td><td>${esc(dataHora(x.assumiu_em))}</td><td>${esc(x.quem || '—')}</td>
       <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td>
-      <td>${x.min_horario == null ? '—' : minTxt(x.min_horario)}</td></tr>`).join('') || '<tr><td colspan="7" class="dica">Nenhum atendimento.</td></tr>'}
+      <td>${x.min_horario == null ? (x.sem_ponto ? 'sem ponto' : '—') : minTxt(x.min_horario)}</td></tr>`).join('') || '<tr><td colspan="7" class="dica">Nenhum atendimento.</td></tr>'}
     </tbody></table></div>`;
   modal(`Fila "${e?.tag || 'Em espera'}" — ${rotulo}`, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] })
     .then((v) => {
@@ -138,7 +142,7 @@ function listaEspera(e, campo, valor, rotulo) {
       const cel = (t) => `"${semFormula(t).replace(/"/g, '""')}"`;   // nome do contato vem do WhatsApp: não pode virar fórmula
       const linhas = [['Contato', 'Número', 'Unidade', 'Entrou na fila', 'Assumiu', 'Quem assumiu', 'Minutos', 'Minutos no horário dela'].map(cel).join(';'),
         ...lista.map((x) => [x.contato, x.numero, nomeUn(x.unidade), dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ','),
-          x.min_horario == null ? '' : String(x.min_horario).replace('.', ',')].map(cel).join(';'))];
+          x.min_horario == null ? (x.sem_ponto ? 'sem ponto' : '') : String(x.min_horario).replace('.', ',')].map(cel).join(';'))];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' }));
       a.download = `fila-espera-${String(rotulo).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`;
