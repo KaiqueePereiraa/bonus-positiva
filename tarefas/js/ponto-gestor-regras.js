@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211193140';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211193619';
 
 export { TIPOS, textoTipo };
 
@@ -264,6 +264,12 @@ export const mesAtual = (agora = new Date()) => `${diaSP(agora).slice(0, 7)}-01`
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 // 428: o texto de um mês da lista ("2026-11-01" → "Novembro/2026"), para quando o dia antigo é de um mês fora dela
 export const textoMesEscolha = (valor) => `${MESES[Number(String(valor).slice(5, 7)) - 1]}/${String(valor).slice(0, 4)}`;
+// 428: a lista do espelho com o mês escolhido no fim quando ele é mais velho que os 6 (o "Abrir o dia" de um dia antigo e a volta depois de corrigir)
+export function mesesComEscolhido(sel, agora = new Date()) {
+  const ms = mesesParaEscolher(agora);
+  if (!/^\d{4}-\d{2}-01$/.test(sel || '') || ms.some((m) => m.valor === sel) || sel > ms[0].valor) return ms;
+  return [...ms, { valor: sel, texto: textoMesEscolha(sel) }];
+}
 export function mesesParaEscolher(agora = new Date(), n = 6) {
   let [a, m] = diaSP(agora).split('-').map(Number);
   const r = [];
