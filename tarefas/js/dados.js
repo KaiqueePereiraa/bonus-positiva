@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261210172612';
+import { sb } from '../../shared/sessao.js?v=20261211121938';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -272,6 +272,8 @@ export const meusDias = async (userId) => ok(await sb.from('dias_consultora').se
   .eq('consultora_id', userId).order('data', { ascending: false }).limit(800));
 // Desempenho comercial do mês (conversão de quem cadastrou, comparada com a equipe e com o mês anterior)
 export const desempenhoComercial = (mes) => rpc('desempenho_comercial', { p_mes: mes, p_como: comoId || null });
+// (11/12/2026, 406) rematrículas e renovações de cada consultora no Bônus do mês: só o gestor (no "ver como" não há tabela da equipe)
+export const bonusRemRen = (mes) => (comoId || comoProf ? Promise.resolve(null) : rpc('bonus_rem_ren', { p_mes: mes }));
 // Kanban da WasFit espelhado e conversão por professor (gestor)
 export const kanbanWasfit = () => rpc('kanban_wasfit', {});
 // (238, números clicáveis) todos os contatos do kanban (sem o celular), para o "N no kanban" de cada consultora

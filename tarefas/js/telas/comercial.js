@@ -2,12 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261210172612';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261210172612';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261210172612';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261210172612';
-import { resumoContatos } from '../painel-regras.js?v=20261210172612';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261210172612';
+import * as dados from '../dados.js?v=20261211121938';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211121938';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211121938';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211121938';
+import { resumoContatos } from '../painel-regras.js?v=20261211121938';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211121938';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211121938';
 
 let escolhido = null;
 
@@ -32,7 +33,8 @@ export async function render(el, ctx) {
     meses.push(d.toISOString().slice(0, 10));
   }
   escolhido ||= meses[0];
-  const r = await dados.desempenhoComercial(escolhido);
+  // (11/12/2026) rematrículas e renovações do Bônus de cada consultora: só o gestor recebe (o banco devolve null para os outros)
+  const [r, rr] = await Promise.all([dados.desempenhoComercial(escolhido), dados.bonusRemRen(escolhido).catch(() => null)]);
   const prof = null;   // 27/11/2026: experimentais por professor foram para Análises → Professores
   const [a, m] = [+r.mes.slice(0, 4), +r.mes.slice(5, 7)];
   const [aa, ma] = [+r.anterior.mes.slice(0, 4), +r.anterior.mes.slice(5, 7)];
@@ -46,11 +48,12 @@ export async function render(el, ctx) {
       Quem cadastrou no mês e fechou depois aparece como "conversão futura". Não contam: contratos Gympass, diária, convidado, permuta, Kids e VIP, nem quem chegou por Gympass, TotalPass ou convênio ("Como conheceu" — lista em Configurações → Comercial e kanban).
       ${r.fechado ? '' : `Mês em andamento: a comparação é com ${esc(rotuloAnt)}.`}
       ${r.sincronizado_em ? `Dados da EVO atualizados em ${esc(dataHora(r.sincronizado_em))}.` : ''}</p></div>
-    ${times.length ? times.map((t) => time(t, r, ctx, rotuloAnt, prof?.times?.find((x) => x.id === t.id))).join('') : `<div class="cartao">${vazio('Ainda não há cadastros lidos da EVO para este mês.')}</div>`}`;
+    ${times.length ? times.map((t) => time(t, r, ctx, rotuloAnt, prof?.times?.find((x) => x.id === t.id), rr)).join('') : `<div class="cartao">${vazio('Ainda não há cadastros lidos da EVO para este mês.')}</div>`}`;
 
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
   // números clicáveis (240): ligados botão a botão (o #conteudo é o mesmo em todas as telas; um ouvinte nele se acumularia)
   el.querySelectorAll('[data-cv]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); abrirConversao(b, r); }));
+  el.querySelectorAll('[data-rr]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); abrirRemRen(b, rr, r); }));
 }
 
 // a janela de quem está no número: códigos do banco (conversao_pessoas) + nomes da EVO na hora (função pessoas-evo)
@@ -72,7 +75,7 @@ function abrirConversao(b, r) {
 }
 const curtoU = (n) => String(n).replace('Positiva ', '').replace('Acqua ', '');
 
-function time(t, r, ctx, rotuloAnt, prof) {
+function time(t, r, ctx, rotuloAnt, prof, rr) {
   // Filtro de unidade (revisão 26/11, decisão do Kaique): os números da empresa obedecem à unidade escolhida; consultoras,
   // canais, funil da IA e semanas continuam da equipe junta (as meninas atendem nas unidades unidas), com aviso na tela.
   const daUnidade = ctx.unidade && t.por_unidade?.length > 1 ? t.por_unidade.find((u) => u.id === ctx.unidade) : null;
@@ -110,7 +113,7 @@ function time(t, r, ctx, rotuloAnt, prof) {
     ${daUnidade ? `${canaisHtml}${funilHtml}<h3 class="titulo-equipe">Equipe ${esc(t.nome)}</h3>` : ''}
     ${alerta ? `<div class="faixa urgente" style="display:block;margin:12px 0"><b>⚠️ Conversão muito diferente entre as consultoras</b><div style="margin-top:4px">${esc(alerta.texto)}</div></div>` : ''}
     ${eu ? quadroEu(eu, padrao) : ''}
-    ${r.admin ? tabelaPessoas(pessoas, padrao, nv, t) : ''}
+    ${r.admin ? tabelaPessoas(pessoas, padrao, nv, t, rr) : ''}
     ${daUnidade ? '' : `${canaisHtml}${funilHtml}`}
     ${r.admin ? '<p class="dica" style="margin-top:14px">Aula experimental e retenção por professor: <a href="#/professores">Professores e treinos →</a></p>' : ''}
     ${semanas(t, nv)}
@@ -187,20 +190,70 @@ function quadroEu(p, padrao) {
     <div style="margin-top:6px">${esc(p.diagnostico)}</div></div>`;
 }
 
-function tabelaPessoas(todas, padrao, nv, t) {
-  if (!todas.length) return vazio('Nenhum cadastro na carteira das consultoras neste mês.');
+function tabelaPessoas(todas, padrao, nv, t, rr) {
+  // (11/12/2026) rematrículas e renovações do Bônus de cada uma: duas colunas no fim (as de conversão não mudam). rr = bonus_rem_ren
+  // (só o gestor e só academia com o Bônus ligado; sem isso as colunas não aparecem)
+  const bonus = rr ? contarPorPessoa(rr, t.unidades) : null;
+  const lig = bonus ? ligarTabela(todas, bonus) : null;
+  const doBonus = new Map(todas.map((p, i) => [p, lig?.porLinha[i] || null]));
+  const sobrando = lig?.sobrando || [];
+  if (!todas.length && !sobrando.length) return vazio('Nenhum cadastro na carteira das consultoras neste mês.');
   // quem não tem carteira neste mês (ou saiu da equipe) fica recolhido embaixo — não some, só não disputa atenção
   const pessoas = todas.filter((p) => p.ativa !== false && p.atual.cadastros > 0);
   const outras = todas.filter((p) => !pessoas.includes(p));
-  const cab = '<thead><tr><th>Consultora</th><th>Cadastrou</th><th>Assumiu da IA</th><th>Carteira</th><th>Viraram cliente</th><th>Conversão da carteira</th><th>Mês anterior</th><th>Tempo médio</th><th>Situação</th></tr></thead>';
+  const cab = `<thead><tr><th>Consultora</th><th>Cadastrou</th><th>Assumiu da IA</th><th>Carteira</th><th>Viraram cliente</th><th>Conversão da carteira</th><th>Mês anterior</th><th>Tempo médio</th><th>Situação</th>${bonus ? '<th>Rematrículas<span class="sub">no Bônus</span></th><th>Renovações<span class="sub">no Bônus</span></th>' : ''}</tr></thead>`;
+  const cols = bonus ? 11 : 9;
+  const extra = (p) => (bonus ? `<td>${celRemRen(doBonus.get(p), 'rematriculas', rr, t)}</td><td>${celRemRen(doBonus.get(p), 'renovacoes', rr, t)}</td>` : '');
+  const soBonus = sobrando.map((b) => `<tr><td class="nome">${esc(b.nome)}<span class="sub">sem carteira neste mês</span></td><td colspan="8" class="dica">—</td>
+    <td>${celRemRen(b, 'rematriculas', rr, t)}</td><td>${celRemRen(b, 'renovacoes', rr, t)}</td></tr>`).join('');
   return `<h3 style="margin:18px 0 8px">Consultoras — conversão da carteira de cada uma</h3>
-    <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(pessoas, nv, t)}</tbody></table></div>
-    ${outras.length ? `<details class="como-ler"><summary>Sem carteira neste mês ou fora da equipe (${outras.length})</summary>
-      <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(outras, nv, t)}</tbody></table></div></details>` : ''}
-    <p class="dica">Carteira = o que ela cadastrou + os contatos da IA que ela assumiu. Padrão = conversão das carteiras de todas juntas (${pctTxt(padrao)}), com 10 pontos de folga para cima ou para baixo. Com menos de ${MIN_CADASTROS} cadastros no mês a % ainda não é avaliada.</p>`;
+    ${pessoas.length ? `<div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(pessoas, nv, t, extra, cols)}</tbody></table></div>` : ''}
+    ${outras.length || soBonus ? `<details class="como-ler"><summary>Sem carteira neste mês ou fora da equipe (${outras.length + sobrando.length})</summary>
+      <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(outras, nv, t, extra, cols)}${soBonus}</tbody></table></div></details>` : ''}
+    <p class="dica">Carteira = o que ela cadastrou + os contatos da IA que ela assumiu. Padrão = conversão das carteiras de todas juntas (${pctTxt(padrao)}), com 10 pontos de folga para cima ou para baixo. Com menos de ${MIN_CADASTROS} cadastros no mês a % ainda não é avaliada.</p>
+    ${bonus ? notaRemRen(rr, bonus.semDona, t) : ''}`;
 }
 
-function linhasPessoas(pessoas, nv, t) {
+// Célula de rematrículas/renovações do Bônus: o número abre a lista dos alunos (N linhas para o número N); embaixo, os upgrades
+// que entram nas renovações e os contratos de valor zerado que esperam a decisão do coordenador
+function celRemRen(b, grupo, rr, t) {
+  if (!rr.publicado_em) return '<span class="dica">—</span>';
+  const n = b ? b[grupo].length : 0, esp = b ? b.esperando[grupo].length : 0;
+  const d = { rr: grupo, rrp: b?.chave ?? '', rrt: t.unidades.join(',') };
+  const subs = [];
+  if (grupo === 'renovacoes' && b?.upgrades) subs.push(`inclui ${b.upgrades} upgrade${b.upgrades === 1 ? '' : 's'}`);
+  if (esp) subs.push(`+${numLista(esp, { ...d, rre: '1' })} esperando decisão`);
+  return `<b>${numLista(n, d)}</b>${subs.map((s) => `<span class="sub">${s}</span>`).join('')}`;
+}
+
+function notaRemRen(rr, semDona, t) {
+  if (!rr.publicado_em) return `<p class="dica">Rematrículas e renovações no Bônus: o Bônus de ${esc(rr.mes)} não foi publicado, então não há o que mostrar neste mês.</p>`;
+  const nr = semDona.rematriculas.length, nv = semDona.renovacoes.length;
+  const d = { rrp: '', rrs: '1', rrt: t.unidades.join(',') };
+  const sem = nr || nv ? ` <b>Sem dona no Bônus:</b> ${[nr ? `${numLista(nr, { ...d, rr: 'rematriculas' })} rematrícula${nr === 1 ? '' : 's'}` : '', nv ? `${numLista(nv, { ...d, rr: 'renovacoes' })} renovaç${nv === 1 ? 'ão' : 'ões'}` : ''].filter(Boolean).join(' e ')} — ficam fora da conta de todas até ter uma dona. <a href="#/bonus">Abrir o Bônus →</a>` : '';
+  return `<p class="dica">Rematrículas e renovações no Bônus: as que valem no Bônus de cada uma, as mesmas da página do Bônus. Renovação que o Bônus não paga (como a automática do DCC) não entra; upgrade entra nas renovações; contrato com valor zerado só conta depois do "vale" do coordenador no Bônus.
+    É uma conta diferente do quadro Rematrículas lá em cima, que soma todo ex-aluno que voltou na EVO. Bônus atualizado em ${esc(dataHora(rr.publicado_em).replace(', ', ' às '))} (toda madrugada): a venda de hoje aparece amanhã.${sem}</p>`;
+}
+
+// a janela de quem está no número de rematrículas/renovações (já veio com a tela: nada a buscar)
+function abrirRemRen(b, rr, r) {
+  const d = b.dataset;
+  const unidades = String(d.rrt || '').split(',').filter(Boolean);
+  const contagem = contarPorPessoa(rr, unidades.length ? unidades : null);
+  const p = d.rrs ? contagem.semDona : contagem.pessoas.find((x) => x.chave === d.rrp);
+  if (!p) return;
+  const linhas = d.rre ? p.esperando[d.rr] : p[d.rr];
+  const nomes = new Map(r.times.flatMap((x) => (x.por_unidade?.length ? x.por_unidade.map((u) => [u.id, curtoU(u.nome)]) : x.unidades.map((u) => [u, x.nome]))));
+  const quem = d.rrs ? 'sem dona' : String(p.nome).split(' ')[0];
+  const mes = String(rr.mes || '').split('/')[0].toLowerCase();
+  const titulo = `${d.rr === 'rematriculas' ? 'Rematrículas' : 'Renovações'}${d.rre ? ' esperando decisão' : ''} — ${quem} (${rr.mes})`;
+  mostrarLista(titulo, {
+    resumo: resumoRemRen(linhas.length, d.rr, { quem, mes, esperando: !!d.rre, semDona: !!d.rrs, upgrades: d.rre || d.rrs || d.rr !== 'renovacoes' ? 0 : p.upgrades }),
+    cab: CAB_REM_REN, linhas: linhasRemRen(linhas, (u) => nomes.get(u) || u), arquivo: `${nomeArquivo(titulo)}.csv`, daEvo: false,
+  });
+}
+
+function linhasPessoas(pessoas, nv, t, extra = () => '', cols = 9) {
   return `${pessoas.map((p) => {
       const [cor, rot] = SELO[p.status];
       return `<tr><td class="nome">${esc(p.nome)}${p.ativa ? '' : '<span class="sub">fora da equipe</span>'}</td>
@@ -209,8 +262,8 @@ function linhasPessoas(pessoas, nv, t) {
         <td><b>${pctTxt(p.taxa)}</b></td>
         <td>${pctTxt(p.taxaAnt)}${p.tend ? `<span class="sub">${TEND[p.tend.tipo]}</span>` : ''}</td>
         <td>${p.atual.tempo_medio == null ? '—' : `${num(p.atual.tempo_medio)} d`}</td>
-        <td><span class="selo ${cor}">${rot}</span></td></tr>
-        <tr><td colspan="9" class="dica" style="padding-top:0">💡 ${esc(p.diagnostico)}</td></tr>`;
+        <td><span class="selo ${cor}">${rot}</span></td>${extra(p)}</tr>
+        <tr><td colspan="${cols}" class="dica" style="padding-top:0">💡 ${esc(p.diagnostico)}</td></tr>`;
     }).join('')}`;
 }
 
