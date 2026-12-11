@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261211122224';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211122224';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211122224';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211122224';
-import { resumoContatos } from '../painel-regras.js?v=20261211122224';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211122224';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211122224';
+import * as dados from '../dados.js?v=20261211123217';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211123217';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211123217';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211123217';
+import { resumoContatos } from '../painel-regras.js?v=20261211123217';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211123217';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211123217';
 
 let escolhido = null;
 
@@ -34,7 +34,7 @@ export async function render(el, ctx) {
   }
   escolhido ||= meses[0];
   // (11/12/2026) rematrículas e renovações do Bônus de cada consultora: só o gestor recebe (o banco devolve null para os outros)
-  const [r, rr] = await Promise.all([dados.desempenhoComercial(escolhido), dados.bonusRemRen(escolhido).catch(() => null)]);
+  const [r, rr] = await Promise.all([dados.desempenhoComercial(escolhido), dados.bonusRemRen(escolhido).catch(() => ({ erro: true }))]);   // erro ≠ sem Bônus: a tela avisa
   const prof = null;   // 27/11/2026: experimentais por professor foram para Análises → Professores
   const [a, m] = [+r.mes.slice(0, 4), +r.mes.slice(5, 7)];
   const [aa, ma] = [+r.anterior.mes.slice(0, 4), +r.anterior.mes.slice(5, 7)];
@@ -193,7 +193,7 @@ function quadroEu(p, padrao) {
 function tabelaPessoas(todas, padrao, nv, t, rr) {
   // (11/12/2026) rematrículas e renovações do Bônus de cada uma: duas colunas no fim (as de conversão não mudam). rr = bonus_rem_ren
   // (só o gestor e só academia com o Bônus ligado; sem isso as colunas não aparecem)
-  const bonus = rr ? contarPorPessoa(rr, t.unidades) : null;
+  const bonus = rr && !rr.erro ? contarPorPessoa(rr, t.unidades) : null;
   const lig = bonus ? ligarTabela(todas, bonus) : null;
   const doBonus = new Map(todas.map((p, i) => [p, lig?.porLinha[i] || null]));
   const sobrando = lig?.sobrando || [];
@@ -211,7 +211,7 @@ function tabelaPessoas(todas, padrao, nv, t, rr) {
     ${outras.length || soBonus ? `<details class="como-ler"><summary>Sem carteira neste mês ou fora da equipe (${outras.length + sobrando.length})</summary>
       <div class="tabela-wrap"><table class="tabela">${cab}<tbody>${linhasPessoas(outras, nv, t, extra, cols)}${soBonus}</tbody></table></div></details>` : ''}
     <p class="dica">Carteira = o que ela cadastrou + os contatos da IA que ela assumiu. Padrão = conversão das carteiras de todas juntas (${pctTxt(padrao)}), com 10 pontos de folga para cima ou para baixo. Com menos de ${MIN_CADASTROS} cadastros no mês a % ainda não é avaliada.</p>
-    ${bonus ? notaRemRen(rr, bonus.semDona, t) : ''}`;
+    ${bonus ? notaRemRen(rr, bonus.semDona, t) : rr?.erro ? '<p class="dica">⚠️ Rematrículas e renovações no Bônus: não consegui ler o Bônus agora, por isso as duas colunas não aparecem. Abra a tela de novo daqui a pouco.</p>' : ''}`;
 }
 
 // Célula de rematrículas/renovações do Bônus: o número abre a lista dos alunos (N linhas para o número N); embaixo, os upgrades
