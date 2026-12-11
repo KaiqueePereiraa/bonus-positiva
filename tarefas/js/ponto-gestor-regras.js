@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211142653';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211150408';
 
 export { TIPOS, textoTipo };
 
@@ -38,7 +38,8 @@ export function acoesDoItem(it) {
     case 'pendente': return [...foto, { acao: 'de_quem', rotulo: 'Dizer de quem é' }, { acao: 'descartar', rotulo: 'Descartar' }];
     case 'incompleto': return [{ acao: 'corrigir', rotulo: 'Lançar a saída' }, { acao: 'visto', rotulo: 'Já resolvi' }];
     case 'sem_ponto': return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'corrigir', rotulo: 'Lançar as batidas' }];
-    case 'atraso': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
+    case 'atraso':
+    case 'intervalo_longo': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
     case 'sem_internet':
     case 'sem_rosto': return [...foto, { acao: 'conferido', rotulo: 'Conferido' }];
     case 'fora_ordem': return [{ acao: 'ver_dia', rotulo: 'Abrir o dia' }, { acao: 'visto', rotulo: 'Já resolvi' }];
@@ -55,6 +56,7 @@ export function quemResolve(it, nomeUnidade) {
 // impacto só quando há número de verdade (CLAUDE.md: nunca inventar)
 export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
+  if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;
   return '';
 }
 
@@ -67,10 +69,16 @@ export function situacaoDia(d) {
     case 'incompleto': return d.esqueceu_saida ? 'Ficou aberto (sem saída)' : 'Ficou aberto';
     case 'trabalhando': return 'Trabalhando';
     case 'intervalo': return 'No intervalo';
-    default:
-      if (d.fora_tolerancia && d.atraso_min > 0) return `Atraso de ${d.atraso_min} min`;
-      if (d.fora_tolerancia && d.saida_antes_min > 0) return `Saiu ${d.saida_antes_min} min antes`;
-      return 'Completo';
+    default: {
+      // o intervalo conta pela duração (saída → volta) × o do horário dela (417); a hora em que saiu não importa;
+      // até 5 min a menos de intervalo não vira aviso
+      const t = [];
+      if (d.fora_tolerancia && d.atraso_min > 0) t.push(`Atraso de ${d.atraso_min} min`);
+      if (d.intervalo_longo) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_excesso_min} min a mais)`);
+      if (d.fora_tolerancia && d.saida_antes_min > 0) t.push(`Saiu ${d.saida_antes_min} min antes`);
+      if (d.intervalo_curto_min > 5) t.push(`Intervalo de ${horas(d.intervalo_feito_min)} (${d.intervalo_curto_min} min a menos)`);
+      return t.length ? t.join(' · ') : 'Completo';
+    }
   }
 }
 
@@ -103,6 +111,7 @@ export function csvEspelho(esp) {
     t.incompletos ? plural(t.incompletos, 'dia aberto', 'dias abertos') : '',
     t.atrasos ? plural(t.atrasos, 'atraso', 'atrasos') : '',
     t.saidas_antes ? plural(t.saidas_antes, 'saída antes', 'saídas antes') : '',
+    t.intervalos_longos ? `${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : '',
   ].filter(Boolean).join(' · ');
   const ano = (esp?.mes || '').slice(0, 4);
   return [

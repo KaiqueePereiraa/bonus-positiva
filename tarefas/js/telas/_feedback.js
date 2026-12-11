@@ -4,9 +4,9 @@
 // Uma chamada por lista, logo depois de montar a tabela: ligarFeedback(el, ctx, itens, { podeEscrever }).
 // As linhas que a lista troca depois (marcar, salvar, desmarcar) são refeitas sozinhas (observador no tbody).
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261211142653';
-import { esc, modal, toast, erro } from '../ui.js?v=20261211142653';
-import { seloFeedback, podeEditarFeedback } from '../feedback-regras.js?v=20261211142653';
+import * as dados from '../dados.js?v=20261211150408';
+import { esc, modal, toast, erro } from '../ui.js?v=20261211150408';
+import { seloFeedback, podeEditarFeedback } from '../feedback-regras.js?v=20261211150408';
 
 function decorar(el, tr) {
   const est = el.__feedback;

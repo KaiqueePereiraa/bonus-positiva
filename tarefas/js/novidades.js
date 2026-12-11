@@ -121,4 +121,5 @@ export const NOVIDADES = [
   { em: '2026-12-11', para: 'gestor', texto: 'O que cada lista trouxe: os contatos, os resultados (voltou, renovou, decidiu, aguardando), os motivos e a tabela de motivos por consultora agora abrem a lista de quem são, com código e nome.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Nas listas (Vendas, Não fechou, Renovação, Relacionamento, Risco, Inadimplência e Lista a fazer), o "Equipe: X de Y" agora abre quem a equipe já contatou e a lista inteira.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Bônus professores: o total de experimentais do mês e o "fechou no dia / fechou depois / não fechou" abrem a lista dos alunos.' },
+  { em: '2026-12-11', para: 'gestor', texto: 'Ponto → intervalo: agora o sistema confere quanto tempo cada pessoa ficou no intervalo (da saída à volta, não importa a hora em que saiu) contra o intervalo do horário dela. Passou da tolerância (a mesma do atraso: 5 min, ou 10 no dia somando atraso e saída antes) vira item no "Para resolver" com "Já conversei"; o espelho mostra "Intervalo de 1 h 25 (25 min a mais)" e o total do mês.' },
 ];

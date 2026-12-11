@@ -1,15 +1,15 @@
 // Resultados — o que os contatos trouxeram (conferido na EVO), o que os números dizem (frases automáticas, antes na
 // tela "Insights"), cumprimento dos prazos e os motivos do "Por que não fechou?". O resultado de cada consultora e o ranking ficam em Desempenho.
-import { resumo, evolucao, contarMotivos, motivosPorConsultora, motivosPorMes, gruposReais, resultadoDe, gerarInsights, POSITIVO } from '../analises.js?v=20261211142653';
-import * as dados from '../dados.js?v=20261211142653';
-import { linha, barras } from '../graficos.js?v=20261211142653';
-import { esc, vazio, carregando, NOMES_CONTROLE } from '../ui.js?v=20261211142653';
-import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, ligarPeriodos } from './_analise.js?v=20261211142653';
+import { resumo, evolucao, contarMotivos, motivosPorConsultora, motivosPorMes, gruposReais, resultadoDe, gerarInsights, POSITIVO } from '../analises.js?v=20261211150408';
+import * as dados from '../dados.js?v=20261211150408';
+import { linha, barras } from '../graficos.js?v=20261211150408';
+import { esc, vazio, carregando, NOMES_CONTROLE } from '../ui.js?v=20261211150408';
+import { filtrosPadrao, htmlFiltros, lerFiltros, pessoasDoFiltro, carregar, ligarPeriodos } from './_analise.js?v=20261211150408';
 // (11/12/2026, Kaique: "Todo número de qualquer coisa tem que ser clicável e saber quem são as pessoas") cada número de pessoas abre a
 // lista de quem está nele: os contatos já estão na página (mesma regra da conta, indicadores-pessoas.js); "Contatos feitos" lê na hora
-import { numLista, mostrarLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261211142653';
-import { doResultado, doMotivo, doGrupoReal, consultorasDaMatriz, linhasIndicadores, CAB_IND } from '../indicadores-pessoas.js?v=20261211142653';
-import { resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261211142653';
+import { numLista, mostrarLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261211150408';
+import { doResultado, doMotivo, doGrupoReal, consultorasDaMatriz, linhasIndicadores, CAB_IND } from '../indicadores-pessoas.js?v=20261211150408';
+import { resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261211150408';
 
 let filtros;
 

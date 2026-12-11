@@ -5,14 +5,14 @@
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211142653';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211142653';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211142653';
+import * as dados from '../dados.js?v=20261211150408';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211150408';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211150408';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal,
-} from '../ponto-gestor-regras.js?v=20261211142653';
-import { textoHorario } from '../horario-regras.js?v=20261211142653';
+} from '../ponto-gestor-regras.js?v=20261211150408';
+import { textoHorario } from '../horario-regras.js?v=20261211150408';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -96,7 +96,7 @@ export async function render(el, ctx, params = []) {
     const bat = (d, tipo) => (d.batidas || []).filter((b) => b.tipo === tipo)
       .map((b) => `<button class="num-lista" data-reg="${b.id}" data-dia="${d.dia}" title="Ver e corrigir">${esc(b.hora)}${b.corrigido ? '*' : ''}${b.sem_internet ? ' 📶' : ''}${b.sem_rosto ? ' 👤' : ''}</button>`).join(' / ');
     box.innerHTML = `<p class="dica" style="margin-bottom:8px">${esc(esp.pessoa?.horario ? `Horário: ${textoHorario(esp.pessoa.horario)}.` : '')}
-        Trabalhado no mês: <b>${horas(t.trabalhado_min)}</b> de ${horas(t.previsto_min)} previstas${t.sem_ponto ? ` · ${plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto')}` : ''}${t.incompletos ? ` · ${plural(t.incompletos, 'dia aberto', 'dias abertos')}` : ''}${t.atrasos ? ` · ${plural(t.atrasos, 'atraso', 'atrasos')} (${t.atraso_min} min)` : ''}.
+        Trabalhado no mês: <b>${horas(t.trabalhado_min)}</b> de ${horas(t.previsto_min)} previstas${t.sem_ponto ? ` · ${plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto')}` : ''}${t.incompletos ? ` · ${plural(t.incompletos, 'dia aberto', 'dias abertos')}` : ''}${t.atrasos ? ` · ${plural(t.atrasos, 'atraso', 'atrasos')} (${t.atraso_min} min)` : ''}${t.intervalos_longos ? ` · ${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : ''}.
         Toque numa hora para ver a foto ou corrigir. * corrigido · 📶 sem internet · 👤 foto sem rosto.</p>
       ${linhas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Volta</th><th>Saída</th><th>Trabalhado</th><th>Situação</th><th></th></tr></thead><tbody>
       ${linhas.map((l) => { const d = porDia[l.dia]; return `<tr><td>${esc(l.data)} <span class="dica">${esc(l.semana)}</span></td>
@@ -250,7 +250,7 @@ export async function render(el, ctx, params = []) {
       }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'faltou') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'faltou'); toast('Marcado: faltou.'); return recarregar(); }
-      if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'atraso', 'conversou'); toast('Pronto.'); return recarregar(); }
+      if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso', 'conversou'); toast('Pronto.'); return recarregar(); }
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
     } catch (err) { erro(err); }
   };
