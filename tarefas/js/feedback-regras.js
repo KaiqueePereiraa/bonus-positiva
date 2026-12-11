@@ -1,6 +1,6 @@
 // Feedback dos alunos (09/12/2026): regras puras (sem tela, sem banco). Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
 // O retorno anda: novo (com o coordenador) → esperando (pedida explicação) → para_aprovar → enviado | guardado.
-import { normalizarTelefone } from './regras.js?v=20261211134759';
+import { normalizarTelefone } from './regras.js?v=20261211140640';
 
 export const ABAS = [['novos', 'Novos'], ['esperando', 'Esperando explicação'], ['aprovar', 'Para aprovar'], ['enviados', 'Enviados'], ['guardados', 'Guardados']];
 

@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211134759';
+import { sb } from '../../shared/sessao.js?v=20261211140640';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -493,7 +493,7 @@ export const pontoCorrigir = ({ registro = null, pessoa = null, tipo = null, hor
   rpc('ponto_corrigir', { p_registro: registro, p_profile: pessoa, p_tipo: tipo, p_hora: hora, p_motivo: motivo, p_remover: remover });
 export const pontoConferir = (registro) => rpc('ponto_conferir', { p_registro: registro });
 export const pontoDiaVisto = (pessoa, dia, assunto, nota = null) => rpc('ponto_dia_visto', { p_profile: pessoa, p_dia: dia, p_assunto: assunto, p_nota: nota });
-export const pontoPendenteResolver = (id, pessoa, tipo = null) => rpc('ponto_pendente_resolver', { p_id: id, p_profile: pessoa, p_tipo: tipo });
+export const pontoPendenteResolver = (id, pessoa, tipo = null, hora = null) => rpc('ponto_pendente_resolver', { p_id: id, p_profile: pessoa, p_tipo: tipo, p_hora: hora });
 // foto: o banco confere quem pode ver e devolve o caminho; o Storage dá um link que vale 1 minuto (a regra do bucket confere de novo)
 export async function pontoFotoUrl({ registro = null, pendente = null }) {
   const c = await rpc('ponto_foto_caminho', { p_registro: registro, p_pendente: pendente });

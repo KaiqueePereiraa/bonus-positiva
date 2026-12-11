@@ -44,15 +44,26 @@ export function decidirFoto({ cameraOk, semDetector = false, rosto, segundos }) 
   return segundos >= ESPERA_ROSTO_S ? 'sem_rosto' : 'esperar';
 }
 
-export function itemFila({ id, codigo, foto, semRosto, agora }) {
-  return { id_local: id, codigo, foto: foto || null, sem_rosto: !!semRosto, hora_batida: agora.toISOString(), tentativas: 0 };
+// mono/sessao: relógio próprio da página (performance.now, que não volta quando alguém mexe no relógio do celular) e de qual página
+// aberta ele é (performance.timeOrigin). Itens guardados antes desta versão não têm: vão sem essa conferência.
+export function itemFila({ id, codigo, foto, semRosto, agora, mono = null, sessao = null }) {
+  const it = { id_local: id, codigo, foto: foto || null, sem_rosto: !!semRosto, hora_batida: agora.toISOString(), tentativas: 0 };
+  if (mono != null && sessao != null) { it.mono = mono; it.sessao = sessao; }
+  return it;
 }
 
-// a hora de agora do celular vai junto: o servidor calcula a hora da batida pelo tempo que passou no próprio celular
-export function pedidoSincronizar(item, quiosque, agora) {
+// a hora de agora do celular vai junto: o servidor calcula a hora da batida pelo tempo que passou no próprio celular. Na mesma página
+// aberta vai também o tempo que passou pelo relógio próprio dela (decorrido_s): se não bater, o gestor vê "hora duvidosa".
+export function pedidoSincronizar(item, quiosque, agora, relogio = null) {
+  const mesma = relogio && item.mono != null && item.sessao != null && relogio.sessao === item.sessao && relogio.mono >= item.mono;
   return { acao: 'sincronizar', quiosque: quiosque.id, chave: quiosque.chave, id_local: item.id_local, codigo: item.codigo,
-    foto: item.foto, sem_rosto: item.sem_rosto, hora_batida: item.hora_batida, agora_aparelho: agora.toISOString() };
+    foto: item.foto, sem_rosto: item.sem_rosto, hora_batida: item.hora_batida, agora_aparelho: agora.toISOString(),
+    decorrido_s: mesma ? Math.round((relogio.mono - item.mono) / 100) / 10 : null };
 }
+
+// detector de rosto que não baixou (internet ruim): tenta de novo depois de 5 min (e quando a internet volta)
+export const DETECTOR_DE_NOVO_MS = 5 * 60000;
+export const podeTentarDetector = (falhouEm, agoraMs) => falhouEm == null || agoraMs - falhouEm >= DETECTOR_DE_NOVO_MS;
 
 export function respostaDaFila(r) {
   if (r && r.ok) return 'remover';                 // entrou, ou foi para o "Para resolver" do gestor
@@ -66,7 +77,7 @@ export function mensagemErro(r, agora = new Date()) {
   if (e === 'codigo') return 'Código não encontrado. Confira e digite de novo.';
   if (e === 'travado') {
     const s = r.travado_ate ? Math.max(1, Math.ceil((Date.parse(r.travado_ate) - agora.getTime()) / 1000)) : 60;
-    return `Muitos códigos errados. Espere ${s} s.`;
+    return s > 120 ? `Muitos códigos errados. Espere ${Math.ceil(s / 60)} min.` : `Muitos códigos errados. Espere ${s} s.`;
   }
   if (e === 'aparelho') return 'Este celular não está ativado para o ponto. Peça ao gestor um código de ativação.';
   return (r && r.mensagem) || 'Não consegui registrar agora. Tente de novo em instantes.';

@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211134759';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211140640';
 
 export { TIPOS, textoTipo };
 
@@ -41,7 +41,9 @@ export function acoesDoItem(it) {
     case 'atraso': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
     case 'sem_internet':
     case 'sem_rosto': return [...foto, { acao: 'conferido', rotulo: 'Conferido' }];
-    default: return [];
+    case 'fora_ordem': return [{ acao: 'ver_dia', rotulo: 'Abrir o dia' }, { acao: 'visto', rotulo: 'Já resolvi' }];
+    case 'tentativas': return [{ acao: 'ir_config', rotulo: 'Abrir Horários e ponto' }];
+    default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit)
   }
 }
 

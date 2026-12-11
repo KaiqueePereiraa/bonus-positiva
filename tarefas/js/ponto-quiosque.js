@@ -1,12 +1,12 @@
 // Ponto no celular da recepção (tarefas/ponto.html, 11/12/2026). Fala só com a função "ponto" (sem login); quem vale é o celular
 // ativado (chave guardada aqui; no banco só o hash). Regras puras em ponto-regras.js. A hora da batida é a do servidor; sem internet,
 // a batida fica numa fila (IndexedDB) com a foto e a hora do celular e sobe sozinha quando a internet volta.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211134759';
-import { carregando, esc } from './ui.js?v=20261211134759';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211140640';
+import { carregando, esc } from './ui.js?v=20261211140640';
 import {
-  TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila,
+  TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila, podeTentarDetector,
   mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO,
-} from './ponto-regras.js?v=20261211134759';
+} from './ponto-regras.js?v=20261211140640';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto`;
 const GUARDA = 'wasfit_ponto';   // { id, chave, unidade, academia } — o celular ativado
@@ -71,7 +71,7 @@ async function sincronizar() {
   try {
     for (const item of await filaTodos()) {
       let r;
-      try { r = await chamar(pedidoSincronizar(item, quiosque, new Date())); } catch { break; }
+      try { r = await chamar(pedidoSincronizar(item, quiosque, new Date(), { sessao: performance.timeOrigin, mono: performance.now() })); } catch { break; }
       const o = respostaDaFila(r);
       if (o === 'remover') { await filaTirar(item.id_local); continue; }
       if (o === 'parar') { desativado(); break; }
@@ -187,9 +187,10 @@ function escolherTipo() {
 }
 
 // ── câmera e detecção de rosto (MediaPipe, roda no celular) ──
-let detector = null, detectorFalhou = false;
+let detector = null, detectorFalhouEm = null, carregandoDetector = false;
 async function carregarDetector() {
-  if (detector || detectorFalhou) return;
+  if (detector || carregandoDetector || !podeTentarDetector(detectorFalhouEm, Date.now())) return;
+  carregandoDetector = true;
   try {
     const { FaceDetector, FilesetResolver } = await import(`${MP}/vision_bundle.mjs`);
     const vision = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
@@ -197,7 +198,8 @@ async function carregarDetector() {
       baseOptions: { modelAssetPath: MODELO_ROSTO, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.6,
     });
     try { detector = await criar('GPU'); } catch { detector = await criar('CPU'); }
-  } catch { detectorFalhou = true; }
+    detectorFalhouEm = null;
+  } catch { detectorFalhouEm = Date.now(); } finally { carregandoDetector = false; }
 }
 
 let fluxo = null;
@@ -219,7 +221,7 @@ function fotoDoVideo(v) {
 async function tirarFoto({ tipo, semInternet = false }) {
   clearTimeout(voltar);
   const idLocal = crypto.randomUUID();
-  const agora = new Date();
+  const agora = new Date(), mono = performance.now();   // a hora do celular e o relógio próprio da página, no mesmo instante
   $('foto-titulo').textContent = semInternet ? 'Sem internet' : `${pessoa.nome}: ${textoTipo(tipo)}`;
   $('foto-sub').textContent = semInternet ? 'Sem internet: o ponto será conferido quando a internet voltar. Olhe para a câmera.' : 'Olhe para a câmera';
   $('foto-recado').textContent = '';
@@ -270,14 +272,14 @@ async function tirarFoto({ tipo, semInternet = false }) {
   }
   pararCamera();
   if (cancelado) return;
-  await registrar({ idLocal, agora, tipo, foto, semRosto, semInternet });
+  await registrar({ idLocal, agora, mono, tipo, foto, semRosto, semInternet });
 }
 
-async function registrar({ idLocal, agora, tipo, foto, semRosto, semInternet }) {
+async function registrar({ idLocal, agora, mono, tipo, foto, semRosto, semInternet }) {
   const cod = codigo;
   codigo = ''; desenharCodigo();
   const guardar = async () => {
-    await filaGuardar(itemFila({ id: idLocal, codigo: cod, foto, semRosto, agora }));
+    await filaGuardar(itemFila({ id: idLocal, codigo: cod, foto, semRosto, agora, mono, sessao: performance.timeOrigin }));
     comprovanteGuardado(agora);
   };
   if (semInternet) return guardar();
@@ -363,7 +365,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Backspace') tecla('apagar');
   else if (e.key === 'Enter') tecla('ok');
 });
-window.addEventListener('online', () => sincronizar());
+window.addEventListener('online', () => { sincronizar(); carregarDetector(); });
 window.addEventListener('offline', () => mostrarFila());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { telaAcesa(); if (quiosque) sincronizar(); } });
 setInterval(relogio, 1000);

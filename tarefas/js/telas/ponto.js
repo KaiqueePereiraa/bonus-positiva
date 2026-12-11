@@ -5,14 +5,14 @@
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211134759';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211134759';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211134759';
+import * as dados from '../dados.js?v=20261211140640';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211140640';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211140640';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal,
-} from '../ponto-gestor-regras.js?v=20261211134759';
-import { textoHorario } from '../horario-regras.js?v=20261211134759';
+} from '../ponto-gestor-regras.js?v=20261211140640';
+import { textoHorario } from '../horario-regras.js?v=20261211140640';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -166,18 +166,39 @@ export async function render(el, ctx, params = []) {
 
   async function deQuem(it) {
     const pessoas = pessoasCfg.filter((p) => !it.unidade || p.unidade === it.unidade);
+    // hora não conferida (o celular ficou sem internet tempo demais ou marcava uma hora impossível): o gestor diz a hora certa
+    const semHora = it.motivo === 'hora';
+    const cel = it.hora_celular || '';
     const p = modal('De quem é esta batida?', `<p class="dica">${esc(it.causa)} Veja a foto e escolha a pessoa.</p>
       <div id="pt-foto" style="margin:8px 0 12px"></div>
       <div class="linha-acoes"><label class="campo">Pessoa<select id="c-pessoa"><option value="">Escolha…</option>${pessoas.map((x) => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></label>
-      <label class="campo">Batida<select id="c-tipo"><option value="">Pela ordem do dia</option>${opcoesTipo('')}</select></label></div>`,
+      <label class="campo">Batida<select id="c-tipo"><option value="">Pela ordem do dia</option>${opcoesTipo('')}</select></label></div>
+      ${semHora ? `<p class="dica" style="margin-top:10px">Pergunte a ela a hora certa da batida.</p>
+      <div class="linha-acoes"><label class="campo">Dia<input id="c-dia" type="date" value="${esc(cel.slice(0, 10))}" max="${hojeSP()}" required></label>
+      <label class="campo">Hora<input id="c-hora" type="time" value="${esc(cel.slice(11, 16))}" required></label></div>` : ''}`,
     { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
     if (it.tem_foto) mostrarFoto('#pt-foto', { pendente: it.pendente_id });
     const r = await p;
     if (r?.valor !== 'ok') return;
     if (!r.campos['c-pessoa']) return toast('Escolha a pessoa.', 'erro');
-    await dados.pontoPendenteResolver(it.pendente_id, r.campos['c-pessoa'], r.campos['c-tipo'] || null);
+    let hora = null;
+    if (semHora) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.campos['c-dia'] || '') || !/^\d{2}:\d{2}$/.test(r.campos['c-hora'] || '')) return toast('Escolha o dia e a hora.', 'erro');
+      hora = isoDeLocal(r.campos['c-dia'], r.campos['c-hora']);
+    }
+    await dados.pontoPendenteResolver(it.pendente_id, r.campos['c-pessoa'], r.campos['c-tipo'] || null, hora);
     toast('Batida registrada para a pessoa.');
     recarregar();
+  }
+
+  // abre o dia no espelho (pessoa e mês do item) para tirar a batida repetida ou lançar a que falta
+  async function verDia(it) {
+    const sp = el.querySelector('#pt-pessoa'), sm = el.querySelector('#pt-mes');
+    if (!sp || !sm) return;
+    sp.value = it.pessoa_id; sm.value = `${String(it.dia).slice(0, 7)}-01`;
+    history.replaceState(null, '', `#/ponto/${sp.value}/${sm.value}`);
+    await desenharEspelho();
+    el.querySelector('#pt-espelho')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function verFoto(it) {
@@ -205,7 +226,7 @@ export async function render(el, ctx, params = []) {
         if (!esp) return;
         return baixarCsv(csvEspelho(esp), `ponto-${nomeArquivo(esp.pessoa?.nome || 'pessoa')}-${esp.mes}.csv`);
       }
-      if (b.dataset.reg) return abrirBatida(b.dataset.reg, b.dataset.dia);
+      if (b.dataset.reg) return await abrirBatida(b.dataset.reg, b.dataset.dia);
       if (b.dataset.lancar) {
         const pessoa = el.querySelector('#pt-pessoa').value;
         if (await lancar(pessoa, esp?.pessoa?.nome || '', b.dataset.lancar, 'entrada')) recarregar();
@@ -215,8 +236,10 @@ export async function render(el, ctx, params = []) {
       const it = li ? itens[Number(li.dataset.i)] : null;
       if (!it || !b.dataset.acao) return;
       const a = b.dataset.acao;
-      if (a === 'foto') return verFoto(it);
-      if (a === 'de_quem') return deQuem(it);
+      if (a === 'foto') return await verFoto(it);
+      if (a === 'de_quem') return await deQuem(it);
+      if (a === 'ver_dia') return await verDia(it);
+      if (a === 'ir_config') { location.hash = '#/configuracoes/horarios'; return; }
       if (a === 'descartar') {
         if (!(await confirmar('Descartar esta batida?', 'Ela não conta para ninguém. Use quando a batida foi engano (ex.: alguém testando).', 'Descartar'))) return;
         await dados.pontoPendenteResolver(it.pendente_id, null); toast('Descartada.'); return recarregar();

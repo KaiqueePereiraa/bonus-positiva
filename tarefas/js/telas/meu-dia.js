@@ -1,20 +1,20 @@
 // Meu dia — a tela inicial da consultora: o que fazer hoje, na ordem certa. No celular, a 1ª tela responde "o que eu
 // faço agora?" com um botão só (abre a lista mais urgente; se as de hoje acabaram, a de prazo mais perto). Abaixo: as
 // listas de hoje e o que vem depois, os resultados e, por último, sequência e medalhas. Guia de 3 passos na 1ª vez.
-import { MOTIVOS } from './_ausencias.js?v=20261211134759';
-import * as dados from '../dados.js?v=20261211134759';
-import { esc, dataCurta, diaSemana, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261211134759';
-import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261211134759';
-import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261211134759';
-import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261211134759';
-import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261211134759';
-import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261211134759';
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261211134759';
-import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261211134759';
-import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261211134759';
-import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261211134759';
-import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211134759';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261211134759';   // 09/12/2026: pedidos de explicação do coordenador
+import { MOTIVOS } from './_ausencias.js?v=20261211140640';
+import * as dados from '../dados.js?v=20261211140640';
+import { esc, dataCurta, diaSemana, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261211140640';
+import { resumoSemana, painelMeta, equipeDoDia, linkBonus } from '../bonus-meta.js?v=20261211140640';
+import { pendentesAtePrazo, recadoMinimo } from '../regras.js?v=20261211140640';
+import { titulo as tituloTarefa } from './minhas-tarefas.js?v=20261211140640';
+import { avaliarTime, taxaConsultoras } from '../comercial-regras.js?v=20261211140640';
+import { nivelEspera, tempoEspera, placarFila, telefoneBR } from '../fila-espera-regras.js?v=20261211140640';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261211140640';
+import { listaVitorias, ligarPalmas, festaPalmasRecebidas, quandoCurto, faltaAplaudir } from './_vitorias.js?v=20261211140640';
+import { circulos, disponivelDe, recordeDoDia, caminhoSequencia, trilhaSemana, conquistasDoMes, fraseDoDia, resumoResultados, fraseResultado, TIPOS_RESULTADO } from '../jogo.js?v=20261211140640';
+import { aneisSvg, animar, trilhaHtml, conquistasHtml, festaCirculo, celebrar, chipsSequencia, caminhoHtml, festasDaSequencia, festaMedalhas, barraNiveisHtml, festaRecorde } from '../jogo-visual.js?v=20261211140640';
+import { deOutraUnidade as ehDeOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211140640';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261211140640';   // 09/12/2026: pedidos de explicação do coordenador
 
 // por pessoa: o computador da recepção pode ser dividido, e o coordenador usa o "ver como consultora"
 const chaveResultados = (id) => `central_resultados_visto_${id}`;
@@ -160,7 +160,7 @@ export async function render(el, ctx) {
     if (box && ctx.versaoTela === minhaTela) box.innerHTML = seuMes(com, kanban, fila);   // sem resposta: some só a logo
   }).catch((e) => console.error(e));
   // 11/12/2026: Meu ponto (só para quem tem código de ponto) — telas/_meu-ponto.js
-  import('./_meu-ponto.js?v=20261211134759').then((m) => m.montar(el.querySelector('#meu-ponto'))).catch((e) => console.error(e));
+  import('./_meu-ponto.js?v=20261211140640').then((m) => m.montar(el.querySelector('#meu-ponto'))).catch((e) => console.error(e));
   abrirResumo(ctx);   // 1º acesso da semana: resumo da semana anterior por cima (não bloqueia a tela)
   // festa do círculo fechado, uma vez por círculo por dia (se ela fechou numa lista, a festa já aconteceu lá)
   festaCirculo(d.hoje, c, ctx.perfil.id);
