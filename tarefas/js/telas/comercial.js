@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261211132404';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211132404';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211132404';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211132404';
-import { resumoContatos } from '../painel-regras.js?v=20261211132404';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211132404';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211132404';
+import * as dados from '../dados.js?v=20261211134759';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211134759';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211134759';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211134759';
+import { resumoContatos } from '../painel-regras.js?v=20261211134759';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211134759';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211134759';
 
 let escolhido = null;
 
@@ -139,9 +139,9 @@ function quadroFunilIa(fi, rotuloAnt, nv, unFunil) {
       ${etapa('Assumidos por uma consultora', nv(x.assumidos, 'ia_assumidos', unFunil), x.pAssumidos, y.pAssumidos, x.semDona ? `<b style="color:var(--texto-perigo)">${nv(x.semDona, 'ia_sem_dona', unFunil)} sem dona</b>` : 'todos com dona')}
       ${etapa('Seguiram para a experimental', nv(x.experimental, 'ia_experimental', unFunil), x.pExperimental, y.pExperimental)}
       ${etapa('Viraram cliente (pela equipe)', nv(x.clientes, 'ia_clientes', unFunil), x.pClientes, y.pClientes)}
-      <div class="numero"><small>Tempo até alguém assumir</small><b>${x.dias == null ? '—' : `${num(x.dias)} d`}</b><span>${x.comData ? `${x.noDia} de ${x.comData} no mesmo dia ou no seguinte` : 'sem data ainda'}${y.dias == null ? '' : ` · antes ${num(y.dias)} d`}</span></div>
+      <div class="numero"><small>Tempo até alguém assumir</small><b>${x.dias == null ? '—' : `${num(x.dias)} d`}</b><span>${x.comData ? `${nv(x.noDia, 'ia_no_dia', unFunil)} de ${nv(x.comData, 'ia_com_data', unFunil)} no mesmo dia ou no seguinte` : 'sem data ainda'}${y.dias == null ? '' : ` · antes ${num(y.dias)} d`}</span></div>
     </div>
-    <p class="dica">"Antes" = ${esc(rotuloAnt)}. Dona do contato da IA: quem mexeu nele no kanban da WasFit perto do cadastro; se não houver, quem vendeu a experimental; depois, quem fechou a venda; por último, quem recebeu o contato nas listas da Central.${x.peloKanban ? ` ${x.peloKanban} assumido(s) pelo kanban.` : ''}${x.semDona ? ` Contatos sem dona não entram na carteira de ninguém — vale distribuir.` : ''}</p>`;
+    <p class="dica">"Antes" = ${esc(rotuloAnt)}. Dona do contato da IA: quem mexeu nele no kanban da WasFit perto do cadastro; se não houver, quem vendeu a experimental; depois, quem fechou a venda; por último, quem recebeu o contato nas listas da Central.${x.peloKanban ? ` ${nv(x.peloKanban, 'ia_pelo_kanban', unFunil)} assumido(s) pelo kanban.` : ''}${x.semDona ? ` Contatos sem dona não entram na carteira de ninguém — vale distribuir.` : ''}</p>`;
 }
 
 // De onde vêm e o que converte mais ("Como conheceu" da EVO), só o gestor. No mês e nos últimos 3 meses (amostra maior).
@@ -234,7 +234,7 @@ function celRemRen(b, grupo, rr, t, ant = null) {
   const n = b ? b[grupo].length : 0, esp = b ? b.esperando[grupo].length : 0;
   const d = { rr: grupo, rrp: b?.chave ?? '', rrt: t.unidades.join(',') };
   const subs = [];
-  if (grupo === 'renovacoes' && b?.upgrades) subs.push(`inclui ${b.upgrades} upgrade${b.upgrades === 1 ? '' : 's'}`);
+  if (grupo === 'renovacoes' && b?.upgrades) subs.push(`inclui ${numLista(b.upgrades, { ...d, rru: '1' })} upgrade${b.upgrades === 1 ? '' : 's'}`);   // (11/12) abre só os upgrades
   if (esp) subs.push(`+${numLista(esp, { ...d, rre: '1' })} esperando decisão`);
   // (11/12/2026) o mesmo número no Bônus do mês passado até o mesmo dia (rra = abre a lista do mês passado)
   if (ant) subs.push(`vs ${numLista(ant.p ? ant.p[grupo].length : 0, { rr: grupo, rrp: ant.p?.chave ?? '', rrt: t.unidades.join(','), rra: '1' })}`);
@@ -258,14 +258,15 @@ function abrirRemRen(b, rr, r) {
   const contagem = contarPorPessoa(rr, unidades.length ? unidades : null);
   const p = d.rrs ? contagem.semDona : contagem.pessoas.find((x) => x.chave === d.rrp);
   if (!p) return;
-  const linhas = d.rre ? p.esperando[d.rr] : p[d.rr];
+  const linhas = d.rre ? p.esperando[d.rr] : d.rru ? p[d.rr].filter((l) => tipoDaLinha(l) === 'upgrade') : p[d.rr];
   const nomes = new Map(r.times.flatMap((x) => (x.por_unidade?.length ? x.por_unidade.map((u) => [u.id, curtoU(u.nome)]) : x.unidades.map((u) => [u, x.nome]))));
   const quem = d.rrs ? 'sem dona' : String(p.nome).split(' ')[0];
   const ate = rr.ate ? ` até o dia ${rr.ate}` : '';   // o mês passado cortado no mesmo dia (o "vs")
   const mes = `${String(rr.mes || '').split('/')[0].toLowerCase()}${ate}`;
-  const titulo = `${d.rr === 'rematriculas' ? 'Rematrículas' : 'Renovações'}${d.rre ? ' esperando decisão' : ''} — ${quem} (${rr.mes}${ate})`;
+  const titulo = `${d.rru ? 'Upgrades (entram nas renovações)' : d.rr === 'rematriculas' ? 'Rematrículas' : 'Renovações'}${d.rre ? ' esperando decisão' : ''} — ${quem} (${rr.mes}${ate})`;
   mostrarLista(titulo, {
-    resumo: resumoRemRen(linhas.length, d.rr, { quem, mes, esperando: !!d.rre, semDona: !!d.rrs, upgrades: d.rre || d.rrs || d.rr !== 'renovacoes' ? 0 : p.upgrades }),
+    resumo: d.rru ? `${linhas.length} upgrade${linhas.length === 1 ? '' : 's'} de ${quem} em ${mes}: o Bônus conta junto com as renovações dela (as mesmas da página do Bônus).`
+      : resumoRemRen(linhas.length, d.rr, { quem, mes, esperando: !!d.rre, semDona: !!d.rrs, upgrades: d.rre || d.rrs || d.rr !== 'renovacoes' ? 0 : p.upgrades }),
     cab: CAB_REM_REN, linhas: linhasRemRen(linhas, (u) => nomes.get(u) || u), arquivo: `${nomeArquivo(titulo)}.csv`, daEvo: false,
   });
 }

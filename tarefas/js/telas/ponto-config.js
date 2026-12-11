@@ -3,9 +3,9 @@
 //   • código de ponto de cada pessoa (4 números): gerado aqui, aparece uma vez só para o gestor passar à pessoa;
 //   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261211132404';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211132404';
-import { urlPonto, celularDa } from '../ponto-gestor-regras.js?v=20261211132404';
+import * as dados from '../dados.js?v=20261211134759';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211134759';
+import { urlPonto, celularDa } from '../ponto-gestor-regras.js?v=20261211134759';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');

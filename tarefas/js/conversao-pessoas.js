@@ -36,6 +36,10 @@ const NOMES = {
   ia_sem_dona: ['Cadastros da IA sem dona', 'cadastro da IA sem dona', 'cadastros da IA sem dona'],
   ia_experimental: ['Cadastros da IA que foram para a experimental', 'cadastro da IA que foi para a experimental', 'cadastros da IA que foram para a experimental'],
   ia_clientes: ['Cadastros da IA que viraram cliente', 'cadastro da IA que virou cliente', 'cadastros da IA que viraram cliente'],
+  // (430) os números do "Tempo até alguém assumir" e o "assumidos pelo kanban"
+  ia_no_dia: ['Cadastros da IA assumidos no mesmo dia ou no seguinte', 'cadastro da IA assumido no mesmo dia ou no seguinte', 'cadastros da IA assumidos no mesmo dia ou no seguinte'],
+  ia_com_data: ['Cadastros da IA com a data em que foram assumidos', 'cadastro da IA com a data em que foi assumido', 'cadastros da IA com a data em que foram assumidos'],
+  ia_pelo_kanban: ['Cadastros da IA assumidos pelo kanban', 'cadastro da IA assumido pelo kanban', 'cadastros da IA assumidos pelo kanban'],
 };
 
 // título e frase da lista; quem = a unidade/equipe ou a consultora
@@ -55,6 +59,9 @@ export function textosConversao(d, { quem, janela }) {
     ia_sem_dona: `cadastro da IA entre ${A} e ${B} sem dona até ${B}`,
     ia_experimental: `cadastro da IA entre ${A} e ${B} que foi para a experimental até ${B}`,
     ia_clientes: `cadastro da IA entre ${A} e ${B} que virou cliente até ${B}`,
+    ia_no_dia: `cadastro da IA entre ${A} e ${B} que alguém assumiu no mesmo dia do cadastro ou no seguinte`,
+    ia_com_data: `cadastro da IA entre ${A} e ${B} em que se sabe o dia em que alguém assumiu (pelo kanban ou pela Central)`,
+    ia_pelo_kanban: `cadastro da IA entre ${A} e ${B} cuja dona foi quem mexeu nele no kanban da WasFit perto do cadastro`,
   }[d.cv] || `entre ${A} e ${B}`;
   const extra = [d.origem === 'ia' ? 'assumidos da IA' : d.origem === 'propria' ? 'que ela cadastrou' : '', daIa ? 'da IA' : '',
     d.canal ? `Como conheceu: ${d.canal}` : '', d.sem ? `semana ${d.sem}` : ''].filter(Boolean).join(' · ');
