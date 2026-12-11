@@ -3,10 +3,10 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261211121938';
-import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261211121938';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261211121938';
-import { semFormula } from '../planilha-segura.js?v=20261211121938';
+import * as dados from '../dados.js?v=20261211122224';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261211122224';
+import { texto as regraTexto } from '../kanban-regras.js?v=20261211122224';
+import { semFormula } from '../planilha-segura.js?v=20261211122224';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -90,16 +90,26 @@ function fila(e) {
         <td>${u.atendidos}</td><td><b>${minTxt(u.mediana_min)}</b></td><td>${minTxt(u.media_min)}</td><td>${pctDe(u.ate_60, u.atendidos)}</td>
         <td>${u.atendidos ? `<button class="btn sec peq" data-espera-lista data-campo="unidade" data-valor="${esc(u.unidade)}" data-rotulo="${esc(u.nome)}">Ver lista</button>` : ''}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
-    ${e.por_pessoa?.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quem assumiu</th><th>Assumidos</th><th>Tempo típico</th><th>Média</th><th>Até 15 min</th><th>Até 1 h</th><th>Maior espera</th><th></th></tr></thead><tbody>
+    ${e.por_pessoa?.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quem assumiu</th><th>Assumidos</th><th>Tempo típico</th><th>Média</th><th>Até 15 min</th><th>Até 1 h</th><th>Maior espera</th><th>No horário dela</th><th>No horário: até 1 h</th><th></th></tr></thead><tbody>
       ${e.por_pessoa.map((p) => `<tr><td class="nome">${esc(p.nome || '—')}</td><td>${p.assumidos}</td><td><b>${minTxt(p.mediana_min)}</b></td><td>${minTxt(p.media_min)}</td>
         <td>${pctDe(p.ate_15, p.assumidos)}</td><td>${pctDe(p.ate_60, p.assumidos)}</td><td>${minTxt(p.maior_min)}</td>
+        ${noHorario(p)}
         <td><button class="btn sec peq" data-espera-lista data-campo="quem" data-valor="${esc(p.nome || '')}" data-rotulo="${esc(p.nome || '—')}">Ver lista</button></td></tr>`).join('')}
     </tbody></table></div>` : ''}
     ${e.lista?.length ? `<h3 style="margin:16px 0 8px">Esperando agora</h3><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Esperando há</th><th>Quem colocou</th></tr></thead><tbody>
       ${e.lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
         <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td><td>${esc(x.colocou)}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
-    <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. Conta o relógio corrido (inclusive à noite).</p></div>`;
+    <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. Conta o relógio corrido (inclusive à noite).
+      <b>No horário dela</b> = o mesmo tempo contando só as horas em que quem assumiu estava trabalhando, pelo horário dela em Configurações → Horários e ponto
+      (ex.: chegou às 20h, ela entra às 7h e assumiu às 7h20 = 20 min). Cada dia conta no máximo o turno menos o intervalo; feriados não contam.</p></div>`;
+}
+
+// (11/12/2026) tempo típico e "até 1 h" contando só o horário de quem assumiu; sem ligação na Central não há horário
+function noHorario(p) {
+  if (!p.horario_assumidos) return '<td colspan="2" class="dica">sem ligação na Central</td>';
+  const padrao = p.horario_padrao ? '<span class="sub">horário padrão — confira</span>' : '';
+  return `<td><b>${minTxt(p.horario_mediana_min)}</b>${padrao}</td><td>${pctDe(p.horario_ate_60, p.horario_assumidos)}</td>`;
 }
 
 // Auditoria: cada atendimento da fila que entrou na conta (últimos 30 dias), filtrado por unidade ou por quem assumiu,
@@ -112,19 +122,23 @@ function listaEspera(e, campo, valor, rotulo) {
   const mins = lista.map((x) => Number(x.minutos)).sort((a, b) => a - b);
   const media = mins.length ? mins.reduce((a, b) => a + b, 0) / mins.length : null;
   const mediana = mins.length ? (mins.length % 2 ? mins[(mins.length - 1) / 2] : (mins[mins.length / 2 - 1] + mins[mins.length / 2]) / 2) : null;
-  const corpo = `<p class="dica" style="margin-bottom:8px">${lista.length} atendimento(s) nos últimos 30 dias · tempo típico <b>${minTxt(mediana)}</b> · média <b>${minTxt(media)}</b>.
+  const mh = lista.map((x) => x.min_horario).filter((v) => v != null).map(Number).sort((x, y) => x - y);
+  const medianaH = mh.length ? (mh.length % 2 ? mh[(mh.length - 1) / 2] : (mh[mh.length / 2 - 1] + mh[mh.length / 2]) / 2) : null;
+  const corpo = `<p class="dica" style="margin-bottom:8px">${lista.length} atendimento(s) nos últimos 30 dias · tempo típico <b>${minTxt(mediana)}</b> · média <b>${minTxt(media)}</b>${medianaH == null ? '' : ` · no horário de quem assumiu: típico <b>${minTxt(medianaH)}</b>`}.
       Conta do momento em que a IA pôs o contato na fila até a 1ª ação de uma pessoa nele.</p>
-    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Entrou na fila</th><th>Assumiu</th><th>Quem</th><th>Tempo</th></tr></thead><tbody>
+    <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Entrou na fila</th><th>Assumiu</th><th>Quem</th><th>Tempo</th><th>No horário dela</th></tr></thead><tbody>
     ${lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
       <td>${esc(dataHora(x.entrou_em))}</td><td>${esc(dataHora(x.assumiu_em))}</td><td>${esc(x.quem || '—')}</td>
-      <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td></tr>`).join('') || '<tr><td colspan="6" class="dica">Nenhum atendimento.</td></tr>'}
+      <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td>
+      <td>${x.min_horario == null ? '—' : minTxt(x.min_horario)}</td></tr>`).join('') || '<tr><td colspan="7" class="dica">Nenhum atendimento.</td></tr>'}
     </tbody></table></div>`;
   modal(`Fila "${e?.tag || 'Em espera'}" — ${rotulo}`, corpo, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: 'fechar' }] })
     .then((v) => {
       if (v !== 'csv') return;
       const cel = (t) => `"${semFormula(t).replace(/"/g, '""')}"`;   // nome do contato vem do WhatsApp: não pode virar fórmula
-      const linhas = [['Contato', 'Número', 'Unidade', 'Entrou na fila', 'Assumiu', 'Quem assumiu', 'Minutos'].map(cel).join(';'),
-        ...lista.map((x) => [x.contato, x.numero, nomeUn(x.unidade), dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ',')].map(cel).join(';'))];
+      const linhas = [['Contato', 'Número', 'Unidade', 'Entrou na fila', 'Assumiu', 'Quem assumiu', 'Minutos', 'Minutos no horário dela'].map(cel).join(';'),
+        ...lista.map((x) => [x.contato, x.numero, nomeUn(x.unidade), dataHora(x.entrou_em), dataHora(x.assumiu_em), x.quem, String(x.minutos).replace('.', ','),
+          x.min_horario == null ? '' : String(x.min_horario).replace('.', ',')].map(cel).join(';'))];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' }));
       a.download = `fila-espera-${String(rotulo).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`;

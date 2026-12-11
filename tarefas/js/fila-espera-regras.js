@@ -19,7 +19,10 @@ export function placarFila(f) {
   const n = f.meus_assumidos || 0;
   if (!n) return { numero: 0, texto: `A equipe assumiu ${f.equipe_assumidos} da fila no mês (tempo típico ${tempoEspera(f.equipe_mediana_min)}). Você ainda não assumiu nenhum.` };
   const melhor = f.minha_mediana_min != null && f.equipe_mediana_min != null && f.minha_mediana_min <= f.equipe_mediana_min;
-  return { numero: n, texto: `Tempo típico ${tempoEspera(f.minha_mediana_min)} · equipe ${tempoEspera(f.equipe_mediana_min)}${melhor ? ' — mais rápida que a equipe 👏' : ''}` };
+  // (11/12/2026) o mesmo tempo contado só no horário dela (410); horário padrão = a academia ainda não conferiu o dela
+  const noHorario = f.minha_horario_mediana_min == null ? ''
+    : ` (${tempoEspera(f.minha_horario_mediana_min)} no seu horário${f.meu_horario_padrao ? ' — horário padrão da academia: peça ao gestor para conferir' : ''})`;
+  return { numero: n, texto: `Tempo típico ${tempoEspera(f.minha_mediana_min)}${noHorario} · equipe ${tempoEspera(f.equipe_mediana_min)}${melhor ? ' — mais rápida que a equipe 👏' : ''}` };
 }
 
 // Telefone completo para achar o contato no WasFit: 5527999998888 → (27) 99999-8888

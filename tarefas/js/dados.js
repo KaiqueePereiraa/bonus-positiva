@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211121938';
+import { sb } from '../../shared/sessao.js?v=20261211122224';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -473,3 +473,8 @@ export const feedbackExplicar = (id, texto) => rpc('feedback_explicar', { p_id: 
 export const feedbackAprovar = (id, mensagem, celular) => rpc('feedback_aprovar', { p_id: id, p_mensagem: mensagem, p_celular: celular || null });
 export const feedbackReenviar = (id) => rpc('feedback_reenviar', { p_id: id });
 export const feedbackGuardar = (id) => rpc('feedback_guardar', { p_id: id });
+
+// ── Horário de trabalho da equipe (11/12/2026, migração 410): Configurações → Horários e ponto ──
+export const equipeHorarios = () => rpc('equipe_horarios', {});
+export const equipeHorarioSalvar = (pessoa, horario) => rpc('equipe_horario_salvar', { p_profile: pessoa, p_horario: horario });   // null = volta ao padrão
+export const horarioPadraoSalvar = (horario) => rpc('horario_padrao_salvar', { p_horario: horario });
