@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211190714';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211193140';
 
 export { TIPOS, textoTipo };
 
@@ -91,6 +91,8 @@ export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
   if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;
   if (!(it.minutos > 0)) return '';
+  // 428: dia com mais de 7 dias ainda sem resposta (o mais antigo de cada pessoa, os outros somados)
+  if (it.antigo) return `${horas(it.minutos)} de horário que ainda não entrou no banco de horas`;
   switch (it.tipo) {
     case 'semana_passou': return `${horas(it.minutos)} de hora extra (+50%)`;
     case 'semana_vai_passar': return `${horas(it.minutos)} de hora extra se nada mudar`;
@@ -179,7 +181,7 @@ export function textoMinhaSemana(s) {
 export function situacaoDia(d) {
   switch (d.status) {
     case 'folga': return 'Folga';
-    case 'sem_ponto': return 'Sem ponto';
+    case 'sem_ponto': return d.resposta === 'abonado' ? 'Falta abonada' : d.resposta === 'faltou' ? 'Falta' : 'Sem ponto';   // 428
     case 'futuro': case 'ainda_nao': return '';
     case 'nao_chegou': return 'Não chegou';
     case 'incompleto': return d.esqueceu_saida ? 'Ficou aberto (sem saída)' : 'Ficou aberto';
@@ -223,9 +225,12 @@ export function linhasEspelho(esp) {
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+// 428: dia sem ponto já respondido — "Faltou mesmo" ou falta abonada (esta não conta nas horas previstas)
+const faltasDoMes = (t) => [t.faltas ? plural(t.faltas, 'falta', 'faltas') : '', t.abonados ? plural(t.abonados, 'falta abonada', 'faltas abonadas') : ''];
 function resumoEspelho(t) {
   return [
     t.sem_ponto ? plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto') : '',
+    ...faltasDoMes(t),
     t.incompletos ? plural(t.incompletos, 'dia aberto', 'dias abertos') : '',
     t.atrasos ? plural(t.atrasos, 'atraso', 'atrasos') : '',
     t.saidas_antes ? plural(t.saidas_antes, 'saída antes', 'saídas antes') : '',
@@ -257,6 +262,8 @@ const diaSP = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d
 export const mesAtual = (agora = new Date()) => `${diaSP(agora).slice(0, 7)}-01`;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+// 428: o texto de um mês da lista ("2026-11-01" → "Novembro/2026"), para quando o dia antigo é de um mês fora dela
+export const textoMesEscolha = (valor) => `${MESES[Number(String(valor).slice(5, 7)) - 1]}/${String(valor).slice(0, 4)}`;
 export function mesesParaEscolher(agora = new Date(), n = 6) {
   let [a, m] = diaSP(agora).split('-').map(Number);
   const r = [];
@@ -289,6 +296,7 @@ export function resumoMes(t = {}) {
   return [
     `${horas(t.trabalhado_min || 0)} de ${horas(t.previsto_min || 0)} previstas`,
     t.sem_ponto ? plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto') : '',
+    ...faltasDoMes(t),
     t.incompletos ? plural(t.incompletos, 'dia aberto', 'dias abertos') : '',
     t.atrasos ? plural(t.atrasos, 'atraso', 'atrasos') : '',
   ].filter(Boolean).join(' · ');

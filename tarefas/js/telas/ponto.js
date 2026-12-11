@@ -12,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211190714';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211190714';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211190714';
+import * as dados from '../dados.js?v=20261211193140';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211193140';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211193140';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
-  mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
+  mesAtual, mesesParaEscolher, textoMesEscolha, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261211190714';
-import { textoHorario } from '../horario-regras.js?v=20261211190714';
+} from '../ponto-gestor-regras.js?v=20261211193140';
+import { textoHorario } from '../horario-regras.js?v=20261211193140';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -54,7 +54,7 @@ export async function render(el, ctx, params = []) {
 
   const item = (it, i) => {
     const prazo = textoPrazo(it.prazo);
-    const meta = [`Quem: ${esc(quemResolve(it, nomeUnidade))}`, prazo ? `Até quando: ${prazo}` : '', impactoItem(it) ? `Impacto: ${esc(impactoItem(it))}` : '']
+    const meta = [`Quem: ${esc(quemResolve(it, nomeUnidade))}`, prazo ? `Até quando: ${esc(prazo)}` : '', impactoItem(it) ? `Impacto: ${esc(impactoItem(it))}` : '']
       .filter(Boolean).join(' · ');
     return `<li data-i="${i}"><b>${esc(it.problema)}</b><span>${esc(it.causa)}</span><span>O que fazer: ${esc(it.acao)}</span>
       <span class="meta-atencao">${meta}</span>
@@ -210,7 +210,7 @@ export async function render(el, ctx, params = []) {
     const bat = (d, tipo) => (d.batidas || []).filter((b) => b.tipo === tipo)
       .map((b) => `<button class="num-lista" data-reg="${b.id}" data-dia="${d.dia}" title="Ver e corrigir">${esc(b.hora)}${b.corrigido ? '*' : ''}${b.sem_internet ? ' 📶' : ''}${b.sem_rosto ? ' 👤' : ''}</button>`).join(' / ');
     box.innerHTML = `<p class="dica" style="margin-bottom:8px">${esc(esp.pessoa?.horario ? `Horário: ${textoHorario(esp.pessoa.horario)}.` : esp.pessoa ? 'Sem horário próprio: o ponto não conta atraso, falta nem banco de horas até o horário dela ser cadastrado em Configurações → Horários e ponto.' : '')}
-        Trabalhado no mês: <b>${horas(t.trabalhado_min)}</b> de ${horas(t.previsto_min)} previstas${t.sem_ponto ? ` · ${plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto')}` : ''}${t.incompletos ? ` · ${plural(t.incompletos, 'dia aberto', 'dias abertos')}` : ''}${t.atrasos ? ` · ${plural(t.atrasos, 'atraso', 'atrasos')} (${t.atraso_min} min)` : ''}${t.intervalos_longos ? ` · ${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : ''}.
+        Trabalhado no mês: <b>${horas(t.trabalhado_min)}</b> de ${horas(t.previsto_min)} previstas${t.sem_ponto ? ` · ${plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto')}` : ''}${t.faltas ? ` · ${plural(t.faltas, 'falta', 'faltas')}` : ''}${t.abonados ? ` · ${plural(t.abonados, 'falta abonada', 'faltas abonadas')}` : ''}${t.incompletos ? ` · ${plural(t.incompletos, 'dia aberto', 'dias abertos')}` : ''}${t.atrasos ? ` · ${plural(t.atrasos, 'atraso', 'atrasos')} (${t.atraso_min} min)` : ''}${t.intervalos_longos ? ` · ${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : ''}.
         Toque numa hora para ver a foto ou corrigir. * corrigido · 📶 sem internet · 👤 foto sem rosto.</p>
       ${esp.conferido ? `<p style="margin-bottom:8px"><b>${esc(textoConferido(esp.conferido, esp.pessoa?.nome))}.</b>${esp.conferido.em ? '' : ' <span class="dica">A pessoa confere o mês no Meu ponto, do dia 1 em diante.</span>'}</p>` : ''}
       ${linhas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Volta</th><th>Saída</th><th>Trabalhado</th><th>Situação</th><th></th></tr></thead><tbody>
@@ -393,7 +393,10 @@ export async function render(el, ctx, params = []) {
   async function verDia(it) {
     const sp = el.querySelector('#pt-pessoa'), sm = el.querySelector('#pt-mes');
     if (!sp || !sm) return;
-    sp.value = it.pessoa_id; sm.value = `${String(it.dia).slice(0, 7)}-01`;
+    const mes = `${String(it.dia).slice(0, 7)}-01`;
+    // 428: dia antigo pode ser de um mês que não está na lista (ela mostra os últimos 6)
+    if (![...sm.options].some((o) => o.value === mes)) sm.add(new Option(textoMesEscolha(mes), mes));
+    sp.value = it.pessoa_id; sm.value = mes;
     history.replaceState(null, '', `#/ponto/${sp.value}/${sm.value}`);
     await desenharEspelho();
     el.querySelector('#pt-espelho')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -140,4 +140,7 @@ export const NOVIDADES = [
   { em: '2026-12-11', para: 'consultora', texto: 'Meu ponto: a hora que faltar fica no banco para você repor (não é descontada no mês). As horas a mais que você fizer abatem primeiro; o que sobrar é pago como hora extra.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Horários e ponto: o horário da academia agora é o de funcionamento (o Kanban usa), não o turno de alguém, e não aparece mais "não cabe na jornada". No ponto vale só o horário de cada pessoa: quem ainda não tem aparece como "sem horário próprio" e não leva falta, atraso nem banco de horas até você cadastrar ("Mudar").' },
   { em: '2026-12-11', para: 'gestor', texto: 'Banco de horas: quando você toca em "Descontei", as horas entram em "A descontar" na planilha do contador do mês.' },
+  { em: '2026-12-11', para: 'gestor', texto: 'Ponto: dia sem ponto ou que ficou aberto há mais de 7 dias, ainda sem resposta, volta a aparecer no "Para resolver" (um por pessoa, o mais antigo; respondido, vem o próximo). Antes ele sumia e as horas dele nunca entravam no banco de horas.' },
+  { em: '2026-12-11', para: 'gestor', texto: 'Espelho do ponto: o dia de falta abonada não conta mais nas horas previstas do mês, e cada dia diz "Falta" ou "Falta abonada"; o total separa faltas, faltas abonadas e dias sem ponto ainda sem resposta.' },
+  { em: '2026-12-11', para: 'consultora', texto: 'Meu ponto: o dia de falta abonada (atestado) não conta mais como dia sem ponto nem nas horas previstas do mês.' },
 ];
