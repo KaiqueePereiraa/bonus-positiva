@@ -1,11 +1,12 @@
 // Configurações → Horários e ponto, parte do ponto (11/12/2026; plano docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md):
 //   • celular da recepção de cada unidade: "Ativar um celular" mostra um código de uso único (10 min) para digitar no celular; desativar;
 //   • código de ponto de cada pessoa (4 números): gerado aqui, aparece uma vez só para o gestor passar à pessoa;
-//   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral.
+//   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral;
+//   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261211150408';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211150408';
-import { urlPonto, celularDa } from '../ponto-gestor-regras.js?v=20261211150408';
+import * as dados from '../dados.js?v=20261211161309';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211161309';
+import { urlPonto, celularDa, horas as horasTxt } from '../ponto-gestor-regras.js?v=20261211161309';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');
@@ -14,6 +15,7 @@ export async function montar(el, ctx) {
   const url = urlPonto(location);
   const unidadeNome = (id) => cfg.unidades.find((u) => u.id === id)?.nome || (ctx?.nomeUnidade ? ctx.nomeUnidade(id) : '') || '—';
   const tol = cfg.tolerancia || { por_batida: 5, por_dia: 10 };
+  const jor = cfg.jornada || { limite_semana_min: 2520, lei_min: 2520 };
   const recarregar = () => montar(el, ctx);
 
   el.innerHTML = `<h2 style="margin-top:26px">Ponto da equipe</h2>
@@ -44,6 +46,14 @@ export async function montar(el, ctx) {
         <label class="campo">No dia (min)<input class="ctrl" id="pt-tol-d" type="number" min="0" max="60" value="${Number(tol.por_dia)}" style="width:110px"></label>
         <button class="btn sec peq" id="pt-tol-salvar">Salvar a tolerância</button></div>`
     : `<p><b>${Number(tol.por_batida)} min por batida, ${Number(tol.por_dia)} min no dia.</b> Quem troca é o administrador geral.</p>`}
+    </div>
+    <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Limite de horas da semana</h3>
+      <p class="dica">Pela lei, até ${horasTxt(jor.lei_min)} por semana (40 h a partir de 16/12/2027, o sistema troca sozinho). O ponto avisa quem vai passar e sugere onde cortar.
+        Se o contrato ou a convenção de vocês tiver menos, ponha aqui (vale confirmar com o contador).</p>
+      ${cfg.pode_mudar_tolerancia ? `<div class="linha-acoes" style="align-items:flex-end">
+        <label class="campo">Horas por semana<input class="ctrl" id="pt-jor" type="number" min="10" max="${Math.floor(jor.lei_min / 60)}" step="0.5" value="${jor.limite_semana_min / 60}" style="width:110px"></label>
+        <button class="btn sec peq" id="pt-jor-salvar">Salvar o limite</button></div>`
+    : `<p><b>${horasTxt(jor.limite_semana_min)} por semana.</b> Quem troca é o administrador geral.</p>`}
     </div>`;
 
   el.onclick = async (e) => {
@@ -75,6 +85,12 @@ export async function montar(el, ctx) {
           <p class="dica">Passe para ${esc(p.nome.split(' ')[0])}. O código só aparece agora: se ela esquecer, gere outro.</p>`,
         { acoes: [{ rotulo: 'Pronto', valor: null }] });
         return recarregar();
+      }
+      if (b.id === 'pt-jor-salvar') {
+        const h = Number(el.querySelector('#pt-jor').value);
+        if (!(h >= 10 && h * 60 <= jor.lei_min)) return toast(`O limite vai de 10 h até ${horasTxt(jor.lei_min)} (a lei).`, 'erro');
+        await dados.pontoJornadaSalvar(Math.round(h * 60));
+        toast('Limite da semana salvo.'); return recarregar();
       }
       if (b.id === 'pt-tol-salvar') {
         await dados.pontoToleranciaSalvar({ por_batida: Number(el.querySelector('#pt-tol-b').value), por_dia: Number(el.querySelector('#pt-tol-d').value) });

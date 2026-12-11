@@ -87,6 +87,20 @@ const TZ = 'America/Sao_Paulo';
 export const textoRelogio = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
 export const textoData = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
 
+// descanso de 11 h (418): "amanhã às 09:00", "hoje às 23:30", "domingo (13/12) às 09:00"
+const DIA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export function textoVolta(iso, agora = new Date()) {
+  if (!iso) return '';
+  const v = new Date(iso);
+  if (Number.isNaN(v.getTime())) return '';
+  const dia = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+  const dv = dia(v), dh = dia(agora);
+  const diff = Math.round((Date.parse(`${dv}T12:00:00Z`) - Date.parse(`${dh}T12:00:00Z`)) / 86400000);
+  const quando = diff === 0 ? 'hoje' : diff === 1 ? 'amanhã'
+    : `${DIA_SEMANA[new Date(`${dv}T12:00:00Z`).getUTCDay()]} (${dv.slice(8, 10)}/${dv.slice(5, 7)})`;
+  return `${quando} às ${textoRelogio(v)}`;
+}
+
 export function textoFila(n) {
   if (!n) return '';
   return n === 1

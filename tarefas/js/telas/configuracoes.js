@@ -1,19 +1,19 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261211150408';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261211150408';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261211150408';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261211150408';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261211150408';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261211150408';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261211150408';
-import { cartaoChaves } from './_evo-chave.js?v=20261211150408';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261211150408';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261211150408';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261211150408';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261211150408';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261211150408';
-import { montarBonusProfessores } from './_professores-config.js?v=20261211150408';
-import { textoHorario, lerHorario, camposHorario, formHorario } from '../horario-regras.js?v=20261211150408';
+import * as dados from '../dados.js?v=20261211161309';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261211161309';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261211161309';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261211161309';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261211161309';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261211161309';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261211161309';
+import { cartaoChaves } from './_evo-chave.js?v=20261211161309';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261211161309';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261211161309';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261211161309';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261211161309';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261211161309';
+import { montarBonusProfessores } from './_professores-config.js?v=20261211161309';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261211161309';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -77,7 +77,13 @@ async function conta(el) {
 // tem um horário padrão (de fábrica seg–sex 8h–17h) que vale para quem ainda não tem o seu — o gestor confere e troca.
 async function horarios(el, ctx) {
   el.innerHTML = carregando('Carregando os horários…', 'medio');
-  const r = await dados.equipeHorarios();
+  // 418: o horário também é a jornada do ponto — avisa (não bloqueia) o que passa do limite da semana, dia de mais de 10 h, 6+ dias, < 11 h de descanso
+  const [r, cfgPonto] = await Promise.all([dados.equipeHorarios(), dados.pontoConfig().catch(() => null)]);
+  const limite = cfgPonto?.jornada?.limite_semana_min || 2520;
+  const naoCabe = (h) => avisosDoHorario(h, limite);
+  const seloJornada = (h) => (naoCabe(h).length ? ` <span class="selo vermelho" title="${esc(naoCabe(h).join('; '))}">não cabe na jornada</span>` : '');
+  const pode = async (h) => !naoCabe(h).length || confirmar('Este horário não cabe na jornada',
+    `Ele ${naoCabe(h).join('; ')}. Quem bate ponto com ele aparece no "Para resolver" até o horário ser ajustado. Salvar mesmo assim?`, 'Salvar mesmo assim');
   const unidade = (id) => (id && ctx?.nomeUnidade ? ctx.nomeUnidade(id) : '—');
   const noPadrao = r.pessoas.filter((p) => p.horario?.padrao).length;
   el.innerHTML = `<h2>Horário de trabalho da equipe</h2>
@@ -86,6 +92,8 @@ async function horarios(el, ctx) {
     <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Horário padrão da academia</h3>
       ${r.pode_mudar_padrao
     ? `<p class="dica">Vale para quem ainda não tem horário próprio.${r.padrao_salvo ? '' : ' <b>Este é o horário de fábrica: troque pelo da sua academia.</b>'}</p>
+      ${naoCabe(r.padrao).length ? `<p class="dica"><span class="selo vermelho">não cabe na jornada</span> Este horário ${esc(naoCabe(r.padrao).join('; '))}.
+        Se ele é o horário de funcionamento da academia, cadastre o horário de cada pessoa que bate ponto ("Mudar", abaixo).</p>` : ''}
       <div id="h-padrao">${formHorario(r.padrao)}</div>
       <div class="linha-acoes" style="margin-top:10px"><button class="btn" id="h-salvar-padrao">Salvar o horário padrão</button></div>`
     : `<p><b>${esc(textoHorario(r.padrao))}</b></p><p class="dica">Vale para quem ainda não tem horário próprio. Quem troca é o administrador geral (vale para todas as unidades).</p>`}
@@ -94,7 +102,7 @@ async function horarios(el, ctx) {
       ${noPadrao ? `<p class="dica">${noPadrao === 1 ? '1 pessoa está' : `${noPadrao} pessoas estão`} no horário padrão da academia: confira e troque pelo horário dela.</p>` : ''}
       ${r.pessoas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Unidade</th><th>Horário</th><th></th></tr></thead><tbody>
       ${r.pessoas.map((p) => `<tr><td class="nome">${esc(p.nome)}</td><td>${esc(unidade(p.unidade))}</td>
-        <td>${esc(textoHorario(p.horario))}${p.horario?.padrao ? ' <span class="selo laranja">padrão — confira</span>' : ''}</td>
+        <td>${esc(textoHorario(p.horario))}${p.horario?.padrao ? ' <span class="selo laranja">padrão — confira</span>' : ''}${seloJornada(p.horario)}</td>
         <td class="acoes"><button class="btn sec peq" data-mudar="${p.id}">Mudar</button>${p.horario?.padrao ? '' : ` <button class="btn sec peq" data-padrao="${p.id}">Usar o padrão</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : vazio('Ninguém da equipe ainda.')}
     </div>`;
@@ -102,6 +110,7 @@ async function horarios(el, ctx) {
     const campos = Object.fromEntries([...el.querySelectorAll('#h-padrao [id]')].map((c) => [c.id, c.type === 'checkbox' ? c.checked : c.value]));
     const h = lerHorario(camposHorario(campos));
     if (!h.ok) return toast(h.erro, 'erro');
+    if (!(await pode(h.horario))) return;
     try { await dados.horarioPadraoSalvar(h.horario); toast('Horário padrão salvo.'); horarios(el, ctx); } catch (e) { erro(e); }
   });
   el.querySelectorAll('[data-mudar]').forEach((b) => b.addEventListener('click', async () => {
@@ -110,6 +119,7 @@ async function horarios(el, ctx) {
     if (res?.valor !== 'salvar') return;
     const h = lerHorario(camposHorario(res.campos));
     if (!h.ok) return toast(h.erro, 'erro');
+    if (!(await pode(h.horario))) return;
     try { await dados.equipeHorarioSalvar(p.id, h.horario); toast('Horário salvo.'); horarios(el, ctx); } catch (e) { erro(e); }
   }));
   el.querySelectorAll('[data-padrao]').forEach((b) => b.addEventListener('click', async () => {
@@ -118,7 +128,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261211150408').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261211161309').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -219,7 +229,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261211150408');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261211161309');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);

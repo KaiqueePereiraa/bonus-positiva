@@ -119,3 +119,26 @@ export function formHorario(h) {
       <tbody>${DIAS.map(linhaDia).join('')}</tbody></table>
     </details>`;
 }
+
+// o horário cabe na jornada (418)? As mesmas frases do banco (_ponto_horario_jornada): semana acima do limite, dia de mais de 10 h,
+// 6 ou 7 dias de trabalho, menos de 11 h entre a saída de um dia e a entrada do seguinte. Vazio = cabe.
+const minDe = (hhmm) => { const [h, m] = String(hhmm || '').split(':').map(Number); return h * 60 + (m || 0); };
+const hm = (min) => {
+  const m = Math.abs(Math.round(min));
+  if (m < 60) return `${m} min`;
+  return m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m / 60} h`;
+};
+export function avisosDoHorario(h, limiteMin = 2520) {
+  if (!h) return [];
+  const dias = DIAS.map(([n]) => horarioDoDia(h, n));
+  const mins = dias.map((d) => (d ? minDe(d.saida) - minDe(d.entrada) - (Number(d.intervalo_min) || 0) : 0));
+  const descansos = dias.map((d, i) => { const b = dias[(i + 1) % 7]; return d && b ? minDe(b.entrada) + 1440 - minDe(d.saida) : null; }).filter((x) => x != null);
+  const semana = mins.reduce((a, b) => a + b, 0), maior = Math.max(...mins), n = dias.filter(Boolean).length;
+  const menor = descansos.length ? Math.min(...descansos) : null;
+  return [
+    semana > limiteMin ? `dá ${hm(semana)} por semana, acima de ${hm(limiteMin)}` : '',
+    maior > 600 ? `tem dia de ${hm(maior)} (o máximo é 10 h, já com hora extra)` : '',
+    n >= 6 ? `tem ${n} dias de trabalho na semana (o 5x2 tem 2 folgas)` : '',
+    menor != null && menor < 660 ? `deixa só ${hm(menor)} de descanso entre um dia e o seguinte (mínimo 11 h)` : '',
+  ].filter(Boolean);
+}

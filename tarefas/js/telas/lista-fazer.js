@@ -1,13 +1,13 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261211150408';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261211150408';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia, carregando } from '../ui.js?v=20261211150408';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261211150408';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211150408';
-import { ligarFeedback } from './_feedback.js?v=20261211150408';   // 09/12/2026: retorno do aluno para o coordenador
-import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211150408';   // (11/12/2026) "Equipe: X/Y" abre os contatos
+import * as dados from '../dados.js?v=20261211161309';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261211161309';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia, carregando } from '../ui.js?v=20261211161309';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261211161309';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211161309';
+import { ligarFeedback } from './_feedback.js?v=20261211161309';   // 09/12/2026: retorno do aluno para o coordenador
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211161309';   // (11/12/2026) "Equipe: X/Y" abre os contatos
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';

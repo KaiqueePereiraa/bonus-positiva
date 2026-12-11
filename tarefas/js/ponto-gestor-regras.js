@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211150408';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211161309';
 
 export { TIPOS, textoTipo };
 
@@ -44,7 +44,15 @@ export function acoesDoItem(it) {
     case 'sem_rosto': return [...foto, { acao: 'conferido', rotulo: 'Conferido' }];
     case 'fora_ordem': return [{ acao: 'ver_dia', rotulo: 'Abrir o dia' }, { acao: 'visto', rotulo: 'Já resolvi' }];
     case 'tentativas': return [{ acao: 'ir_config', rotulo: 'Abrir Horários e ponto' }];
-    default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit)
+    // jornada e descanso (418): o "Já resolvi" usa o assunto e o dia que o banco mandou no item
+    case 'horario': return [{ acao: 'ir_config', rotulo: 'Abrir Horários e ponto' }];
+    case 'descanso_amanha':
+    case 'semana_vai_passar': return mensagemDoItem(it) ? [{ acao: 'copiar', rotulo: 'Copiar mensagem' }] : [];
+    case 'descanso_curto': return [{ acao: 'ver_dia', rotulo: 'Abrir o dia' }, { acao: 'resolvi', rotulo: 'Já resolvi' }];
+    case 'semana_passou':
+    case 'semana_abaixo':
+    case 'folga': return [{ acao: 'resolvi', rotulo: 'Já resolvi' }];
+    default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
   }
 }
 
@@ -57,7 +65,75 @@ export function quemResolve(it, nomeUnidade) {
 export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
   if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;
-  return '';
+  if (!(it.minutos > 0)) return '';
+  switch (it.tipo) {
+    case 'semana_passou': return `${horas(it.minutos)} de hora extra (+50%)`;
+    case 'semana_vai_passar': return `${horas(it.minutos)} de hora extra se nada mudar`;
+    case 'semana_abaixo': return `${horas(it.minutos)} a menos de trabalho na semana`;
+    case 'descanso_curto': return `${horas(it.minutos)} de descanso que faltou (costuma virar hora extra)`;
+    case 'descanso_amanha': return `evita ${horas(it.minutos)} de hora extra`;
+    case 'dia_longo': return `${horas(it.minutos)} acima de 10 h no dia`;
+    default: return '';
+  }
+}
+
+// "Até quando" do item, como o gestor lê
+export function textoPrazo(prazo) {
+  if (!prazo) return '';
+  if (prazo === 'Hoje') return 'hoje';
+  if (/fechamento/i.test(prazo)) return 'até o fechamento do mês';
+  return 'nesta semana';
+}
+
+const DIA_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+const diaTxt = (iso) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  return `${DIA_SEMANA[(d.getUTCDay() + 6) % 7]} (${iso.slice(8, 10)}/${iso.slice(5, 7)})`;
+};
+const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
+
+// a mensagem pronta do item: a do banco (descanso de 11 h) ou, na semana que vai passar, a saída sugerida de cada dia
+export function mensagemDoItem(it, hoje = diaSP(new Date())) {
+  if (it?.mensagem) return it.mensagem;
+  if (it?.tipo !== 'semana_vai_passar' || !it.sugestao?.length) return '';
+  const partes = it.sugestao.map((g) => `${g.dia === hoje ? 'hoje' : diaTxt(g.dia)} saia às ${g.saida_nova} em vez de ${g.saida_prevista}`);
+  return `Oi, ${primeiroNome(it.pessoa)}! Para a sua semana não passar do limite de horas: ${partes.join(' e ')}. Obrigado!`;
+}
+
+// ── cartão Semana (ponto_semana, 418) ──
+export const GRUPOS_SEMANA = {
+  passou: { titulo: 'Passaram do limite', cor: 'vermelho' },
+  vai_passar: { titulo: 'Vão passar do limite', cor: 'laranja' },
+  abaixo: { titulo: 'Abaixo do horário', cor: 'laranja' },
+  horario: { titulo: 'Horário não cabe', cor: 'vermelho' },
+  dentro: { titulo: 'Dentro', cor: 'verde' },
+  sem_batida: { titulo: 'Ainda sem batidas', cor: 'cinza' },
+};
+
+export function situacaoSemana(p) {
+  if (p?.horario_jornada?.problemas?.length) return { grupo: 'horario', texto: 'Ajuste o horário' };
+  const s = p?.semana;
+  if (!s) return { grupo: 'sem_batida', texto: 'Ainda sem batidas' };
+  const tol = s.tolerancia_min ?? 10;
+  if (s.feitas_min > s.limite_min + tol) return { grupo: 'passou', texto: `Passou ${horas(s.feitas_min - s.limite_min)}` };
+  if (s.projecao_min > s.limite_min + tol) return { grupo: 'vai_passar', texto: `Vai passar ${horas(s.projecao_min - s.limite_min)}` };
+  const falta = s.previstas_min - s.projecao_min;
+  if (falta >= 60) return { grupo: 'abaixo', texto: `${s.fechada ? 'Faltaram' : 'Vai faltar'} ${horas(falta)}` };
+  return { grupo: 'dentro', texto: 'Dentro' };
+}
+
+export function gruposSemana(pessoas) {
+  const com = (pessoas || []).map((p) => ({ ...p, situacao: situacaoSemana(p) }));
+  return Object.entries(GRUPOS_SEMANA).map(([grupo, g]) => ({ grupo, titulo: g.titulo, cor: g.cor, pessoas: com.filter((p) => p.situacao.grupo === grupo) }));
+}
+
+// Meu ponto: a semana dela em uma frase
+export function textoMinhaSemana(s) {
+  if (!s) return '';
+  const base = `Nesta semana: ${horas(s.feitas_min)} feitas, de ${horas(s.previstas_min)} do seu horário (limite ${horas(s.limite_min)}).`;
+  return s.projecao_min > s.limite_min + 10
+    ? `${base} Se seguir o horário, a semana fecha com ${horas(s.projecao_min)}: fale com o coordenador para ajustar a saída.`
+    : base;
 }
 
 export function situacaoDia(d) {
@@ -141,6 +217,18 @@ export function mesesParaEscolher(agora = new Date(), n = 6) {
     m -= 1; if (m === 0) { m = 12; a -= 1; }
   }
   return r;
+}
+
+// semanas (segunda) para o cartão Semana: esta, a passada e as de antes
+export function semanasParaEscolher(agora = new Date(), n = 4) {
+  const hoje = new Date(`${diaSP(agora)}T12:00:00Z`);
+  const seg = new Date(hoje.getTime() - ((hoje.getUTCDay() + 6) % 7) * 86400000);
+  const ddmm = (d) => `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return Array.from({ length: n }, (_, i) => {
+    const a = new Date(seg.getTime() - i * 7 * 86400000), b = new Date(a.getTime() + 6 * 86400000);
+    const faixa = `${ddmm(a)} a ${ddmm(b)}`;
+    return { valor: a.toISOString().slice(0, 10), texto: i === 0 ? `Esta semana (${faixa})` : i === 1 ? `Semana passada (${faixa})` : faixa };
+  });
 }
 
 // a correção é digitada na hora de Brasília (UTC−3, sem horário de verão)

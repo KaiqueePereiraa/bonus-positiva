@@ -3,16 +3,18 @@
 //   1. Para resolver: no máximo 5 itens (o resto em "ver mais"), cada um com problema, causa, o que fazer, quem e até quando, e o botão
 //      que resolve (lançar a batida esquecida, "faltou mesmo", "já conversei", conferir a foto, dizer de quem é a batida sem dono);
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
-//   3. Espelho do mês de cada pessoa (com correção e planilha).
+//   3. Semana (418): quem passou ou vai passar do limite (42 h), quem ficou abaixo do horário e quem tem horário que não cabe —
+//      cada número abre a lista; a semana passada e as de antes no seletor;
+//   4. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211150408';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211150408';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211150408';
+import * as dados from '../dados.js?v=20261211161309';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211161309';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211161309';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
-  mesAtual, mesesParaEscolher, isoDeLocal,
-} from '../ponto-gestor-regras.js?v=20261211150408';
-import { textoHorario } from '../horario-regras.js?v=20261211150408';
+  mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
+} from '../ponto-gestor-regras.js?v=20261211161309';
+import { textoHorario } from '../horario-regras.js?v=20261211161309';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -20,7 +22,8 @@ const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_P
 export async function render(el, ctx, params = []) {
   el.innerHTML = carregando('Carregando o ponto…');
   const unidade = ctx.unidade || '';
-  const [res, hoje, cfg] = await Promise.all([dados.pontoResolver(), dados.pontoHoje(unidade), dados.pontoConfig()]);
+  const [res, hoje, cfg, semana0] = await Promise.all([dados.pontoResolver(), dados.pontoHoje(unidade), dados.pontoConfig(),
+    dados.pontoSemana(null, unidade).catch((e) => { console.error(e); return null; })]);
   const nomeUnidade = (u) => (u && ctx.nomeUnidade ? ctx.nomeUnidade(u) : '');
   const daUnidade = (x) => !unidade || x.unidade === unidade;
   const itens = [...(res.itens || []), ...(res.mais || [])].filter(daUnidade);
@@ -43,7 +46,7 @@ export async function render(el, ctx, params = []) {
       <a class="btn" href="#/configuracoes/horarios">Abrir Horários e ponto</a></div>` : '';
 
   const item = (it, i) => {
-    const prazo = it.prazo === 'Hoje' ? 'hoje' : it.prazo ? 'nesta semana' : '';
+    const prazo = textoPrazo(it.prazo);
     const meta = [`Quem: ${esc(quemResolve(it, nomeUnidade))}`, prazo ? `Até quando: ${prazo}` : '', impactoItem(it) ? `Impacto: ${esc(impactoItem(it))}` : '']
       .filter(Boolean).join(' · ');
     return `<li data-i="${i}"><b>${esc(it.problema)}</b><span>${esc(it.causa)}</span><span>O que fazer: ${esc(it.acao)}</span>
@@ -70,6 +73,26 @@ export async function render(el, ctx, params = []) {
     ${faltaCodigo.length ? `<p class="dica" style="margin-top:10px">${numLista(faltaCodigo.length, { semcodigo: '1' })} ${faltaCodigo.length === 1 ? 'pessoa ainda não tem' : 'pessoas ainda não têm'} código de ponto:
       <a href="#/configuracoes/horarios">gerar em Horários e ponto</a>.</p>` : ''}</div>`;
 
+  // ── semana (418): limite de horas, quem passou / vai passar / ficou abaixo ──
+  let sem = semana0;
+  const corpoSemana = (s) => {
+    if (!(s?.pessoas || []).length) return vazio('Ninguém com código de ponto ainda.');
+    const gs = gruposSemana(s.pessoas);
+    return `<p class="dica" style="margin-bottom:8px">Limite: <b>${horas(s.limite_min)}</b> por semana (segunda a domingo). "Fecha com" = o que já fez mais o horário dos dias que faltam.</p>
+      <div class="numeros">${gs.filter((g) => g.pessoas.length || ['passou', 'vai_passar'].includes(g.grupo))
+        .map((g) => `<div class="numero ${g.cor}"><small>${esc(g.titulo)}</small><b>${numLista(g.pessoas.length, { semana: g.grupo })}</b></div>`).join('')}</div>
+      <div class="tabela-wrap" style="margin-top:14px"><table class="tabela"><thead><tr><th>Pessoa</th>${unidade ? '' : '<th>Unidade</th>'}<th>Feitas</th><th>Do horário</th><th>Fecha com</th><th>Situação</th></tr></thead><tbody>
+      ${gs.flatMap((g) => g.pessoas.map((p) => `<tr><td class="nome">${esc(p.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(p.unidade))}</td>`}
+        <td>${p.semana ? esc(horas(p.semana.feitas_min)) : '—'}</td><td>${p.semana ? esc(horas(p.semana.previstas_min)) : '—'}</td>
+        <td>${p.semana ? esc(horas(p.semana.projecao_min)) : '—'}</td>
+        <td><span class="selo ${g.cor}" ${g.grupo === 'horario' ? `title="${esc(p.horario_jornada.problemas.join('; '))}"` : ''}>${esc(p.situacao.texto)}</span></td></tr>`)).join('')}
+      </tbody></table></div>`;
+  };
+  const semanaHtml = comCodigo.length && sem ? `<div class="cartao" style="margin-top:14px"><h2>Semana</h2>
+    <div class="linha-acoes" style="margin-bottom:12px"><select class="ctrl" id="pt-semana" aria-label="Semana">${semanasParaEscolher()
+      .map((s) => `<option value="${s.valor}">${esc(s.texto)}</option>`).join('')}</select></div>
+    <div id="pt-semana-corpo">${corpoSemana(sem)}</div></div>` : '';
+
   const espelhoHtml = comCodigo.length ? `<div class="cartao" style="margin-top:14px"><h2>Espelho do mês</h2>
     <div class="linha-acoes" style="margin-bottom:12px">
       <select class="ctrl" id="pt-pessoa" aria-label="Pessoa">${comCodigo.map((p) => `<option value="${p.id}" ${p.id === pessoaSel ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
@@ -77,7 +100,7 @@ export async function render(el, ctx, params = []) {
       <button class="btn sec peq" id="pt-csv">Baixar planilha (CSV)</button>
     </div><div id="pt-espelho">${carregando('Montando o espelho…', 'medio')}</div></div>` : '';
 
-  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${espelhoHtml}</div>`;
+  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${espelhoHtml}</div>`;
   const tela = el.querySelector('.pt-tela');
   const recarregar = () => render(el, ctx, [el.querySelector('#pt-pessoa')?.value || pessoaSel, el.querySelector('#pt-mes')?.value || mesSel]);
 
@@ -218,6 +241,16 @@ export async function render(el, ctx, params = []) {
           cab: ['Pessoa', 'Unidade', 'Horário', 'Batidas de hoje'], arquivo: `ponto-${nomeArquivo(g.titulo)}.csv`,
           linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade), p.horario ? textoHorario(p.horario) : '—', (p.dia?.batidas || []).map((x) => `${textoTipo(x.tipo)} ${x.hora}`).join(' · ') || '—']) });
       }
+      if (b.dataset.semana) {
+        const g = gruposSemana(sem?.pessoas || []).find((x) => x.grupo === b.dataset.semana);
+        if (!g) return;
+        return mostrarLista(`${g.titulo} — semana de ${String(sem.segunda).slice(8, 10)}/${String(sem.segunda).slice(5, 7)}`, {
+          resumo: `${plural(g.pessoas.length, 'pessoa', 'pessoas')}. Limite: ${horas(sem.limite_min)} por semana.`, daEvo: false,
+          cab: ['Pessoa', 'Unidade', 'Feitas', 'Do horário', 'Fecha com', 'Situação'], arquivo: `ponto-semana-${nomeArquivo(g.titulo)}.csv`,
+          linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade) || '—', p.semana ? horas(p.semana.feitas_min) : '—',
+            p.semana ? horas(p.semana.previstas_min) : '—', p.semana ? horas(p.semana.projecao_min) : '—',
+            g.grupo === 'horario' ? `${p.situacao.texto}: ${p.horario_jornada.problemas.join('; ')}` : p.situacao.texto]) });
+      }
       if (b.dataset.semcodigo) {
         return mostrarLista('Sem código de ponto', { resumo: 'Gere o código em Configurações → Horários e ponto e passe para a pessoa.', daEvo: false,
           cab: ['Pessoa', 'Unidade'], arquivo: 'ponto-sem-codigo.csv', linhas: faltaCodigo.map((p) => [p.nome, nomeUnidade(p.unidade) || '—']) });
@@ -248,12 +281,26 @@ export async function render(el, ctx, params = []) {
         if (await lancar(it.pessoa_id, it.pessoa, it.dia, it.tipo === 'incompleto' ? 'saida' : 'entrada')) recarregar();
         return;
       }
+      if (a === 'copiar') {
+        const m = mensagemDoItem(it);
+        try { await navigator.clipboard.writeText(m); toast('Mensagem copiada: cole no WhatsApp dela.'); } catch {
+          await modal('Mensagem para enviar', `<p class="dica">Copie e envie no WhatsApp dela.</p><textarea class="ctrl" rows="5" style="width:100%" readonly>${esc(m)}</textarea>`,
+            { acoes: [{ rotulo: 'Fechar', valor: null }] });
+        }
+        return;
+      }
+      if (a === 'resolvi') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.assunto, 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'faltou') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'faltou'); toast('Marcado: faltou.'); return recarregar(); }
       if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso', 'conversou'); toast('Pronto.'); return recarregar(); }
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
     } catch (err) { erro(err); }
   };
+  el.querySelector('#pt-semana')?.addEventListener('change', async (e) => {
+    const box = el.querySelector('#pt-semana-corpo');
+    box.innerHTML = carregando('Somando a semana…', 'medio');
+    try { sem = await dados.pontoSemana(e.target.value, unidade); box.innerHTML = corpoSemana(sem); } catch (err) { box.innerHTML = vazio('Não consegui somar a semana.'); erro(err); }
+  });
   el.querySelector('#pt-pessoa')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   el.querySelector('#pt-mes')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   if (comCodigo.length) desenharEspelho();
