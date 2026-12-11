@@ -1,8 +1,9 @@
 // Risco de abandono — a lista chega sozinha da EVO toda quarta (prazo na sexta); o admin acompanha e a consultora marca as mensagens.
-import * as dados from '../dados.js?v=20261211141913';
-import { semanaDe, prazoSemanal, CLASSES_RISCO } from '../regras.js?v=20261211141913';
-import { esc, dataCurta, dataLonga, seloStatus, toast, erro, vazio, confirmar } from '../ui.js?v=20261211141913';
-import { cabecalhoTarefa, listaContatos, linhaProgresso, baixarArquivo, escolherUnidade } from './_comum.js?v=20261211141913';
+import * as dados from '../dados.js?v=20261211142455';
+import { semanaDe, prazoSemanal, CLASSES_RISCO } from '../regras.js?v=20261211142455';
+import { esc, dataCurta, dataLonga, seloStatus, toast, erro, vazio, confirmar } from '../ui.js?v=20261211142455';
+import { cabecalhoTarefa, listaContatos, linhaProgresso, baixarArquivo, escolherUnidade } from './_comum.js?v=20261211142455';
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211142455';   // (11/12/2026) "Equipe: X/Y" abre os contatos
 
 export async function render(el, ctx, [tarefaId]) {
   if (tarefaId) return detalhe(el, ctx, tarefaId);
@@ -53,7 +54,7 @@ async function painelAdmin(el, ctx) {
   el.innerHTML = `
     <div class="cartao"><h2>${esc(ctx.nomeUnidade(unidade))} · semana ${dataCurta(semana.inicio)} a ${dataCurta(semana.fim)}${daSemana ? ` · ${daSemana.linhas} alunos` : ''}</h2>
       ${daSemana ? `${tarefasSemana.map((t) => `<a href="#/risco/${t.id}" style="text-decoration:none;color:inherit">${linhaProgresso(ctx.nomeDe(t.responsavel_id), t.feitos, t.total, t.status)}</a>`).join('')}
-        <p class="dica" style="margin-top:8px">Equipe: ${feitos}/${total} mensagens. Clique numa consultora para ver a lista e mover alunos.</p>
+        <p class="dica" style="margin-top:8px">Equipe: ${numTarefas(feitos, tarefasSemana, 'feitos', 'Risco de abandono — mensagens enviadas pela equipe')}/${numTarefas(total, tarefasSemana, 'todos', 'Risco de abandono — lista da semana')} mensagens. Clique numa consultora para ver a lista e mover alunos.</p>
         <div class="linha-acoes" style="margin-top:14px">${daSemana.arquivo_path ? '<button class="btn sec peq" id="baixar">Baixar planilha original</button>' : ''}</div>`
         : `<p class="dica" style="margin-bottom:14px">A lista desta semana da ${esc(ctx.nomeUnidade(unidade))} ainda não chegou. Ela entra sozinha da EVO toda quarta de madrugada (já sem quem pagou ou voltou no começo da semana) e é dividida entre ${ctx.consultorasDoGrupo(unidade).map((c) => esc(c.nome)).join(', ') || 'as consultoras da unidade'}. Prazo: <b>${dataCurta(prazoSemanal(hoje))}</b>.</p>${'<p class="dica">As listas agora chegam sozinhas da EVO — não há mais envio de planilha. A automação fica em <b>Configurações → EVO</b>.</p>'}`}
     </div>
@@ -66,6 +67,7 @@ async function painelAdmin(el, ctx) {
           <td class="acoes"><button class="btn sec peq" data-acao="remover-excecao">Remover</button></td></tr>`).join('')}</tbody></table></div>`
         : vazio('Nenhum aluno registrado ainda.')}</div>`;
 
+  ligarTarefas(el, ctx);
   el.querySelector('#excecoes')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-acao="remover-excecao"]');
     if (!b) return;

@@ -2,10 +2,11 @@
 // Consultora: as listas mais recentes de cada tipo + as anteriores que ainda têm pendência.
 // Admin: o progresso de cada consultora na lista mais recente de cada tipo, com link para o detalhe.
 // Lista com motivos cadastrados (ex.: "venceu e não renovou", "cancelou") pede o motivo; as demais, "Marcar enviada".
-import * as dados from '../dados.js?v=20261211141913';
-import { esc, dataCurta, vazio, NOMES_CONTROLE, LISTAS_DIARIAS } from '../ui.js?v=20261211141913';
-import { cabecalhoTarefa, listaContatos, linhaProgresso } from './_comum.js?v=20261211141913';
-import { formMotivos } from './_motivos.js?v=20261211141913';
+import * as dados from '../dados.js?v=20261211142455';
+import { esc, dataCurta, vazio, NOMES_CONTROLE, LISTAS_DIARIAS } from '../ui.js?v=20261211142455';
+import { cabecalhoTarefa, listaContatos, linhaProgresso } from './_comum.js?v=20261211142455';
+import { formMotivos } from './_motivos.js?v=20261211142455';
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211142455';   // (11/12/2026) "Equipe: X de Y" abre os contatos
 
 const CONCLUIDA = (t) => t.status === 'concluida' || t.status === 'concluida_atraso';
 const quando = (t) => (LISTAS_DIARIAS.includes(t.controle_id) ? dataCurta(t.periodo_inicio) : `semana ${dataCurta(t.periodo_inicio)}`);
@@ -66,8 +67,9 @@ export function criarTela({ rota, titulo, controles, ajuda, vazioTexto, extraAdm
       return `<div class="cartao"><h2>${esc(NOMES_CONTROLE[c])}${ultima ? ` · ${esc(quando(ts[0]))}` : ''}</h2>
         <p class="dica" style="margin-bottom:10px">${esc(ajuda[c])}</p>
         ${ts.length ? ts.map((t) => `<a href="#/${rota}/${t.id}" style="text-decoration:none;color:inherit">${linhaProgresso(`${ctx.nomeDe(t.responsavel_id)} · ${ctx.nomeUnidade(t.unidade).replace('Positiva ', '')}`, t.feitos, t.total, t.status)}</a>`).join('')
-          + `<p class="dica" style="margin-top:8px">Equipe: ${feitos} de ${total}.</p>` : vazio('Ainda não chegou nenhuma lista deste tipo.')}</div>`;
+          + `<p class="dica" style="margin-top:8px">Equipe: ${numTarefas(feitos, ts, 'feitos', `${NOMES_CONTROLE[c]} — feitos pela equipe`)} de ${numTarefas(total, ts, 'todos', `${NOMES_CONTROLE[c]} — lista da equipe`)}.</p>` : vazio('Ainda não chegou nenhuma lista deste tipo.')}</div>`;
     }).join('');
+    ligarTarefas(el, ctx);
     if (extraAdmin) await extraAdmin(el, ctx);
   };
 }

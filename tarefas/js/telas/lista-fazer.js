@@ -1,12 +1,13 @@
 // Lista a fazer — o coordenador sobe uma lista de contatos com a explicação do que fazer; ela é dividida
 // igualmente entre as consultoras da unidade e cada uma marca o que já fez (com observação opcional).
 // A consultora também pode subir uma lista PRÓPRIA (só dela, sem divisão) para se organizar.
-import * as dados from '../dados.js?v=20261211141913';
-import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261211141913';
-import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia, carregando } from '../ui.js?v=20261211141913';
-import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261211141913';
-import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211141913';
-import { ligarFeedback } from './_feedback.js?v=20261211141913';   // 09/12/2026: retorno do aluno para o coordenador
+import * as dados from '../dados.js?v=20261211142455';
+import { dividirLista, normalizarTelefone, montarMensagem, linkWhatsApp, somarDias } from '../regras.js?v=20261211142455';
+import { esc, dataCurta, dataHora, seloStatus, barra, toast, erro, vazio, ehCelular, modal, academia, carregando } from '../ui.js?v=20261211142455';
+import { organizarLista, pendentesPrimeiro, lerPlanilha, areaUpload, listaAvisos, cabecalhoTarefa, atualizarCabecalho, linhaProgresso, baixarArquivo, confirmarDesfazer, escolherUnidade, unidadeDoResponsavel } from './_comum.js?v=20261211142455';
+import { deOutraUnidade, seloWhats } from '../outra-unidade.js?v=20261211142455';
+import { ligarFeedback } from './_feedback.js?v=20261211142455';   // 09/12/2026: retorno do aluno para o coordenador
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211142455';   // (11/12/2026) "Equipe: X/Y" abre os contatos
 
 const texto = (s) => esc(s).replaceAll('\n', '<br>');
 const FAIXA_VERDE = 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)';
@@ -183,7 +184,7 @@ async function painelAdmin(el, ctx) {
     return `<div class="cartao" data-imp="${imp.id}"><h2>${esc(l?.titulo || imp.arquivo_nome || 'Lista a fazer')}${propria ? ` <span class="etiqueta">lista própria de ${esc(ctx.nomeDe(l.criado_por))}</span>` : ''} <span class="mais">prazo ${dataCurta(l?.prazo || imp.referencia_fim)}</span></h2>
       ${l ? `<p class="dica" style="margin-bottom:12px">${texto(l.instrucoes)}</p>` : ''}
       ${ts.map((t) => `<a href="#/lista-fazer/${t.id}" style="text-decoration:none;color:inherit">${linhaProgresso(`${ctx.nomeDe(t.responsavel_id)}${l && t.prazo !== l.prazo && t.feitos < t.total ? ` · prazo ${dataCurta(t.prazo)}` : ''}`, t.feitos, t.total, t.status)}</a>`).join('')}
-      <p class="dica" style="margin-top:8px">Equipe: ${feitos}/${total} contatos feitos${ts.some((t) => t.status === 'atrasada') ? ' · há tarefas atrasadas' : ''}. Clique numa consultora para ver os contatos e mover algum.</p>
+      <p class="dica" style="margin-top:8px">Equipe: ${numTarefas(feitos, ts, 'feitos', `${l?.titulo || 'Lista a fazer'} — contatos feitos`)}/${numTarefas(total, ts, 'todos', `${l?.titulo || 'Lista a fazer'} — lista da equipe`)} contatos feitos${ts.some((t) => t.status === 'atrasada') ? ' · há tarefas atrasadas' : ''}. Clique numa consultora para ver os contatos e mover algum.</p>
       <div class="linha-acoes" style="margin-top:12px">
         ${ts.some((t) => t.feitos < t.total && !String(t.status).startsWith('concluida')) ? '<button class="btn sec peq" data-acao="prazo">Mudar prazo</button>' : ''}
         ${l ? '<button class="btn sec peq" data-acao="editar">Editar texto</button>' : ''}
@@ -201,6 +202,7 @@ async function painelAdmin(el, ctx) {
     </div>
     ${historico || `<div class="cartao"><h2>Listas</h2>${vazio('Nenhuma lista importada nesta unidade ainda.')}</div>`}`;
 
+  ligarTarefas(el, ctx);
   // ações do histórico
   el.onclick = async (e) => {
     const b = e.target.closest('button[data-acao]');

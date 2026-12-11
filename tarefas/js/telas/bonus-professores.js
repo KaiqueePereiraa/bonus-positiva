@@ -11,11 +11,11 @@
 // (não paga) ou não fechou —, com filtro por professor e por situação e a planilha. Os nomes vêm professor por professor (lista "todas"
 // de cada um e a lista "sem professor"), dois de cada vez, e aparecem conforme chegam; uma resposta que chega depois de sair da tela
 // não escreve nada.
-import * as dados from '../dados.js?v=20261211141913';
-import { esc, nomeMesCap, carregando as logoCarregando } from '../ui.js?v=20261211141913';
-import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261211141913';
-import { baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211141913';
-import * as bonusProf from './_bonus-professores.js?v=20261211141913';
+import * as dados from '../dados.js?v=20261211142455';
+import { esc, nomeMesCap, carregando as logoCarregando } from '../ui.js?v=20261211142455';
+import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261211142455';
+import { baixarCsv, nomeArquivo, numLista, mostrarLista } from './_pessoas.js?v=20261211142455';
+import * as bonusProf from './_bonus-professores.js?v=20261211142455';
 
 let escolhido = null;
 let geracao = 0;
@@ -84,6 +84,7 @@ async function alunos(box, g, ctx) {
   const falhas = [], avisos = new Set();
   let filtroProf = '', filtroGrupo = '';
 
+  const nb = (n, grupo) => numLista(n, { bpg: grupo });
   const desenhar = (carregando) => {
     if (!vivo()) return;
     const todas = linhas || [];
@@ -93,8 +94,8 @@ async function alunos(box, g, ctx) {
     const profs = [...new Set(todas.map((l) => l.professor || ''))].sort((a, b) => (!a) - (!b) || a.localeCompare(b));   // "sem professor" por último
     box.innerHTML = `<h2>Alunos das experimentais de ${esc(mes)} <span class="mais">
         <button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-alunos-csv" ${vis.length ? '' : 'disabled'}>Baixar planilha</button></span></h2>
-      <p class="dica" style="margin-bottom:10px">${carregando ? logoCarregando(`Buscando os nomes na EVO… ${carregando}`, 'mini') : `${todas.length} ${todas.length === 1 ? 'experimental' : 'experimentais'}`}
-        — fechou no dia: <b>${conta.dia}</b> · fechou depois do dia (não paga): <b>${conta.depois}</b> · não fechou: <b>${conta.nao}</b>.
+      <p class="dica" style="margin-bottom:10px">${carregando ? logoCarregando(`Buscando os nomes na EVO… ${carregando}`, 'mini') : `${nb(todas.length, '')} ${todas.length === 1 ? 'experimental' : 'experimentais'}`}
+        — fechou no dia: <b>${nb(conta.dia, 'dia')}</b> · fechou depois do dia (não paga): <b>${nb(conta.depois, 'depois')}</b> · não fechou: <b>${nb(conta.nao, 'nao')}</b>.
         Nomes da EVO, buscados agora e não guardados. Gympass/convênio não entra.</p>
       ${falhas.length ? `<div class="faixa" style="display:block;margin-bottom:10px">Não deu para buscar os nomes de: ${esc(falhas.join(', '))}. A EVO pode estar lenta.
         <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" id="bp-alunos-de-novo">Tentar de novo</button></div>` : ''}
@@ -111,6 +112,15 @@ async function alunos(box, g, ctx) {
           <td>${esc(l.professor || 'sem professor')}${l.era ? `<span class="sub">veio de ${esc(l.era)}</span>` : ''}</td>
           <td><span class="selo ${s.cor}">${esc(s.texto)}</span></td></tr>`;
       }).join('')}</tbody></table></div>` : (carregando ? logoCarregando('Os nomes estão chegando…', 'medio') : '<div class="vazio">Ninguém com este filtro.</div>')}`;
+    // (11/12/2026, Kaique: "Todo número de qualquer coisa tem que ser clicável") o total e cada situação abrem quem está nele
+    box.querySelectorAll('button.num-lista[data-bpg]').forEach((b) => b.addEventListener('click', () => {
+      const ls = todas.filter((l) => !b.dataset.bpg || l.grupo === b.dataset.bpg);
+      const titulo = `Experimentais de ${mes}${b.dataset.bpg ? ` — ${GRUPOS_SITUACAO[b.dataset.bpg] || b.dataset.bpg}` : ''}`;
+      mostrarLista(titulo, { resumo: `${ls.length} ${ls.length === 1 ? 'experimental' : 'experimentais'} nesta lista.`,
+        cab: ['Código', 'Aluno', 'Unidade', 'Dia', 'Professor', 'Situação'],
+        linhas: ls.map((l) => [String(l.id_prospect ?? '—'), l.nome || '—', nomeUni(l.unidade), dm(l.data), l.professor || 'sem professor', situacaoTexto(l.situacao, l.parte, 0).texto]),
+        arquivo: `${nomeArquivo(titulo)}.csv` });
+    }));
     box.querySelector('#bp-f-prof').onchange = (e) => { filtroProf = e.target.value; desenhar(carregando); };
     box.querySelector('#bp-f-grupo').onchange = (e) => { filtroGrupo = e.target.value; desenhar(carregando); };
     box.querySelector('#bp-alunos-de-novo')?.addEventListener('click', () => { guardados.delete(chave); alunos(box, g, ctx); });

@@ -2,10 +2,10 @@
 // seção 11). Aparece quando a academia ligou a opção (começa desligada) ou quando algum professor ainda tem aluno/contato do mês.
 // Problema primeiro: quantos alunos estão sem a mensagem do professor depois do prazo e de quem cobrar; depois os números por
 // professor (cada número abre a lista que forma ele). Dados: professores_contato_gestor (só o gestor, só as unidades dele).
-import * as dados from '../dados.js?v=20261211141913';
-import { esc } from '../ui.js?v=20261211141913';
-import { mesNome } from '../professor-regras.js?v=20261211141913';
-import { numLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261211141913';
+import * as dados from '../dados.js?v=20261211142455';
+import { esc } from '../ui.js?v=20261211142455';
+import { mesNome } from '../professor-regras.js?v=20261211142455';
+import { numLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261211142455';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -35,9 +35,10 @@ export function cartao(g, ctx) {
       <td>${n(p.c.feitos.length, 'feitos', p.usuario_id)}</td>
       <td>${n(p.c.voltaram.length, 'voltaram', p.usuario_id)}</td>
     </tr>`).join('');
+  // (11/12/2026, Kaique: "Todo número de qualquer coisa tem que ser clicável") o total e o (N) de cada professor abrem os alunos
   const topo = totAtr
-    ? `<div class="faixa" style="display:block;margin-bottom:10px">${esc(`${plural(totAtr, 'aluno que parou de vir está', 'alunos que pararam de vir estão')} sem a mensagem do professor, e o prazo passou.`)}
-        <small style="display:block;margin-top:4px">${esc(`Cobre ${atr.map((p) => `${p.professor || p.nome} (${p.c.atrasados.length})`).join(', ')}: a lista e o botão do WhatsApp estão no painel dele. Nesta semana o aluno não volta para a recepção.`)}</small></div>`
+    ? `<div class="faixa" style="display:block;margin-bottom:10px">${n(totAtr, 'atrasados', '')} ${esc(`${totAtr === 1 ? 'aluno que parou de vir está' : 'alunos que pararam de vir estão'} sem a mensagem do professor, e o prazo passou.`)}
+        <small style="display:block;margin-top:4px">Cobre ${atr.map((p) => `${esc(p.professor || p.nome)} (${n(p.c.atrasados.length, 'atrasados', p.usuario_id)})`).join(', ')}: ${esc('a lista e o botão do WhatsApp estão no painel dele. Nesta semana o aluno não volta para a recepção.')}</small></div>`
     : '';
   return `<div class="cartao">
     <h2>Contato pelo professor <span class="selo ${g.ligado ? 'verde' : 'cinza'}" style="vertical-align:middle">${g.ligado ? 'ligado' : 'desligado'}</span></h2>
@@ -56,17 +57,21 @@ export function ligar(el, g, ctx) {
   const TIT = { lista: 'Na lista da semana', enviadas: 'Mensagem enviada', atrasados: 'Prazo passou', feitos: `Contatos em ${mesNome(g.mes)}`, voltaram: 'Voltaram' };
   const res = { voltou: 'Voltou', nao_voltou: 'Não voltou' };
   el.querySelectorAll('.num-lista[data-ct]').forEach((b) => b.addEventListener('click', () => {
-    const p = (g.professores || []).find((x) => x.usuario_id === b.dataset.ctp);
-    if (!p) return;
-    const c = contas(p);
-    const ls = c[b.dataset.ct] || [];
+    // sem professor (data-ctp vazio) = o total do aviso de cima: os alunos de todos os professores, com a coluna Professor
+    const todos = !b.dataset.ctp;
+    const ps = (g.professores || []).filter((x) => todos || x.usuario_id === b.dataset.ctp);
+    if (!ps.length) return;
+    const ls = ps.flatMap((p) => (contas(p)[b.dataset.ct] || []).map((x) => ({ ...x, prof: p.professor || p.nome || '—' })));
     const doMes = b.dataset.ct === 'feitos' || b.dataset.ct === 'voltaram';
-    mostrarLista(`${TIT[b.dataset.ct]} · ${p.professor || p.nome}`, {
+    const quem = todos ? 'todos os professores' : ps[0].professor || ps[0].nome;
+    const linha = (x) => (doMes
+      ? [x.nome || '—', nomeUni(x.unidade), dm(String(x.feito_em || '').slice(0, 10)), res[x.resultado] || (x.resultado ? '—' : 'ainda medindo (7 dias)')]
+      : [x.nome || '—', nomeUni(x.unidade), dm(x.prazo), x.feito_em ? `enviada ${dm(String(x.feito_em).slice(0, 10))}` : x.atrasado ? 'prazo passou' : 'esperando']);
+    const cab = doMes ? ['Nome', 'Unidade', 'Mensagem', 'Resultado'] : ['Nome', 'Unidade', 'Prazo', 'Situação'];
+    mostrarLista(`${TIT[b.dataset.ct]} · ${quem}`, {
       resumo: `${plural(ls.length, 'aluno', 'alunos')} nesta lista.`, daEvo: false,
-      cab: doMes ? ['Nome', 'Unidade', 'Mensagem', 'Resultado'] : ['Nome', 'Unidade', 'Prazo', 'Situação'],
-      linhas: ls.map((x) => (doMes
-        ? [x.nome || '—', nomeUni(x.unidade), dm(String(x.feito_em || '').slice(0, 10)), res[x.resultado] || (x.resultado ? '—' : 'ainda medindo (7 dias)')]
-        : [x.nome || '—', nomeUni(x.unidade), dm(x.prazo), x.feito_em ? `enviada ${dm(String(x.feito_em).slice(0, 10))}` : x.atrasado ? 'prazo passou' : 'esperando'])),
-      arquivo: `${nomeArquivo(`${TIT[b.dataset.ct]} ${p.professor || p.nome}`)}.csv` });
+      cab: todos ? [...cab, 'Professor'] : cab,
+      linhas: ls.map((x) => (todos ? [...linha(x), x.prof] : linha(x))),
+      arquivo: `${nomeArquivo(`${TIT[b.dataset.ct]} ${quem}`)}.csv` });
   }));
 }

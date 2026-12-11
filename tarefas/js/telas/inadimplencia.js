@@ -1,8 +1,9 @@
 // Inadimplência — toda sexta a lista chega sozinha da EVO e é DIVIDIDA por igual entre as consultoras da unidade
 // (ou do grupo de unidades). Cada uma marca quem recebeu mensagem. Não há mais revezamento/plantão.
-import * as dados from '../dados.js?v=20261211141913';
-import { esc, dataCurta, diaSemana, seloStatus, vazio } from '../ui.js?v=20261211141913';
-import { cabecalhoTarefa, listaContatos, baixarArquivo, linhaProgresso } from './_comum.js?v=20261211141913';
+import * as dados from '../dados.js?v=20261211142455';
+import { esc, dataCurta, diaSemana, seloStatus, vazio } from '../ui.js?v=20261211142455';
+import { cabecalhoTarefa, listaContatos, baixarArquivo, linhaProgresso } from './_comum.js?v=20261211142455';
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261211142455';   // (11/12/2026) "equipe X/Y" abre os contatos
 
 export async function render(el, ctx, [tarefaId]) {
   if (tarefaId) return detalhe(el, ctx, tarefaId);
@@ -32,7 +33,7 @@ export async function render(el, ctx, [tarefaId]) {
     const ts = comLista.filter((t) => chave(t) === chave(g));
     const feitos = ts.reduce((s, t) => s + t.feitos, 0), total = ts.reduce((s, t) => s + t.total, 0);
     return `<div style="padding:10px 0;border-top:1px solid var(--line)">
-      <b>${dataCurta(g.prazo)}</b> <span class="dica">${diaSemana(g.prazo)} · ${esc(curto(g.unidade))}${total ? ` · equipe ${feitos}/${total}` : ''}</span>
+      <b>${dataCurta(g.prazo)}</b> <span class="dica">${diaSemana(g.prazo)} · ${esc(curto(g.unidade))}${total ? ` · equipe ${numTarefas(feitos, ts, 'feitos', `Inadimplência ${dataCurta(g.prazo)} · ${curto(g.unidade)} — mensagens enviadas`)}/${numTarefas(total, ts, 'todos', `Inadimplência ${dataCurta(g.prazo)} · ${curto(g.unidade)} — lista`)}` : ''}</span>
       ${ts.length ? ts.map((t) => `<a href="#/inadimplencia/${t.id}" style="text-decoration:none;color:inherit">${linhaProgresso(ctx.nomeDe(t.responsavel_id), t.feitos, t.total, t.status)}</a>`).join('')
         : `<p class="dica" style="margin-top:4px">${g.prazo >= hoje ? `A lista chega sozinha da EVO e é dividida entre ${equipe(g.unidade)}.` : 'Sem lista nesta data.'}</p>`}</div>`;
   };
@@ -45,6 +46,7 @@ export async function render(el, ctx, [tarefaId]) {
   el.innerHTML = `<div class="cartao"><h2>Próximas sextas</h2>${proximas.length ? proximas.map(bloco).join('') : vazio('Nenhuma data futura.')}
       <p class="dica" style="margin-top:10px">A lista é dividida por igual entre as consultoras da unidade (ou do grupo de unidades). Sexta-feira com feriado passa para o dia útil anterior.</p></div>
     ${passadas.length ? `<div class="cartao"><h2>Histórico</h2>${passadas.map(bloco).join('')}</div>` : ''}`;
+  ligarTarefas(el, ctx);
 }
 
 async function detalhe(el, ctx, id) {

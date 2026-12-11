@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211141913';
+import { sb } from '../../shared/sessao.js?v=20261211142455';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -77,7 +77,8 @@ export async function importacoes(controle, { limite = 20, unidade } = {}) {
 // Itens para análises (indicadores, insights, relatórios), com o prazo da tarefa.
 // Contatos feitos no período (inadimplência, risco, não fechou) com o resultado conferido na EVO.
 export async function itensComResultado({ desde, ate, unidade }) {
-  let q = sb.from('itens').select('id, controle_id, responsavel_id, feito_em, resultado, resultado_valor, tarefas!inner(unidade, cancelada_em)')
+  // (11/12/2026) código, nome e data do resultado: cada número de "O que cada lista trouxe" abre a lista de quem está nele
+  let q = sb.from('itens').select('id, evo_id, nome, controle_id, responsavel_id, feito_em, resultado, resultado_em, resultado_valor, tarefas!inner(unidade, cancelada_em)')
     .is('tarefas.cancelada_em', null).in('controle_id', ['inadimplencia', 'risco', 'nao_fechou', 'renovacao_vencer', 'renovacao_venceu', 'experimental_pos', 'lead_novo', 'cancelou', 'ex_alunos', 'assinatura']).not('feito_em', 'is', null);
   if (desde) q = q.gte('feito_em', `${desde}T00:00:00-03:00`);
   if (ate) q = q.lte('feito_em', `${ate}T23:59:59-03:00`);
