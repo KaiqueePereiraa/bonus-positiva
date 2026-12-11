@@ -2,10 +2,10 @@
 // seção 11). Aparece quando a academia ligou a opção (começa desligada) ou quando algum professor ainda tem aluno/contato do mês.
 // Problema primeiro: quantos alunos estão sem a mensagem do professor depois do prazo e de quem cobrar; depois os números por
 // professor (cada número abre a lista que forma ele). Dados: professores_contato_gestor (só o gestor, só as unidades dele).
-import * as dados from '../dados.js?v=20261211140640';
-import { esc } from '../ui.js?v=20261211140640';
-import { mesNome } from '../professor-regras.js?v=20261211140640';
-import { numLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261211140640';
+import * as dados from '../dados.js?v=20261211141913';
+import { esc } from '../ui.js?v=20261211141913';
+import { mesNome } from '../professor-regras.js?v=20261211141913';
+import { numLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261211141913';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
