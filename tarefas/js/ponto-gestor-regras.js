@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211165415';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211171622';
 
 export { TIPOS, textoTipo };
 
@@ -57,6 +57,8 @@ export function acoesDoItem(it) {
     case 'banco_pagar': return [{ acao: 'paguei', rotulo: 'Paguei' }];
     // atraso repetido (420): "Já conversei" vale para o mês (assunto e dia vêm no item)
     case 'atraso_repetido': return [{ acao: 'conversei', rotulo: 'Já conversei' }, { acao: 'ver_atrasos', rotulo: 'Ver os atrasos' }];
+    // pedido de correção (421): um item junta os pedidos da pessoa no dia; o gestor marca quais aprova ou recusa
+    case 'pedido': return [{ acao: 'aprovar_pedido', rotulo: 'Aprovar' }, { acao: 'recusar_pedido', rotulo: 'Recusar' }, { acao: 'ver_dia', rotulo: 'Abrir o dia' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
     case 'banco_deve': return [{ acao: 'descontei', rotulo: 'Descontei' }, { acao: 'resolvi', rotulo: /Já combinei/.test(it.acao || '') ? 'Já combinei' : 'Já resolvi' }];
     default: return [];   // fotos_paradas: só avisa (quem resolve é o suporte da WasFit); dia_longo: some no dia seguinte
@@ -495,4 +497,71 @@ export function csvEspelhoTodos(r, nomeUnidade = () => '') {
   return [['Pessoa', 'Unidade', 'Data', 'Dia', 'Entrada', 'Saída para o intervalo', 'Volta do intervalo', 'Saída', 'Trabalhado', 'Previsto', 'Situação'],
     ...linhas, ['* corrigido pelo gestor (o original fica guardado). Hora do servidor, de Brasília.']];
 }
+
+// ── pedido de correção (421) ──
+// O banco escreve o pedido ("lançar a saída às 16:05") e confere tudo de novo; aqui ficam as opções, os avisos e a conferência rápida.
+export const O_QUE_PEDIDO = [
+  { valor: 'faltou', texto: 'Faltou uma batida (esqueci de bater)' },
+  { valor: 'hora', texto: 'A hora de uma batida está errada' },
+  { valor: 'a_mais', texto: 'Tem uma batida a mais (bati duas vezes)' },
+];
+export const MOTIVOS_PEDIDO = [
+  { valor: 'esqueci', texto: 'Esqueci de bater' },
+  { valor: 'bati_errado', texto: 'Bati errado' },
+  { valor: 'atestado', texto: 'Atestado ou consulta' },
+  { valor: 'outro', texto: 'Outro' },
+];
+export const hojeSP = (agora = new Date()) => diaSP(agora);
+const somaDias = (iso, n) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+export const diaMinPedido = (hoje = hojeSP()) => somaDias(hoje, -35);
+
+// aviso do Meu ponto (dias dos últimos 7 que pedem correção; o banco já tira os que têm pedido ou que o gestor resolveu)
+export function textoAviso(a, hoje = hojeSP()) {
+  const nome = DIA_SEMANA[(new Date(`${a.dia}T12:00:00Z`).getUTCDay() + 6) % 7];
+  const quando = a.dia === somaDias(hoje, -1) ? 'Ontem' : `${/^(sábado|domingo)$/.test(nome) ? 'No' : 'Na'} ${nome} (${ddmm(a.dia)})`;
+  switch (a.caso) {
+    case 'sem_saida': return { texto: `${quando} você não bateu a saída. Peça a correção.`, pre: { dia: a.dia, o_que: 'faltou', tipo: 'saida' } };
+    case 'sem_ponto': return { texto: `${quando} você não bateu ponto. Se trabalhou, peça a correção.`, pre: { dia: a.dia, o_que: 'faltou', tipo: 'entrada' } };
+    case 'fora_ordem': return { texto: `${quando} uma batida ficou repetida ou faltando. Peça a correção.`, pre: { dia: a.dia, o_que: 'a_mais' } };
+    default: {
+      const u = a.ultima || {};
+      return { texto: `${quando} o seu ponto ficou aberto${u.tipo ? `: a última batida foi a ${textoTipo(u.tipo).toLowerCase()}, às ${u.hora}` : ''}. Peça a correção.`,
+        pre: { dia: a.dia, o_que: 'faltou', tipo: u.tipo === 'saida_intervalo' ? 'volta_intervalo' : 'saida' } };
+    }
+  }
+}
+
+// os pedidos dela: [dia, pedido, situação]
+export function linhaPedido(p) {
+  const t = String(p?.txt || '');
+  const sit = p?.situacao === 'aberto' ? 'Esperando resposta'
+    : p?.situacao === 'aprovado' ? `Aprovado${p.decidido_em ? ` em ${ddmm(diaSP(new Date(p.decidido_em)))}` : ''}`
+      : p?.situacao === 'recusado' ? `Recusado${p.resposta ? `: ${p.resposta}` : ''}` : 'Cancelado';
+  return [ddmm(p?.dia || ''), t.charAt(0).toUpperCase() + t.slice(1), sit];
+}
+
+// conferência antes de enviar (campos do modal pc-*); '' = pode enviar
+export function validarPedido(c, hoje = hojeSP()) {
+  const dia = c['pc-dia'] || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return 'Escolha o dia.';
+  if (dia > hoje) return 'O dia não pode ser no futuro.';
+  if (dia < diaMinPedido(hoje)) return 'A correção vale para os últimos 35 dias. Para um dia mais antigo, fale com o coordenador.';
+  const o = c['pc-oque'];
+  if (!O_QUE_PEDIDO.some((x) => x.valor === o)) return 'Diga o que está errado.';
+  if (o !== 'faltou' && !c['pc-batida']) return 'Escolha a batida.';
+  if (o !== 'a_mais' && !TIPOS[c['pc-tipo']]) return 'Escolha qual batida é a certa.';
+  if (o !== 'a_mais' && !/^\d{2}:\d{2}$/.test(c['pc-hora'] || '')) return 'Diga a hora certa.';
+  if (!MOTIVOS_PEDIDO.some((x) => x.valor === c['pc-motivo'])) return 'Escolha o motivo.';
+  const t = String(c['pc-texto'] || '').trim();
+  if (t.length < 3) return 'Escreva o porquê (o coordenador lê).';
+  if (t.length > 300) return 'Escreva o porquê em até 300 letras.';
+  return '';
+}
+
+// as batidas de um dia (meu_ponto_dia) para escolher qual está errada
+export const opcoesBatidas = (dia) => (dia?.batidas || []).map((b) => ({ id: b.id, tipo: b.tipo, hora: b.hora, texto: `${textoTipo(b.tipo)} ${b.hora}` }));
 

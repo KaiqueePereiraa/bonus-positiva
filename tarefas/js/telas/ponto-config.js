@@ -5,9 +5,9 @@
 //   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral;
 //   • banco de horas (419): o acordo da academia (padrão: sem acordo) e de quando vale — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261211165415';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211165415';
-import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261211165415';
+import * as dados from '../dados.js?v=20261211171622';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261211171622';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261211171622';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');

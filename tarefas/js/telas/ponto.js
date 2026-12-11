@@ -2,6 +2,7 @@
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). O gestor vê, nesta ordem:
 //   1. Para resolver: no máximo 5 itens (o resto em "ver mais"), cada um com problema, causa, o que fazer, quem e até quando, e o botão
 //      que resolve (lançar a batida esquecida, "faltou mesmo", "já conversei", conferir a foto, dizer de quem é a batida sem dono);
+//      os pedidos de correção da equipe (421) vêm no topo, um por pessoa e dia, com "Aprovar" e "Recusar";
 //   2. Hoje: quem está trabalhando, no intervalo, já saiu, não chegou — cada número abre a lista de quem está nele;
 //   3. Semana (418): quem passou ou vai passar do limite (42 h), quem ficou abaixo do horário e quem tem horário que não cabe —
 //      cada número abre a lista; a semana passada e as de antes no seletor;
@@ -11,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211165415';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211165415';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211165415';
+import * as dados from '../dados.js?v=20261211171622';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211171622';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211171622';
 import {
   TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos,
-} from '../ponto-gestor-regras.js?v=20261211165415';
-import { textoHorario } from '../horario-regras.js?v=20261211165415';
+} from '../ponto-gestor-regras.js?v=20261211171622';
+import { textoHorario } from '../horario-regras.js?v=20261211171622';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -128,14 +129,15 @@ export async function render(el, ctx, params = []) {
     box.innerHTML = carregando('Somando os atrasos…', 'medio');
     try { atr = await dados.pontoAtrasos(mes, unidade); box.innerHTML = corpoAtrasos(atr); } catch (err) { box.innerHTML = vazio('Não consegui somar os atrasos.'); console.error(err); }
   }
-  function abrirDiasAtraso(pessoaId) {
-    const p = (atr?.pessoas || []).find((x) => x.id === pessoaId);
-    if (!p) return;
-    const [a, m] = String(atr.mes).split('-');
+  // r: o mês já carregado no cartão ou o do item ("Ver os atrasos" de outro mês não troca o mês do cartão)
+  function abrirDiasAtraso(pessoaId, r = atr) {
+    const p = (r?.pessoas || []).find((x) => x.id === pessoaId);
+    if (!p) return toast('Sem atrasos desta pessoa no mês.');
+    const [a, m] = String(r.mes).split('-');
     return mostrarLista(`Atrasos — ${p.nome}, ${m}/${a}`, {
       resumo: `${[p.atrasos ? plural(p.atrasos, 'atraso', 'atrasos') : '', p.saidas_antes ? plural(p.saidas_antes, 'saída antes', 'saídas antes') : '',
         p.intervalos_longos ? plural(p.intervalos_longos, 'volta tarde do intervalo', 'voltas tarde do intervalo') : ''].filter(Boolean).join(', ') || 'Nada'} no mês.`,
-      daEvo: false, cab: ['Dia', 'O que foi', 'Como foi', 'Minutos'], linhas: linhasDiasAtraso(p), arquivo: `atrasos-${nomeArquivo(p.nome)}-${atr.mes}.csv`,
+      daEvo: false, cab: ['Dia', 'O que foi', 'Como foi', 'Minutos'], linhas: linhasDiasAtraso(p), arquivo: `atrasos-${nomeArquivo(p.nome)}-${r.mes}.csv`,
       vazio: 'Nenhum atraso, saída antes ou intervalo a mais neste mês.' });
   }
 
@@ -280,6 +282,30 @@ export async function render(el, ctx, params = []) {
   }
 
   // falta abonada (atestado, declaração): não conta como falta nem no banco; o motivo fica guardado
+  // pedido de correção (421): o item junta os pedidos da pessoa no dia; com mais de um, o gestor marca quais aprova ou recusa.
+  // Aprovar: a batida é corrigida com o nome dele e a original fica guardada (comentário opcional). Recusar: o porquê é obrigatório.
+  async function decidirPedidos(it, aprovar) {
+    const ps = it.pedidos || [];
+    if (!ps.length) return false;
+    const um = (p) => `${esc(p.txt)} <span class="dica">(${esc(p.motivo)}: "${esc(p.texto)}")</span>`;
+    const r = await modal(`${aprovar ? 'Aprovar' : 'Recusar'} — ${it.pessoa}, ${String(it.dia).slice(8, 10)}/${String(it.dia).slice(5, 7)}`, `
+      ${ps.length > 1 ? ps.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="pp-${Number(p.id)}" checked><span>${um(p)}</span></label>`).join('')
+        : `<p>${um(ps[0])}</p>`}
+      <p class="dica" style="margin:8px 0">${aprovar ? 'A batida é corrigida com o seu nome; a original fica guardada.' : 'Ela vê o porquê no Meu ponto.'}</p>
+      <label class="campo">${aprovar ? 'Comentário (opcional)' : 'Por que recusou (ela lê)'}<textarea id="pp-texto" rows="3" maxlength="300"></textarea></label>`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: aprovar ? 'Aprovar' : 'Recusar', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return false;
+    const ids = ps.length > 1 ? ps.filter((p) => r.campos[`pp-${Number(p.id)}`]).map((p) => p.id) : [ps[0].id];
+    if (!ids.length) { toast('Marque ao menos um pedido.', 'erro'); return false; }
+    const texto = String(r.campos['pp-texto'] || '').trim();
+    if (!aprovar && texto.length < 3) { toast('Escreva o porquê da recusa (ela vê no Meu ponto).', 'erro'); return false; }
+    let feitos = 0;
+    try { for (const id of ids) { await dados.pontoPedidoDecidir(id, aprovar, texto || null); feitos += 1; } } catch (e) { erro(e); return feitos > 0; }
+    toast(aprovar ? `${plural(ids.length, 'correção aprovada', 'correções aprovadas')}. A original fica guardada.`
+      : `${plural(ids.length, 'pedido recusado', 'pedidos recusados')}. Ela vê o porquê no Meu ponto.`);
+    return true;
+  }
+
   async function abonar(it) {
     const r = await modal(`Falta abonada — ${it.pessoa}, ${ddmm(it.dia)}`, `<p class="dica">Use quando ela trouxe atestado ou outra justificativa aceita.
       O dia não conta como falta nem desconta do banco de horas.</p>
@@ -472,14 +498,15 @@ export async function render(el, ctx, params = []) {
       if (a === 'deifolga') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'folga', minutos: it.minutos, motivo: 'Folga para compensar as horas do banco' })) recarregar(); return; }
       if (a === 'descontei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'desconto', minutos: it.minutos, motivo: 'Descontado na folha' })) recarregar(); return; }
       if (a === 'abonar') { if (await abonar(it)) recarregar(); return; }
+      // pedido de correção (421)
+      if (a === 'aprovar_pedido' || a === 'recusar_pedido') { if (await decidirPedidos(it, a === 'aprovar_pedido')) recarregar(); return; }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
       if (a === 'faltou') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'sem_ponto', 'faltou'); toast('Marcado: faltou.'); return recarregar(); }
       // o atraso repetido (420) traz o assunto do mês e o dia 1
       if (a === 'conversei') { await dados.pontoDiaVisto(it.pessoa_id, it.visto_dia || it.dia, it.assunto || (it.tipo === 'intervalo_longo' ? 'intervalo' : 'atraso'), 'conversou'); toast('Pronto.'); return recarregar(); }
       if (a === 'ver_atrasos') {
         const mes = `${String(it.visto_dia || it.dia).slice(0, 7)}-01`;
-        if (atr?.mes !== mes.slice(0, 7)) { atr = await dados.pontoAtrasos(mes, unidade); }
-        return abrirDiasAtraso(it.pessoa_id);
+        return abrirDiasAtraso(it.pessoa_id, atr?.mes === mes.slice(0, 7) ? atr : await dados.pontoAtrasos(mes, unidade));
       }
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
     } catch (err) { erro(err); }

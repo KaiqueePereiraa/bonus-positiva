@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211165415';
+import { sb } from '../../shared/sessao.js?v=20261211171622';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -516,3 +516,10 @@ export async function pontoFotoUrl({ registro = null, pendente = null }) {
 // Meu ponto da consultora; no "Ver como consultora" o coordenador vê o dela (só leitura: o banco confere se ele pode ver essa pessoa)
 export const meuPonto = (mes = null) => rpc('meu_ponto', { p_mes: mes, p_como: comoId || null });
 SO_LEITURA.add('meu_ponto');
+// pedido de correção (421): só a própria pessoa pede (no "Ver como" o rpc trava, e o banco usa o login); o gestor decide
+export const meuPontoPedir = ({ dia, oQue, registro = null, tipo = null, hora = null, motivo, texto }) =>
+  rpc('meu_ponto_pedir', { p_dia: dia, p_o_que: oQue, p_registro: registro, p_tipo: tipo, p_hora: hora, p_motivo: motivo, p_texto: texto });
+export const meuPontoPedidoCancelar = (id) => rpc('meu_ponto_pedido_cancelar', { p_id: id });
+export const meuPontoDia = (dia) => rpc('meu_ponto_dia', { p_dia: dia, p_como: comoId || null });
+SO_LEITURA.add('meu_ponto_dia');
+export const pontoPedidoDecidir = (id, aprovar, texto = null) => rpc('ponto_pedido_decidir', { p_id: id, p_aprovar: aprovar, p_texto: texto });
