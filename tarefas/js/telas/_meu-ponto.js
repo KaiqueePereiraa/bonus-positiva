@@ -6,13 +6,13 @@
 // consultora" o coordenador só olha: os botões não aparecem (e o banco só aceita o pedido da própria pessoa).
 // 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
 // depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
-import * as dados from '../dados.js?v=20261211182759';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211182759';
+import * as dados from '../dados.js?v=20261211184306';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211184306';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261211182759';
-import { textoVolta } from '../ponto-regras.js?v=20261211182759';
+} from '../ponto-gestor-regras.js?v=20261211184306';
+import { textoVolta } from '../ponto-regras.js?v=20261211184306';
 
 export async function montar(box) {
   if (!box) return;

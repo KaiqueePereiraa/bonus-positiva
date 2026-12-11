@@ -12,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211182759';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211182759';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211182759';
+import * as dados from '../dados.js?v=20261211184306';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211184306';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211184306';
 import {
-  TIPOS, textoTipo, horas, gruposHoje, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
+  TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261211182759';
-import { textoHorario } from '../horario-regras.js?v=20261211182759';
+} from '../ponto-gestor-regras.js?v=20261211184306';
+import { textoHorario } from '../horario-regras.js?v=20261211184306';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -71,8 +71,8 @@ export async function render(el, ctx, params = []) {
       .map((g) => `<div class="numero ${g.cor}"><small>${esc(g.titulo)}</small><b>${numLista(g.pessoas.length, { hoje: g.status })}</b></div>`).join('')}</div>
       <div class="tabela-wrap" style="margin-top:14px"><table class="tabela"><thead><tr><th>Pessoa</th>${unidade ? '' : '<th>Unidade</th>'}<th>Horário</th><th>Batidas de hoje</th><th>Agora</th></tr></thead><tbody>
       ${(hoje.pessoas || []).map((p) => {
-        const g = grupos.find((x) => x.status === p.dia?.status);
-        return `<tr><td class="nome">${esc(p.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(p.unidade))}</td>`}<td>${esc(p.horario ? textoHorario(p.horario) : '—')}</td>
+        const g = grupos.find((x) => x.status === statusHoje(p));   // 426: sem horário próprio ≠ folga
+        return `<tr><td class="nome">${esc(p.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(p.unidade))}</td>`}<td>${esc(p.horario ? textoHorario(p.horario) : 'Sem horário próprio')}</td>
           <td>${(p.dia?.batidas || []).map((b) => `${esc(textoTipo(b.tipo))} ${esc(b.hora)}`).join(' · ') || '—'}</td>
           <td>${g ? `<span class="selo ${g.cor}">${esc(g.titulo)}</span>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>`
@@ -92,7 +92,7 @@ export async function render(el, ctx, params = []) {
       ${gs.flatMap((g) => g.pessoas.map((p) => `<tr><td class="nome">${esc(p.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(p.unidade))}</td>`}
         <td>${p.semana ? esc(horas(p.semana.feitas_min)) : '—'}</td><td>${p.semana ? esc(horas(p.semana.previstas_min)) : '—'}</td>
         <td>${p.semana ? esc(horas(p.semana.projecao_min)) : '—'}</td>
-        <td><span class="selo ${g.cor}" ${g.grupo === 'horario' ? `title="${esc(p.horario_jornada.problemas.join('; '))}"` : ''}>${esc(p.situacao.texto)}</span></td></tr>`)).join('')}
+        <td><span class="selo ${g.cor}" ${g.grupo === 'horario' ? `title="${esc(motivoHorario(p))}"` : ''}>${esc(p.situacao.texto)}</span></td></tr>`)).join('')}
       </tbody></table></div>`;
   };
   const semanaHtml = comCodigo.length && sem ? `<div class="cartao" style="margin-top:14px"><h2>Semana</h2>
@@ -171,7 +171,7 @@ export async function render(el, ctx, params = []) {
           <td><button class="btn sec peq" data-blancar="${p.id}">Lançar</button></td></tr>`;
       }).join('')}</tbody></table></div>
       ${ps.some((p) => numerosBanco(p.banco).conferir) ? '<p class="dica" style="margin-top:8px">"A conferir": dia sem ponto ou que ficou aberto, ainda sem resposta no "Para resolver". Só entra na conta depois.</p>' : ''}
-      ${ps.some((p) => numerosBanco(p.banco).horario) ? '<p class="dica" style="margin-top:8px">"Ajustar o horário": o horário da pessoa passa do limite da semana. O banco começa a contar quando o horário for ajustado em Configurações → Horários e ponto.</p>' : ''}
+      ${ps.some((p) => numerosBanco(p.banco).horario) ? '<p class="dica" style="margin-top:8px">"Ajustar o horário": a pessoa ainda não tem horário próprio, ou o dela passa do limite da semana. O banco começa a contar quando o horário for cadastrado ou ajustado em Configurações → Horários e ponto.</p>' : ''}
       <div class="linha-acoes" style="margin-top:12px"><select class="ctrl" id="pt-banco-mes" aria-label="Mês da planilha">${mesesParaEscolher()
         .map((m) => `<option value="${m.valor}" ${m.valor === mesPassado ? 'selected' : ''}>${esc(m.texto)}</option>`).join('')}</select>
         <button class="btn sec peq" id="pt-banco-csv">Baixar banco de horas (CSV)</button></div>`;
@@ -209,7 +209,7 @@ export async function render(el, ctx, params = []) {
     const hojeD = hojeSP();
     const bat = (d, tipo) => (d.batidas || []).filter((b) => b.tipo === tipo)
       .map((b) => `<button class="num-lista" data-reg="${b.id}" data-dia="${d.dia}" title="Ver e corrigir">${esc(b.hora)}${b.corrigido ? '*' : ''}${b.sem_internet ? ' 📶' : ''}${b.sem_rosto ? ' 👤' : ''}</button>`).join(' / ');
-    box.innerHTML = `<p class="dica" style="margin-bottom:8px">${esc(esp.pessoa?.horario ? `Horário: ${textoHorario(esp.pessoa.horario)}.` : '')}
+    box.innerHTML = `<p class="dica" style="margin-bottom:8px">${esc(esp.pessoa?.horario ? `Horário: ${textoHorario(esp.pessoa.horario)}.` : esp.pessoa ? 'Sem horário próprio: o ponto não conta atraso, falta nem banco de horas até o horário dela ser cadastrado em Configurações → Horários e ponto.' : '')}
         Trabalhado no mês: <b>${horas(t.trabalhado_min)}</b> de ${horas(t.previsto_min)} previstas${t.sem_ponto ? ` · ${plural(t.sem_ponto, 'dia sem ponto', 'dias sem ponto')}` : ''}${t.incompletos ? ` · ${plural(t.incompletos, 'dia aberto', 'dias abertos')}` : ''}${t.atrasos ? ` · ${plural(t.atrasos, 'atraso', 'atrasos')} (${t.atraso_min} min)` : ''}${t.intervalos_longos ? ` · ${plural(t.intervalos_longos, 'intervalo longo', 'intervalos longos')} (${t.intervalo_excesso_min} min a mais)` : ''}.
         Toque numa hora para ver a foto ou corrigir. * corrigido · 📶 sem internet · 👤 foto sem rosto.</p>
       ${esp.conferido ? `<p style="margin-bottom:8px"><b>${esc(textoConferido(esp.conferido, esp.pessoa?.nome))}.</b>${esp.conferido.em ? '' : ' <span class="dica">A pessoa confere o mês no Meu ponto, do dia 1 em diante.</span>'}</p>` : ''}
@@ -414,7 +414,7 @@ export async function render(el, ctx, params = []) {
         const g = grupos.find((x) => x.status === b.dataset.hoje);
         return mostrarLista(`${g.titulo} — hoje`, { resumo: `${plural(g.pessoas.length, 'pessoa', 'pessoas')} agora.`, daEvo: false,
           cab: ['Pessoa', 'Unidade', 'Horário', 'Batidas de hoje'], arquivo: `ponto-${nomeArquivo(g.titulo)}.csv`,
-          linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade), p.horario ? textoHorario(p.horario) : '—', (p.dia?.batidas || []).map((x) => `${textoTipo(x.tipo)} ${x.hora}`).join(' · ') || '—']) });
+          linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade), p.horario ? textoHorario(p.horario) : 'Sem horário próprio', (p.dia?.batidas || []).map((x) => `${textoTipo(x.tipo)} ${x.hora}`).join(' · ') || '—']) });
       }
       if (b.dataset.semana) {
         const g = gruposSemana(sem?.pessoas || []).find((x) => x.grupo === b.dataset.semana);
@@ -424,7 +424,7 @@ export async function render(el, ctx, params = []) {
           cab: ['Pessoa', 'Unidade', 'Feitas', 'Do horário', 'Fecha com', 'Situação'], arquivo: `ponto-semana-${nomeArquivo(g.titulo)}.csv`,
           linhas: g.pessoas.map((p) => [p.nome, nomeUnidade(p.unidade) || '—', p.semana ? horas(p.semana.feitas_min) : '—',
             p.semana ? horas(p.semana.previstas_min) : '—', p.semana ? horas(p.semana.projecao_min) : '—',
-            g.grupo === 'horario' ? `${p.situacao.texto}: ${p.horario_jornada.problemas.join('; ')}` : p.situacao.texto]) });
+            g.grupo === 'horario' ? `${p.situacao.texto}: ${motivoHorario(p)}` : p.situacao.texto]) });
       }
       if (b.dataset.banco) {
         const g = gruposBanco(pessoasBanco()).find((x) => x.grupo === b.dataset.banco);

@@ -1,19 +1,19 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261211182759';
-import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261211182759';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261211182759';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261211182759';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261211182759';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261211182759';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261211182759';
-import { cartaoChaves } from './_evo-chave.js?v=20261211182759';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261211182759';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261211182759';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261211182759';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261211182759';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261211182759';
-import { montarBonusProfessores } from './_professores-config.js?v=20261211182759';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261211182759';
+import * as dados from '../dados.js?v=20261211184306';
+import { normalizarTelefone, diaDaSemana } from '../regras.js?v=20261211184306';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261211184306';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261211184306';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261211184306';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261211184306';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261211184306';
+import { cartaoChaves } from './_evo-chave.js?v=20261211184306';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261211184306';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261211184306';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261211184306';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261211184306';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261211184306';
+import { montarBonusProfessores } from './_professores-config.js?v=20261211184306';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261211184306';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -82,6 +82,7 @@ async function horarios(el, ctx) {
   const limite = cfgPonto?.jornada?.limite_semana_min || 2520;
   const naoCabe = (h) => avisosDoHorario(h, limite);
   const seloJornada = (h) => (naoCabe(h).length ? ` <span class="selo vermelho" title="${esc(naoCabe(h).join('; '))}">não cabe na jornada</span>` : '');
+  // 426: o horário da academia é o de funcionamento (o Kanban usa), não o turno de alguém: o aviso da jornada vale só para o horário de cada pessoa
   const pode = async (h) => !naoCabe(h).length || confirmar('Este horário não cabe na jornada',
     `Ele ${naoCabe(h).join('; ')}. Quem bate ponto com ele aparece no "Para resolver" até o horário ser ajustado. Salvar mesmo assim?`, 'Salvar mesmo assim');
   const unidade = (id) => (id && ctx?.nomeUnidade ? ctx.nomeUnidade(id) : '—');
@@ -89,29 +90,29 @@ async function horarios(el, ctx) {
   el.innerHTML = `<h2>Horário de trabalho da equipe</h2>
     <p class="dica">Com o horário de cada pessoa, o Kanban mostra quanto tempo ela levou para assumir um contato da fila "Em espera" contando só o tempo em que estava trabalhando
       (ex.: o cliente chegou às 20h e quem entra às 7h assumiu às 7h20 = 20 min no horário dela). Cada dia conta no máximo o turno menos o intervalo; feriados não contam.</p>
-    <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Horário padrão da academia</h3>
+    <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Horário de funcionamento da academia</h3>
       ${r.pode_mudar_padrao
-    ? `<p class="dica">Vale para quem ainda não tem horário próprio.${r.padrao_salvo ? '' : ' <b>Este é o horário de fábrica: troque pelo da sua academia.</b>'}</p>
-      ${naoCabe(r.padrao).length ? `<p class="dica"><span class="selo vermelho">não cabe na jornada</span> Este horário ${esc(naoCabe(r.padrao).join('; '))}.
-        Se ele é o horário de funcionamento da academia, cadastre o horário de cada pessoa que bate ponto ("Mudar", abaixo).</p>` : ''}
+    ? `<p class="dica">O horário em que a academia abre. O Kanban usa para contar o tempo de resposta de quem ainda não tem horário próprio.
+        Não é o turno de ninguém: o ponto usa só o horário de cada pessoa (abaixo).${r.padrao_salvo ? '' : ' <b>Este é o horário de fábrica: troque pelo da sua academia.</b>'}</p>
       <div id="h-padrao">${formHorario(r.padrao)}</div>
-      <div class="linha-acoes" style="margin-top:10px"><button class="btn" id="h-salvar-padrao">Salvar o horário padrão</button></div>`
-    : `<p><b>${esc(textoHorario(r.padrao))}</b></p><p class="dica">Vale para quem ainda não tem horário próprio. Quem troca é o administrador geral (vale para todas as unidades).</p>`}
+      <div class="linha-acoes" style="margin-top:10px"><button class="btn" id="h-salvar-padrao">Salvar o horário de funcionamento</button></div>`
+    : `<p><b>${esc(textoHorario(r.padrao))}</b></p><p class="dica">O Kanban usa para quem ainda não tem horário próprio; o ponto usa só o horário de cada pessoa. Quem troca é o administrador geral (vale para todas as unidades).</p>`}
     </div>
     <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Horário de cada pessoa</h3>
-      ${noPadrao ? `<p class="dica">${noPadrao === 1 ? '1 pessoa está' : `${noPadrao} pessoas estão`} no horário padrão da academia: confira e troque pelo horário dela.</p>` : ''}
+      ${noPadrao ? `<p class="dica">${noPadrao === 1 ? '1 pessoa ainda não tem' : `${noPadrao} pessoas ainda não têm`} horário próprio. Sem ele, o ponto não conta atraso, falta nem banco de horas
+        (o Kanban usa o horário da academia). Toque em "Mudar" e salve o turno de cada uma.</p>` : ''}
       ${r.pessoas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Unidade</th><th>Horário</th><th></th></tr></thead><tbody>
       ${r.pessoas.map((p) => `<tr><td class="nome">${esc(p.nome)}</td><td>${esc(unidade(p.unidade))}</td>
-        <td>${esc(textoHorario(p.horario))}${p.horario?.padrao ? ' <span class="selo laranja">padrão — confira</span>' : ''}${seloJornada(p.horario)}</td>
-        <td class="acoes"><button class="btn sec peq" data-mudar="${p.id}">Mudar</button>${p.horario?.padrao ? '' : ` <button class="btn sec peq" data-padrao="${p.id}">Usar o padrão</button>`}</td></tr>`).join('')}
+        <td>${p.horario?.padrao ? '<span class="selo laranja" title="O Kanban usa o horário da academia; o ponto espera o horário dela">sem horário próprio</span>'
+          : `${esc(textoHorario(p.horario))}${seloJornada(p.horario)}`}</td>
+        <td class="acoes"><button class="btn sec peq" data-mudar="${p.id}">Mudar</button>${p.horario?.padrao ? '' : ` <button class="btn sec peq" data-padrao="${p.id}">Tirar o horário</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : vazio('Ninguém da equipe ainda.')}
     </div>`;
   el.querySelector('#h-salvar-padrao')?.addEventListener('click', async () => {
     const campos = Object.fromEntries([...el.querySelectorAll('#h-padrao [id]')].map((c) => [c.id, c.type === 'checkbox' ? c.checked : c.value]));
     const h = lerHorario(camposHorario(campos));
     if (!h.ok) return toast(h.erro, 'erro');
-    if (!(await pode(h.horario))) return;
-    try { await dados.horarioPadraoSalvar(h.horario); toast('Horário padrão salvo.'); horarios(el, ctx); } catch (e) { erro(e); }
+    try { await dados.horarioPadraoSalvar(h.horario); toast('Horário de funcionamento salvo.'); horarios(el, ctx); } catch (e) { erro(e); }
   });
   el.querySelectorAll('[data-mudar]').forEach((b) => b.addEventListener('click', async () => {
     const p = r.pessoas.find((x) => x.id === b.dataset.mudar);
@@ -123,12 +124,12 @@ async function horarios(el, ctx) {
     try { await dados.equipeHorarioSalvar(p.id, h.horario); toast('Horário salvo.'); horarios(el, ctx); } catch (e) { erro(e); }
   }));
   el.querySelectorAll('[data-padrao]').forEach((b) => b.addEventListener('click', async () => {
-    try { await dados.equipeHorarioSalvar(b.dataset.padrao, null); toast('Agora no horário padrão da academia.'); horarios(el, ctx); } catch (e) { erro(e); }
+    try { await dados.equipeHorarioSalvar(b.dataset.padrao, null); toast('Horário tirado: o Kanban usa o da academia e o ponto espera um horário novo.'); horarios(el, ctx); } catch (e) { erro(e); }
   }));
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261211182759').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261211184306').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -229,7 +230,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261211182759');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261211184306');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);

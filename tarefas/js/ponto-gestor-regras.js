@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211182759';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211184306';
 
 export { TIPOS, textoTipo };
 
@@ -19,13 +19,17 @@ export const STATUS_HOJE = {
   saiu: { titulo: 'Já saiu', cor: 'cinza' },
   nao_chegou: { titulo: 'Não chegou', cor: 'vermelho' },
   ainda_nao: { titulo: 'Ainda não é a hora', cor: 'cinza' },
+  sem_horario: { titulo: 'Sem horário próprio', cor: 'laranja' },   // 426
   folga: { titulo: 'Folga hoje', cor: 'cinza' },
 };
+
+// 426: sem horário próprio (o da academia é o de funcionamento), o dia sem batida não é folga: é "sem horário"
+export const statusHoje = (p) => (p?.horario === null && p?.dia?.status === 'folga' ? 'sem_horario' : p?.dia?.status);
 
 export function gruposHoje(pessoas) {
   return Object.entries(STATUS_HOJE).map(([status, s]) => ({
     status, titulo: s.titulo, cor: s.cor,
-    pessoas: (pessoas || []).filter((p) => p.dia?.status === status),
+    pessoas: (pessoas || []).filter((p) => statusHoje(p) === status),
   }));
 }
 
@@ -132,12 +136,13 @@ export const GRUPOS_SEMANA = {
   passou: { titulo: 'Passaram do limite', cor: 'vermelho' },
   vai_passar: { titulo: 'Vão passar do limite', cor: 'laranja' },
   abaixo: { titulo: 'Abaixo do horário', cor: 'laranja' },
-  horario: { titulo: 'Horário não cabe', cor: 'vermelho' },
+  horario: { titulo: 'Horário para ajustar', cor: 'vermelho' },
   dentro: { titulo: 'Dentro', cor: 'verde' },
   sem_batida: { titulo: 'Ainda sem batidas', cor: 'cinza' },
 };
 
 export function situacaoSemana(p) {
+  if (p?.horario === null) return { grupo: 'horario', texto: 'Cadastre o horário' };   // 426: sem horário próprio
   if (p?.horario_jornada?.problemas?.length) return { grupo: 'horario', texto: 'Ajuste o horário' };
   const s = p?.semana;
   if (!s) return { grupo: 'sem_batida', texto: 'Ainda sem batidas' };
@@ -149,6 +154,12 @@ export function situacaoSemana(p) {
   return { grupo: 'dentro', texto: 'Dentro' };
 }
 
+// o porquê do "Horário para ajustar" (no título do selo e na lista)
+export function motivoHorario(p) {
+  if (p?.horario === null) return 'sem horário próprio: o da academia é o de funcionamento, não o turno dela';
+  return (p?.horario_jornada?.problemas || []).join('; ');
+}
+
 export function gruposSemana(pessoas) {
   const com = (pessoas || []).map((p) => ({ ...p, situacao: situacaoSemana(p) }));
   return Object.entries(GRUPOS_SEMANA).map(([grupo, g]) => ({ grupo, titulo: g.titulo, cor: g.cor, pessoas: com.filter((p) => p.situacao.grupo === grupo) }));
@@ -157,6 +168,8 @@ export function gruposSemana(pessoas) {
 // Meu ponto: a semana dela em uma frase
 export function textoMinhaSemana(s) {
   if (!s) return '';
+  // 426: sem horário próprio (ou com horário que não cabe), não há "do seu horário" para comparar
+  if (s.horario_ok === false) return `Nesta semana: ${horas(s.feitas_min)} feitas (limite ${horas(s.limite_min)}). O coordenador ainda precisa cadastrar ou ajustar o seu horário.`;
   const base = `Nesta semana: ${horas(s.feitas_min)} feitas, de ${horas(s.previstas_min)} do seu horário (limite ${horas(s.limite_min)}).`;
   return s.projecao_min > s.limite_min + 10
     ? `${base} Se seguir o horário, a semana fecha com ${horas(s.projecao_min)}: fale com o coordenador para ajustar a saída.`

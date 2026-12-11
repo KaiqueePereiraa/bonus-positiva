@@ -1,12 +1,12 @@
 // Ponto no celular da recepção (tarefas/ponto.html, 11/12/2026). Fala só com a função "ponto" (sem login); quem vale é o celular
 // ativado (chave guardada aqui; no banco só o hash). Regras puras em ponto-regras.js. A hora da batida é a do servidor; sem internet,
 // a batida fica numa fila (IndexedDB) com a foto e a hora do celular e sobe sozinha quando a internet volta.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211182759';
-import { carregando, esc } from './ui.js?v=20261211182759';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211184306';
+import { carregando, esc } from './ui.js?v=20261211184306';
 import {
   TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila, podeTentarDetector,
   mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO, textoVolta,
-} from './ponto-regras.js?v=20261211182759';
+} from './ponto-regras.js?v=20261211184306';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto`;
 const GUARDA = 'wasfit_ponto';   // { id, chave, unidade, academia } — o celular ativado
