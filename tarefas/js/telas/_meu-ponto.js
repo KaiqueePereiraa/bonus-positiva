@@ -6,13 +6,13 @@
 // consultora" o coordenador só olha: os botões não aparecem (e o banco só aceita o pedido da própria pessoa).
 // 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
 // depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
-import * as dados from '../dados.js?v=20261211223450';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211223450';
+import * as dados from '../dados.js?v=20261211223843';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261211223843';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261211223450';
-import { textoVolta } from '../ponto-regras.js?v=20261211223450';
+} from '../ponto-gestor-regras.js?v=20261211223843';
+import { textoVolta } from '../ponto-regras.js?v=20261211223843';
 
 export async function montar(box) {
   if (!box) return;
@@ -44,7 +44,7 @@ export async function montar(box) {
   const mesPassado = !ma ? '' : ma.conferido ? `<p class="dica" style="margin:0 0 8px">✅ ${esc(ma.texto)}</p>`
     : `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--borda, #e5e7eb);border-radius:10px">
       <p style="margin:0"><b>${esc(ma.titulo)}</b></p>
-      <p class="dica" style="margin:4px 0 0">${esc(ma.texto)} Se estiver tudo certo, toque em "Está certo". Se algo estiver errado, peça a correção.</p>
+      <p class="dica" style="margin:4px 0 0">${esc(ma.texto)} Se estiver tudo certo, toque em "Está certo". Se algo estiver errado, peça a correção${ma.mes < minimo ? ' (vale para os últimos 35 dias; para um dia mais antigo, fale com o coordenador)' : ''}.</p>
       ${tabelaDias(linhasEspelho(r.mes_anterior).reverse(), `Ver os dias de ${ma.nome}`)}
       <div class="linha-acoes" style="margin-top:8px">${soOlhar ? '' : `<button class="btn peq" data-mesok="${esc(ma.mes)}" data-nome="${esc(ma.nome)}">Está certo</button>`}
         ${ma.mes.slice(0, 7) < hoje.slice(0, 7) ? pedir({ dia: ma.mes >= minimo ? ma.mes : minimo }) : ''}</div></div>`;

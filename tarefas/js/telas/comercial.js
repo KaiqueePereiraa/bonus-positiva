@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261211223450';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211223450';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211223450';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211223450';
-import { resumoContatos } from '../painel-regras.js?v=20261211223450';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211223450';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211223450';
+import * as dados from '../dados.js?v=20261211223843';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261211223843';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261211223843';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261211223843';
+import { resumoContatos } from '../painel-regras.js?v=20261211223843';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261211223843';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261211223843';
 
 let escolhido = null;
 
