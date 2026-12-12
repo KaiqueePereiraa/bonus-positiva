@@ -143,4 +143,5 @@ export const NOVIDADES = [
   { em: '2026-12-11', para: 'gestor', texto: 'Ponto: dia sem ponto ou que ficou aberto há mais de 7 dias, ainda sem resposta, volta a aparecer no "Para resolver" (um por pessoa, o mais antigo; respondido, vem o próximo). Antes ele sumia e as horas dele nunca entravam no banco de horas.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Espelho do ponto: o dia de falta abonada não conta mais nas horas previstas do mês, e cada dia diz "Falta" ou "Falta abonada"; o total separa faltas, faltas abonadas e dias sem ponto ainda sem resposta.' },
   { em: '2026-12-11', para: 'consultora', texto: 'Meu ponto: o dia de falta abonada (atestado) não conta mais como dia sem ponto nem nas horas previstas do mês.' },
+  { em: '2026-12-11', para: 'gestor', texto: 'Ponto: atestado de vários dias ou férias? No dia sem ponto, toque em "Vários dias de uma vez", escolha o período e a resposta (falta abonada com o motivo, ou faltou). Você vê a lista dos dias antes de marcar; dia já respondido ou com pedido de correção aberto não muda.' },
 ];

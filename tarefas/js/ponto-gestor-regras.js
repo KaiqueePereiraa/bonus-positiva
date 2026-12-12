@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211193619';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261211223450';
 
 export { TIPOS, textoTipo };
 
@@ -42,7 +42,7 @@ export function acoesDoItem(it) {
     case 'pendente': return [...foto, { acao: 'de_quem', rotulo: 'Dizer de quem é' }, { acao: 'descartar', rotulo: 'Descartar' }];
     case 'incompleto': return [{ acao: 'corrigir', rotulo: 'Lançar a saída' }, { acao: 'visto', rotulo: 'Já resolvi' }];
     case 'sem_ponto': return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'abonar', rotulo: 'Falta abonada (atestado)' },
-      { acao: 'corrigir', rotulo: 'Lançar as batidas' }];
+      { acao: 'corrigir', rotulo: 'Lançar as batidas' }, { acao: 'varios', rotulo: 'Vários dias de uma vez' }];   // 429
     case 'atraso':
     case 'intervalo_longo': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
     case 'sem_internet':
@@ -87,6 +87,26 @@ export const emReais = (v) => `R$ ${reaisBR(v)}`;
 const comValor = (v) => (v != null && Number(v) > 0 ? ` ≈ R$ ${reaisBR(v)}` : '');   // só com salário preenchido (administrador geral)
 
 // impacto só quando há número de verdade (CLAUDE.md: nunca inventar)
+// 429: responder vários dias sem ponto de uma vez (atestado longo, férias): a mesma resposta do "Faltou mesmo" ou da falta abonada
+export function respostaVariosDias(tipo, motivo) {
+  if (tipo === 'faltou') return 'faltou';
+  const m = String(motivo || '').trim();
+  return m.length >= 3 ? `abonado: ${m}` : null;
+}
+export function textoVariosDias(r, nome, nota) {
+  const dias = r?.dias || [], dm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+  const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
+  const fora = [
+    r?.ja_respondidos ? n(r.ja_respondidos, 'dia que já tinha resposta (não muda)', 'dias que já tinham resposta (não mudam)') : '',
+    r?.com_pedido ? n(r.com_pedido, 'dia com pedido de correção aberto (fica no pedido)', 'dias com pedido de correção aberto (ficam no pedido)') : '',
+  ].filter(Boolean);
+  const txtFora = fora.length ? ` Fora: ${fora.join(' e ')}.` : '';
+  if (!dias.length) return { vazio: true, titulo: 'Nenhum dia para responder', texto: `Não há dia sem ponto e sem resposta de ${nome} nesse período.${txtFora}` };
+  const como = nota === 'faltou' ? 'falta' : `falta abonada (${String(nota).replace(/^abonado:\s*/, '')})`;
+  return { vazio: false, titulo: `Marcar ${n(dias.length, 'dia', 'dias')} de ${nome} como ${como}?`,
+    texto: `Dias: ${dias.map(dm).join(', ')}.${txtFora} Cada dia fica como se você tivesse respondido um por um.` };
+}
+
 export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
   if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;

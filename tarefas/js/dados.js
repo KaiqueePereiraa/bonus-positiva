@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261211193619';
+import { sb } from '../../shared/sessao.js?v=20261211223450';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -494,6 +494,7 @@ export const pontoCorrigir = ({ registro = null, pessoa = null, tipo = null, hor
   rpc('ponto_corrigir', { p_registro: registro, p_profile: pessoa, p_tipo: tipo, p_hora: hora, p_motivo: motivo, p_remover: remover });
 export const pontoConferir = (registro) => rpc('ponto_conferir', { p_registro: registro });
 export const pontoDiaVisto = (pessoa, dia, assunto, nota = null) => rpc('ponto_dia_visto', { p_profile: pessoa, p_dia: dia, p_assunto: assunto, p_nota: nota });
+export const pontoDiasResponder = (pessoa, de, ate, nota, aplicar) => rpc('ponto_dias_responder', { p_profile: pessoa, p_de: de, p_ate: ate, p_nota: nota, p_aplicar: !!aplicar });   // 429
 export const pontoPendenteResolver = (id, pessoa, tipo = null, hora = null) => rpc('ponto_pendente_resolver', { p_id: id, p_profile: pessoa, p_tipo: tipo, p_hora: hora });
 // jornada da semana e limite (418)
 export const pontoSemana = (segunda = null, unidade = null) => rpc('ponto_semana', { p_segunda: segunda, p_unidade: unidade || null });

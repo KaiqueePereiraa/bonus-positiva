@@ -12,16 +12,16 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261211193619';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211193619';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211193619';
+import * as dados from '../dados.js?v=20261211223450';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261211223450';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261211223450';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
-  mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
+  mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, respostaVariosDias, textoVariosDias, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261211193619';
-import { textoHorario } from '../horario-regras.js?v=20261211193619';
+} from '../ponto-gestor-regras.js?v=20261211223450';
+import { textoHorario } from '../horario-regras.js?v=20261211223450';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -321,6 +321,30 @@ export async function render(el, ctx, params = []) {
     return true;
   }
 
+  // 429: vários dias sem ponto de uma vez (atestado longo, férias): prévia dos dias, confirmação e só então grava
+  async function variosDias(it) {
+    const ontem = new Date(Date.parse(`${hojeSP()}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);   // o servidor só aceita até ontem
+    const r = await modal(`Vários dias de uma vez — ${it.pessoa}`, `<p class="dica">Para atestado de vários dias, férias ou faltas seguidas.
+      Só entram os dias sem ponto e ainda sem resposta; antes de gravar, você vê a lista.</p>
+      <div class="linha-acoes"><label class="campo">Do dia<input class="ctrl" id="v-de" type="date" value="${esc(String(it.dia).slice(0, 10))}" max="${ontem}" required></label>
+        <label class="campo">Até o dia<input class="ctrl" id="v-ate" type="date" value="${ontem}" max="${ontem}" required></label></div>
+      <label class="campo">Resposta<select class="ctrl" id="v-tipo"><option value="abonado">Falta abonada (atestado, férias…)</option><option value="faltou">Faltou mesmo</option></select></label>
+      <label class="campo">Motivo (na falta abonada)<input class="ctrl" id="v-motivo" maxlength="150" placeholder="Ex.: atestado médico, férias"></label>`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Ver os dias', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return false;
+    const de = r.campos['v-de'], ate = r.campos['v-ate'];
+    const nota = respostaVariosDias(r.campos['v-tipo'], r.campos['v-motivo']);
+    if (!de || !ate) { toast('Escolha o período.', 'erro'); return false; }
+    if (!nota) { toast('Diga o motivo da falta abonada (ex.: atestado médico).', 'erro'); return false; }
+    const previa = await dados.pontoDiasResponder(it.pessoa_id, de, ate, nota, false);
+    const t = textoVariosDias(previa, it.pessoa, nota);
+    if (t.vazio) { await modal(t.titulo, `<p>${esc(t.texto)}</p>`, { ler: true, acoes: [{ rotulo: 'Fechar', valor: null }] }); return false; }
+    if (!(await confirmar(t.titulo, t.texto, 'Marcar'))) return false;
+    const feito = await dados.pontoDiasResponder(it.pessoa_id, de, ate, nota, true);
+    toast(`Pronto: ${plural((feito?.dias || []).length, 'dia respondido', 'dias respondidos')}.`);
+    return true;
+  }
+
   function mostrarFoto(boxSel, busca) {
     const box = document.querySelector(boxSel);
     if (!box) return;
@@ -504,6 +528,7 @@ export async function render(el, ctx, params = []) {
       if (a === 'naodescontar') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'nao_descontar', minutos: it.minutos, motivo: 'Decidi não descontar' })) recarregar(); return; }
       if (a === 'descontei') { if (await lancarBanco(it.pessoa_id, { nome: it.pessoa, tipo: 'desconto', minutos: it.minutos, motivo: 'Descontado na folha' })) recarregar(); return; }
       if (a === 'abonar') { if (await abonar(it)) recarregar(); return; }
+      if (a === 'varios') { if (await variosDias(it)) recarregar(); return; }
       // pedido de correção (421)
       if (a === 'aprovar_pedido' || a === 'recusar_pedido') { if (await decidirPedidos(it, a === 'aprovar_pedido')) recarregar(); return; }
       if (a === 'visto') { await dados.pontoDiaVisto(it.pessoa_id, it.dia, 'incompleto', 'resolvido pelo gestor'); toast('Pronto.'); return recarregar(); }
