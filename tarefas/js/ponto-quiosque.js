@@ -1,12 +1,12 @@
 // Ponto no celular da recepção (tarefas/ponto.html, 11/12/2026). Fala só com a função "ponto" (sem login); quem vale é o celular
 // ativado (chave guardada aqui; no banco só o hash). Regras puras em ponto-regras.js. A hora da batida é a do servidor; sem internet,
 // a batida fica numa fila (IndexedDB) com a foto e a hora do celular e sobe sozinha quando a internet volta.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211223843';
-import { carregando, esc } from './ui.js?v=20261211223843';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261211224741';
+import { carregando, esc } from './ui.js?v=20261211224741';
 import {
   TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila, podeTentarDetector,
   mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO, textoVolta,
-} from './ponto-regras.js?v=20261211223843';
+} from './ponto-regras.js?v=20261211224741';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto`;
 const GUARDA = 'wasfit_ponto';   // { id, chave, unidade, academia } — o celular ativado
@@ -201,6 +201,10 @@ async function carregarDetector() {
       try { detector = await criarDetector(fonte); break; } catch { detector = null; }
     }
     detectorFalhouEm = detector ? null : Date.now();
+    if (detector && FONTES_ROSTO[0].mp.startsWith(location.origin)) {   // guarda o detector para abrir sem internet
+      const { mp, modelo } = FONTES_ROSTO[0];
+      guardarCopia([`${mp}/vision_bundle.mjs`, `${mp}/wasm/vision_wasm_internal.js`, `${mp}/wasm/vision_wasm_internal.wasm`, modelo]);
+    }
   } finally { carregandoDetector = false; }
 }
 async function criarDetector({ mp, modelo }) {
@@ -388,6 +392,18 @@ setInterval(async () => {
   if (!quiosque || $('tela-teclado').hidden) return;   // só com o teclado na tela (nunca no meio de uma batida)
   try { const r = await chamar({ acao: 'estado', quiosque: quiosque.id, chave: quiosque.chave }); if (!r.ok && r.erro === 'aparelho') desativado(); } catch { /* sem internet */ }
 }, 300000);
+
+// 11/12/2026: cópia desta página para abrir mesmo sem internet (sw-ponto.js vale só para ponto.html; a Central não muda).
+// Na 1ª abertura nada passou pela cópia ainda: a página manda a lista do que já carregou para ela guardar.
+function guardarCopia(extra = []) {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready.then((reg) => {
+    const daqui = performance.getEntriesByType('resource').map((r) => r.name);
+    const urls = [location.href.split('#')[0], ...daqui, ...extra].filter((u) => u.startsWith(location.origin));
+    reg.active?.postMessage({ guardar: [...new Set(urls)] });
+  }).catch(() => {});
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw-ponto.js', { scope: './ponto.html' }).then(() => guardarCopia()).catch(() => {});
 
 relogio();
 $('inicio-carregando').innerHTML = carregando('Abrindo o ponto…');

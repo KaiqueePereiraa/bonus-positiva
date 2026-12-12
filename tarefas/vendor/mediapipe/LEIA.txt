@@ -3,3 +3,4 @@ Origem (conferida pela impressão digital publicada):
   vision_bundle.mjs, wasm/vision_wasm_internal.js, wasm/vision_wasm_internal.wasm — pacote npm @mediapipe/tasks-vision 1.3.0 (cdn.jsdelivr.net), licença Apache-2.0 (Google)
   blaze_face_short_range.tflite — modelo MediaPipe face_detector/blaze_face_short_range/float16/1 (storage.googleapis.com), licença Apache-2.0 (Google)
 Não editar. Para trocar de versão: baixar a nova, conferir e atualizar tests/ponto-quiosque.test.js (tamanhos).
+O celular do ponto guarda estes arquivos para abrir sem internet (tarefas/sw-ponto.js): ao trocar de versão, mudar também o nome do CACHE lá (wasfit-ponto-v1 → v2), senão os celulares continuam com a cópia velha.
