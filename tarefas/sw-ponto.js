@@ -2,7 +2,9 @@
 // Registrado só para ponto.html (a Central não passa por aqui). Rede primeiro: com internet vem sempre a versão nova e fica
 // uma cópia; sem internet, a cópia. Só o que é do próprio site (página, js, css, imagens, detector de rosto); Supabase e fontes
 // passam direto (a página já guarda as batidas sem internet e envia depois).
-// Para desligar: publicar este arquivo com self.registration.unregister() no 'activate'.
+// Versão nova deste arquivo (ou do CACHE) só entra quando a aba do celular fecha ou o celular reinicia (recarregar não basta):
+// assim nunca troca no meio de uma batida. Para desligar de vez: publicar este arquivo só com self.skipWaiting() no 'install'
+// e self.registration.unregister() no 'activate' (sem o skipWaiting, o desligamento também espera a aba fechar).
 const CACHE = 'wasfit-ponto-v1';   // trocar o MediaPipe de versão = trocar para v2 (ver vendor/mediapipe/LEIA.txt)
 
 // ao trocar o nome acima, as cópias antigas saem

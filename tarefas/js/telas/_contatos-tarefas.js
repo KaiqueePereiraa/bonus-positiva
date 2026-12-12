@@ -2,10 +2,10 @@
 // qualquer coisa tem que ser clicável e saber quem são as pessoas"). As tarefas já estão na página; os contatos delas vêm na hora pela
 // mesma leitura do Painel (painel_pessoas, 237: numero 'tarefas'), com a mesma janela e a mesma planilha.
 // situacao: 'feitos' (contatos feitos), 'todos' (a lista inteira) ou 'pendentes'.
-import * as dados from '../dados.js?v=20261211224741';
-import { NOMES_CONTROLE } from '../ui.js?v=20261211224741';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261211224741';
-import { resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261211224741';
+import * as dados from '../dados.js?v=20261211225313';
+import { NOMES_CONTROLE } from '../ui.js?v=20261211225313';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261211225313';
+import { resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261211225313';
 
 const TXT = { feitos: ['contato feito', 'contatos feitos'], todos: ['contato na lista', 'contatos na lista'], pendentes: ['contato em aberto', 'contatos em aberto'] };
 
