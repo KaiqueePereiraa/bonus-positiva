@@ -146,4 +146,5 @@ export const NOVIDADES = [
   { em: '2026-12-11', para: 'gestor', texto: 'Ponto: atestado de vários dias ou férias? No dia sem ponto, toque em "Vários dias de uma vez", escolha o período e a resposta (falta abonada com o motivo, ou faltou). Você vê a lista dos dias antes de marcar; dia já respondido ou com pedido de correção aberto não muda.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Ponto: no "Para resolver", os pedidos de correção vêm do mais antigo para o mais novo (o mais atrasado não fica mais escondido no "ver mais"), e com a unidade da pessoa, não a do celular onde ela bateu.' },
   { em: '2026-12-11', para: 'gestor', texto: 'Celular do ponto: a página abre mesmo se o celular recarregar ou reiniciar sem internet, já com o teclado. As batidas ficam guardadas e vão quando a internet voltar.' },
+  { em: '2026-12-12', para: 'gestor', texto: 'Ponto: menos itens repetidos no "Para resolver". Descanso curto de várias noites vira um item só por pessoa, e o atraso de hoje entra no "atraso repetido" (um "Já conversei" resolve os dois).' },
 ];
