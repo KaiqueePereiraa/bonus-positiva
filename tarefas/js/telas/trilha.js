@@ -2,17 +2,17 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261214161817';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214161817';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214161817';
-import { cartaoChaves } from './_evo-chave.js?v=20261214161817';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214161817';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214161817';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214161817';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214161817';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214161817';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214161817';
-import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261214161817';
+import * as dados from '../dados.js?v=20261214162519';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214162519';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214162519';
+import { cartaoChaves } from './_evo-chave.js?v=20261214162519';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214162519';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214162519';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214162519';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214162519';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214162519';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214162519';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261214162519';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -33,7 +33,7 @@ const ROTINAS = [
   ['inadimplencia', 'Inadimplentes', 'Dívida em aberto há mais de 3 dias, toda quinta.'],
   ['assinatura', 'Assinatura do contrato', 'Quem ainda não assinou o contrato, todo dia útil.'],
   ['resultados', 'Resultado dos contatos', 'Confere de madrugada quem pagou, voltou ou se matriculou (não manda mensagem).'],
-  ['lembrete_experimental', 'Lembrete da aula experimental', 'Manda WhatsApp de verdade para os interessados (véspera e 2 horas antes). Precisa do número oficial ligado.'],
+  ['lembrete_experimental', 'Lembrete da aula experimental', 'Manda WhatsApp de verdade para os interessados (véspera e 2 horas antes), pelo número da unidade ou o geral da academia (passo WhatsApp).'],
 ];
 const GRUPOS = ['', 'A', 'B', 'C', 'D', 'E', 'F'];
 const nomeGrupo = (g) => (g ? `Equipe ${GRUPOS.indexOf(g)}` : 'Sozinha');
