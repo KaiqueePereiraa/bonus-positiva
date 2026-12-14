@@ -155,5 +155,6 @@ export const NOVIDADES = [
   { em: '2026-12-14', para: 'gestor', texto: 'Retorno em R$: com uma unidade escolhida, o "cada R$ 1 pago na plataforma" usa a parte dessa unidade no valor da plataforma (antes dividia pelo valor da academia inteira).' },
   { em: '2026-12-14', para: 'todos', texto: 'Bônus: quem vinha do Gympass, TotalPass ou convênio e compra um plano normal agora conta como rematrícula (o app conta como contrato anterior), a partir de dezembro. Quem já tinha plano pago valendo continua sendo troca de plano.' },
   { em: '2026-12-14', para: 'gestor_geral', texto: 'Configurações → WhatsApp: agora diz de qual número saem as mensagens automáticas e deixa cadastrar o número da academia (um geral e, se quiser, um por unidade). Sem número, nada sai. O endereço fica guardado no cofre e não aparece de novo na tela. Academia nova começa em modo teste, mandando só para o gestor.' },
-  { em: '2026-12-14', para: 'gestor_geral', texto: 'Aviso das 7h do professor: em Configurações → Professores dá para ligar a mensagem diária no WhatsApp de cada professor (aulas do dia, resultado de ontem e o que ele precisa resolver). Começa desligado.' },
+  // guardada até o envio automático ser liberado (agendamentos central_professores_aviso_* ligados); então tirar o // e trocar a data:
+  // { em: '2026-12-14', para: 'gestor_geral', texto: 'Aviso das 7h do professor: em Configurações → Professores dá para ligar a mensagem diária no WhatsApp de cada professor (aulas do dia, resultado de ontem e o que ele precisa resolver). Começa desligado.' },
 ];

@@ -5,9 +5,9 @@
 //    não fechou; mês fechado guarda a configuração que usou;
 //  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
 //  • (14/12/2026, 471) "Aviso das 7h no WhatsApp do professor": separado, começa desligado; só o gestor geral liga.
-import * as dados from '../dados.js?v=20261214164618';
-import { esc, toast, erro, carregando } from '../ui.js?v=20261214164618';
-import { brl, mesNome, textoCicloAviso } from '../professor-regras.js?v=20261214164618';
+import * as dados from '../dados.js?v=20261214171147';
+import { esc, toast, erro, carregando } from '../ui.js?v=20261214171147';
+import { brl, mesNome, textoCicloAviso } from '../professor-regras.js?v=20261214171147';
 
 // a lista de 15 dias do professor (seção 11, migração 314): no ar desde 07/12/2026; começa desligada em toda academia
 const CONTATO_PRONTO = true;
@@ -24,7 +24,7 @@ export async function montarBonusProfessores(caixa, { titulo = true } = {}) {
   const inicio = b.inicio ? String(b.inicio).slice(0, 7) : '';
   caixa.innerHTML = `${titulo ? '<h2 style="margin-top:28px">Bônus dos professores</h2>' : ''}
     <p class="dica">O professor ganha um valor por pessoa que fez a aula experimental com ele e comprou no mesmo dia. Ele acompanha no
-      painel dele (Central → Meu painel) e contesta do dia 1º ao 10 do mês seguinte; no dia 11 o mês fecha e a planilha para pagar fica na tela Professores.</p>
+      painel dele (Central → Meu painel) e contesta do dia 1º ao 10 do mês seguinte; no dia 11 o mês fecha e o relatório de pagamento fica na tela Bônus professores (menu Equipe).</p>
     <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="pb-ligado" ${b.ligado ? 'checked' : ''} ${dis}> <b>Bônus dos professores ligado</b></label>
     <div class="linha-acoes" style="flex-wrap:wrap;gap:14px">
       <label class="campo">Valor por compra no mesmo dia (R$)<input class="ctrl" type="number" id="pb-valor" min="0" max="1000" step="0.5" value="${esc(b.valor ?? 30)}" style="max-width:120px" ${dis}></label>

@@ -184,13 +184,16 @@ export function itensBonusProfessores(p = []) {
   });
 }
 
-// ── Aviso das 7h do professor (14/12/2026, 471): a linha do ciclo em Configurações → Professores (fechou no mesmo dia, 30 dias antes ×
-// 30 dias depois de ligar, na academia toda); sem "desde" (nunca ligado), nada ──
+// ── Aviso das 7h do professor (14/12/2026, 471; revisão final 472): a linha embaixo do "Ligado" em Configurações → Professores.
+// Desligado: nada. Ligado: diz se o envio automático já foi liberado; a comparação (fechou no mesmo dia, academia toda) conta 30 dias
+// antes × 30 dias depois do 1º aviso das 7h que saiu de verdade ("inicio"), não do dia em que marcaram Ligado ──
 export function textoCicloAviso(c = {}) {
-  if (!c?.desde) return '';
-  const ci = c.ciclo || {};
-  if (!ci.depois) return `Ligado em ${dm(c.desde)}. A comparação do fechamento no mesmo dia sai em ${dm(ci.comparar_em)}.`;
+  if (!c?.ligado) return '';
+  if (c.agendado === false) return 'Ligado, mas o envio automático ainda não foi liberado na plataforma: nenhum aviso sai até lá.';
+  const ci = c.ciclo;
+  if (!c.inicio || !ci) return 'Ligado. Nenhum professor recebeu o aviso ainda: a comparação começa no primeiro envio.';
+  if (!ci.depois) return `Primeiro aviso em ${dm(c.inicio)}. A comparação do fechamento no mesmo dia sai em ${dm(ci.comparar_em)}.`;
   const pct = (x = {}) => (num(x.feitas) > 0 ? `${Math.round((num(x.fecharam) * 100) / num(x.feitas))}%` : '—');
-  return `Fecharam no mesmo dia: ${pct(ci.antes)} nos 30 dias antes de ligar (${num(ci.antes?.fecharam)} de ${num(ci.antes?.feitas)}) · `
+  return `Fecharam no mesmo dia: ${pct(ci.antes)} nos 30 dias antes do primeiro aviso (${num(ci.antes?.fecharam)} de ${num(ci.antes?.feitas)}) · `
     + `${pct(ci.depois)} nos 30 dias depois (${num(ci.depois.fecharam)} de ${num(ci.depois.feitas)}).`;
 }
