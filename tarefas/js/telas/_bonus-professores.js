@@ -6,10 +6,14 @@
 // Dados: professores_bonus_gestor (312) e a função professores-bonus-nomes. Textos: professor-regras.js.
 // 07/12/2026 (Kaique: "acho que o dos professores tem que ser separado ali da recepção, né? Então talvez ser bônus recepção, bônus professores"): o cartão saiu da tela Professores e mora na tela Bônus professores (telas/bonus-professores.js).
 // Mês antes do início do bônus: simulação — o R$ "se valesse" por professor e no total, sem a planilha de pagar.
-import * as dados from '../dados.js?v=20261214155557';
-import { esc, modal, toast, erro } from '../ui.js?v=20261214155557';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261214155557';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261214155557';
+// 14/12/2026 (Kaique: "o baixar planilha para pagamento dos professores ... está muito simples, muito feia ... Algo parecido com os
+// relatórios que a gente tinha de pagamento das meninas da recepção"): o botão principal virou o Relatório de pagamento (documento
+// A4 com os nomes da EVO; relatorio-pagamento-professores.js); a planilha de antes continua no segundo botão.
+import * as dados from '../dados.js?v=20261214155902';
+import { esc, modal, toast, erro, carregando } from '../ui.js?v=20261214155902';
+import { gerarRelatorioPagamento } from '../relatorio-pagamento-professores.js?v=20261214155902';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261214155902';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261214155902';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
@@ -73,7 +77,8 @@ export function cartao(g, ctx) {
   const semLogin = v.professores.filter((p) => !p.usuario?.ativo).length;
   return `<div class="cartao" id="bonus-prof">
     <h2>Bônus dos professores — ${esc(mes)} <span class="selo ${g.fechado_em ? 'verde' : 'azul'}" style="text-transform:none;letter-spacing:0">${esc(status)}</span>
-      ${g.ativo ? `<span class="mais"><button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha para pagar</button></span>` : ''}</h2>
+      ${g.ativo ? `<span class="mais"><button class="btn" style="padding:6px 10px;font-size:12px" id="bp-relatorio" ${v.professores.length ? '' : 'disabled'}>📄 Relatório de pagamento</button>
+        <button class="btn sec" style="padding:6px 10px;font-size:12px" id="bp-planilha" ${v.professores.length ? '' : 'disabled'}>Baixar planilha</button></span>` : ''}</h2>
     ${g.ativo ? '' : `<div class="faixa" style="display:block;margin-bottom:12px"><b>Simulação: ${esc(mes)} não é pago.</b> O bônus dos professores começa em ${esc(mesNome(g.cfg?.inicio))}.
       Se valesse em ${esc(mes)}, seriam <b style="display:inline">${esc(brl(v.seria))}</b> (abaixo, por professor).${g.janela?.aberta && g.janela.mes === g.mes ? ` Para pagar ${esc(mes)} também, ${ctx.ehSuper
         ? 'mude "Vale a partir de" em <a href="#/configuracoes/professores">Configurações → Professores</a>'
@@ -83,7 +88,7 @@ export function cartao(g, ctx) {
       ${semLogin ? `${semLogin === v.professores.length ? 'Nenhum professor tem login ainda' : `${plural(semLogin, 'professor ainda não tem', 'professores ainda não têm')} login`}: sem login, ele não consegue contestar.
         ${ctx.ehSuper ? '<a href="#/configuracoes/usuarios">Criar o login em Configurações → Usuários</a> (papel Professor).' : 'Peça ao gestor da academia para criar o login (Configurações → Usuários, papel Professor).'}` : 'Todos os professores têm login.'}</div>` : ''}
     ${abertas.length || planosAbertos.length ? `<div class="faixa" style="display:block;margin-bottom:12px"><b>Esperando você: ${[abertas.length ? plural(abertas.length, 'contestação', 'contestações') : '', planosAbertos.length ? plural(planosAbertos.length, 'plano não lido', 'planos não lidos') : ''].filter(Boolean).join(' e ')}</b>
-      Enquanto você não decide, fica em R$ 0 e aparece como "pendente" na planilha; o professor vê a resposta no painel dele.</div>` : ''}
+      Enquanto você não decide, fica em R$ 0 e aparece como "pendente" no relatório de pagamento; o professor vê a resposta no painel dele.</div>` : ''}
     <p class="dica" style="margin-bottom:10px">Paga ${esc(brl(g.cfg?.valor))} por compra no mesmo dia da aula experimental${regua ? `, para quem passa de ${esc(g.cfg?.regua_pct)}% de fechamento no dia (somando as unidades)` : ''}.
       ${g.janela?.aberta && bonusValeNoMes(g.cfg, g.janela.mes) ? `Os professores conferem ${esc(mesNome(g.janela.mes))} e contestam pelo painel deles até ${esc(dm(g.janela.ate))}.` : ''}</p>
     ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Fechou no dia</th><th>Fechou depois</th><th>Não fechou</th><th>% no dia</th><th>${g.ativo ? 'Bônus' : 'Se valesse'}</th><th></th></tr></thead>
@@ -115,6 +120,18 @@ export function ligar(el, g, ctx, deNovo) {
     }, 'Buscando os nomes na EVO…');
   }));
   box.querySelectorAll('[data-ver-prof]').forEach((b) => b.addEventListener('click', () => ctx.verComoProfessor?.(b.dataset.verProf)));
+  // o relatório abre numa janela nova já no clique (senão o navegador bloqueia) e busca os nomes na EVO lá dentro
+  box.querySelector('#bp-relatorio')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    if (b.dataset.gerando) return;
+    b.dataset.gerando = '1';
+    const antes = b.innerHTML;
+    b.innerHTML = carregando('Gerando o relatório…', 'mini');
+    try {
+      await gerarRelatorioPagamento({ g, ctx, buscarGestor: dados.professoresBonusGestor, buscarNomes: dados.professoresBonusNomes,
+        buscarCodigos: dados.professoresBonusLista, buscarConta: dados.minhaConta, avisar: (t) => toast(t, 'erro') });
+    } catch (er) { erro(er); } finally { delete b.dataset.gerando; b.innerHTML = antes; }
+  });
   box.querySelector('#bp-planilha')?.addEventListener('click', () => {
     const v = linhasGestor(g, ctx.unidade || '');
     baixarCsv(linhasPlanilha({ professores: v.professores, total: v.total }), `${nomeArquivo(`bonus professores ${mesNome(g.mes)} ${String(g.mes).slice(0, 4)}${ctx.unidade ? ` ${nomeUni(ctx.unidade)}` : ''}`)}.csv`);

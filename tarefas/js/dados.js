@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261214155557';
+import { sb } from '../../shared/sessao.js?v=20261214155902';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -340,6 +340,9 @@ export async function professoresBonusNomes(pedido) {
   }
   return data;
 }
+// (14/12/2026) a mesma lista, só com os códigos EVO (sem a EVO): o relatório de pagamento dos professores usa quando a função dos nomes falha
+export const professoresBonusLista = ({ mes, lista, professor, unidade }) =>
+  rpc('professores_bonus_lista', { p_mes: mes, p_unidade: unidade || null, p_professor: professor || null, p_lista: lista, p_como: null, p_data: null });
 // Lista de 15 dias do professor (314, "Contato pelo professor", começa desligada): a lista dele (o gestor vê como, só olhando),
 // marcar o contato (só o professor de verdade; no "ver como" o travar recusa antes) e os números do gestor por professor
 export const minhaListaProfessor = () => rpc('minha_lista_professor', { p_como: comoProf });
