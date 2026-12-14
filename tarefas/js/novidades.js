@@ -154,4 +154,5 @@ export const NOVIDADES = [
   { em: '2026-12-14', para: 'gestor', texto: 'Bônus: só o coordenador grava venda à mão, desconto e a configuração do Bônus. A consultora continua contestando e se defendendo. Troca de plano de quem já era aluno não é mais paga como rematrícula.' },
   { em: '2026-12-14', para: 'gestor', texto: 'Retorno em R$: com uma unidade escolhida, o "cada R$ 1 pago na plataforma" usa a parte dessa unidade no valor da plataforma (antes dividia pelo valor da academia inteira).' },
   { em: '2026-12-14', para: 'gestor_geral', texto: 'Configurações → WhatsApp: agora diz de qual número saem as mensagens automáticas e deixa cadastrar o número da academia (um geral e, se quiser, um por unidade). Sem número, nada sai. O endereço fica guardado no cofre e não aparece de novo na tela. Academia nova começa em modo teste, mandando só para o gestor.' },
+  { em: '2026-12-14', para: 'gestor_geral', texto: 'Aviso das 7h do professor: em Configurações → Professores dá para ligar a mensagem diária no WhatsApp de cada professor (aulas do dia, resultado de ontem e o que ele precisa resolver). Começa desligado.' },
 ];
