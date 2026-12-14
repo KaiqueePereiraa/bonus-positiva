@@ -6,8 +6,8 @@
 // Bônus configurável (27/11/2026): quando minha_meta_semana traz a configuração da equipe dela (config_equipe), as faixas e as
 // unidades que contam vêm dela (site/shared/bonus-motor.js); sem configuração, as regras antigas abaixo.
 // Puro: testado em tests/bonus-meta.test.js e tests/bonus-config-meta.test.js.
-import { faixasSemana, versaoDoMes, equipeDaUnidade } from '../../shared/bonus-motor.js?v=20261214160258';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261214160258';
+import { faixasSemana, versaoDoMes, equipeDaUnidade } from '../../shared/bonus-motor.js?v=20261214160725';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261214160725';
 
 // Equipe da consultora no dia, pela configuração que veio junto com minha_meta_semana (dados.minhaMetaSemana)
 export const equipeDoDia = (meta, hoje, unidade) => equipeDaUnidade(versaoDoMes(meta?.config_versoes, hoje), unidade);
@@ -63,6 +63,9 @@ export function resumoSemana(vendas, hoje, unidade, regua = null, equipe = null)
     proxima: proxima ? { nome: proxima[1], faltam: proxima[0] - feitos } : null, basico: faixas[faixas.length - 1][0] };
 }
 
+// (14/12/2026) a última semana do mês fecha no último dia do mês, que nem sempre é domingo (31/12/2026 é quinta)
+const DIA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
 // Quadro da meta no topo do "Meu dia": marcos das faixas na barra, quantos dias faltam e uma frase de incentivo.
 // r = resumoSemana(...). A barra vai até a Super meta; cada faixa vira um marco (✓ quando atingida).
 export function painelMeta(r, hoje, unidade) {
@@ -79,7 +82,7 @@ export function painelMeta(r, hoje, unidade) {
     // dias DEPOIS de hoje, com a data: "5 dias contando hoje" confundia à noite (pedido de 18/11/2026)
     const depois = dias - 1;
     const quando = depois === 0 ? 'hoje é o último dia da semana'
-      : `a semana fecha domingo (${r.fim.slice(8, 10)}/${r.fim.slice(5, 7)}), ${depois === 1 ? 'amanhã' : `daqui a ${depois} dias`}`;
+      : `a semana fecha ${DIA_SEMANA[new Date(`${r.fim}T12:00:00Z`).getUTCDay()]} (${r.fim.slice(8, 10)}/${r.fim.slice(5, 7)}), ${depois === 1 ? 'amanhã' : `daqui a ${depois} dias`}`;
     frase = `${r.feitos === 0 ? 'Bora começar!' : (r.abaixo ?? r.faixa === 'Abaixo do básico') ? `Já ${r.feitos === 1 ? 'tem 1 contrato' : `são ${r.feitos} contratos`} na semana.` : `${r.faixa} garantid${r.faixa === 'Básico' ? 'o' : 'a'}!`} `
       + `${r.proxima.faltam === 1 ? 'Falta' : 'Faltam'} ${plural(r.proxima.faltam, 'contrato', 'contratos')} para ${alvo} — ${quando}.`;
   }

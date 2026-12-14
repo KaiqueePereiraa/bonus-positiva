@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261214160258';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261214160258';
+import { semanaDe } from './regras.js?v=20261214160725';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261214160725';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -220,10 +220,13 @@ export function quadrante(c, medContatos, medTaxa) {
 }
 
 // Retorno do mês: valor estimado e "cada R$ 1"
-export function retornoTotais(r) {
+// parte = fração da academia que está na conta (filtro de 1 unidade: 1 ÷ unidades) — o "cada R$ 1" usa a parte da unidade no
+// valor da plataforma (14/12/2026, auditoria de 12/12); `plataforma` continua o valor inteiro (é o que o campo do gestor mostra)
+export function retornoTotais(r, parte = 1) {
   const cfg = r.config || {};
   const mensalidade = Number(cfg.mensalidade_media) || 0;
   const plataforma = Number(cfg.plataforma_mensalidade) || 0;
+  const plataformaParte = plataforma * parte;
   const t = { pagou: 0, valor: 0, voltou: 0, matriculou: 0, renovou: 0, sozinhos: 0, contatos: 0, listas: 0, rc: 0, rcv: 0, rs: 0, rsv: 0 };
   for (const u of r.unidades) {
     const x = u.resultados || {};
@@ -233,7 +236,7 @@ export function retornoTotais(r) {
   }
   const mantido = mensalidade * (t.voltou + t.matriculou + t.renovou);
   const total = t.valor + mantido;
-  return { ...t, mensalidade, plataforma, mantido, total, porReal: plataforma > 0 ? total / plataforma : null,
+  return { ...t, mensalidade, plataforma, mantido, total, porReal: plataformaParte > 0 ? total / plataformaParte : null,
     efeito: t.rc >= 10 && t.rs >= 10 && t.rs > t.rsv ? { com: Math.round(100 * t.rcv / t.rc), sem: Math.round(100 * t.rsv / t.rs) } : null };
 }
 
