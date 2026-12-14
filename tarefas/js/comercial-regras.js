@@ -138,7 +138,9 @@ export function alertaCarteiras(avaliadas) {
 export function avaliarTime(t) {
   const padrao = taxaConsultoras(t);
   const pessoas = (t.pessoas || []).filter((p) => p.atual.cadastros > 0 || p.anterior.cadastros > 0);
-  const media = mediaCadastros(pessoas);
+  // (14/12/2026, 443) a média vem do banco, da equipe inteira: a consultora recebe só a linha dela, e a média da própria lista
+  // seria a carteira dela mesma (o diagnóstico nunca diria "carteira pequena")
+  const media = t.media_cadastros != null ? Number(t.media_cadastros) : mediaCadastros(pessoas);
   const padraoAnt = taxaConsultoras(t, 'anterior');
   return pessoas.map((p) => ({ ...p, ...avaliar(p, padrao, media, padraoAnt) }));
 }

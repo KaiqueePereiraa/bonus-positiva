@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261212225538';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261214155557';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -102,9 +102,11 @@ const ultimoDia = (ini) => { const d = new Date(`${ini}T12:00:00Z`); d.setUTCMon
 const mesAntes = (ini) => { const d = new Date(`${ini}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1, 1); return d.toISOString().slice(0, 10); };
 const dias = (a, b) => Math.round((new Date(`${b}T12:00:00Z`) - new Date(`${a}T12:00:00Z`)) / 864e5);
 
-// o período de cada número do comercial, como desempenho_comercial: o mês até hoje; o anterior até o mesmo dia (mês fechado: inteiro)
+// o período de cada número do comercial, como desempenho_comercial: o mês até ontem (o último dia lido da EVO, que é lida às 5h e
+// traz até ontem: 443, 14/12/2026); o anterior até o mesmo dia (mês fechado: inteiro). No dia 1 ainda não há dia do mês lido.
 export function janelaComercial(mes, per, hoje) {
-  const ini = `${mes.slice(0, 7)}-01`, fim = ultimoDia(ini), corte = hoje < fim ? hoje : fim;
+  const ontem = somaDias(hoje, -1);
+  const ini = `${mes.slice(0, 7)}-01`, fim = ultimoDia(ini), corte = ontem < fim ? ontem : fim;
   if (per !== 'anterior') return { de: ini, ate: corte };
   const ini2 = mesAntes(ini), fim2 = ultimoDia(ini2);
   const corte2 = corte < fim ? [fim2, somaDias(ini2, dias(ini, corte))].sort()[0] : fim2;

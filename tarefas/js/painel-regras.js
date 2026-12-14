@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261212225538';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261212225538';
+import { semanaDe } from './regras.js?v=20261214155557';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261214155557';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

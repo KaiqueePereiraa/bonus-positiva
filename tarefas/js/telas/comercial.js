@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261212225538';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261212225538';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261212225538';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261212225538';
-import { resumoContatos } from '../painel-regras.js?v=20261212225538';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261212225538';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261212225538';
+import * as dados from '../dados.js?v=20261214155557';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261214155557';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261214155557';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261214155557';
+import { resumoContatos } from '../painel-regras.js?v=20261214155557';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261214155557';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261214155557';
 
 let escolhido = null;
 
@@ -44,7 +44,10 @@ export async function render(el, ctx) {
   const prof = null;   // 27/11/2026: experimentais por professor foram para Análises → Professores
   const [a, m] = [+r.mes.slice(0, 4), +r.mes.slice(5, 7)];
   const [aa, ma] = [+r.anterior.mes.slice(0, 4), +r.anterior.mes.slice(5, 7)];
-  const rotuloAnt = r.fechado ? nomeMesCap(aa, ma) : `${nomeMesCap(aa, ma)} até o dia ${r.anterior.corte.slice(8, 10)}`;
+  // (14/12/2026, 443) o corte é o último dia lido da EVO (ontem); no dia 1 ainda não há dia do mês lido e o corte fica antes dele
+  const rotuloAnt = r.fechado ? nomeMesCap(aa, ma)
+    : r.corte < r.mes ? `${nomeMesCap(aa, ma)} (a EVO ainda não trouxe nenhum dia deste mês)`
+    : `${nomeMesCap(aa, ma)} até o dia ${r.anterior.corte.slice(8, 10)}`;
   const times = (ctx.unidade && r.admin) ? r.times.filter((t) => t.unidades.includes(ctx.unidade)) : r.times;
 
   el.innerHTML = `
