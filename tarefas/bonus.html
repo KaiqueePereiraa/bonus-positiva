@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261214175702">
+<link rel="stylesheet" href="../shared/marca.css?v=20261214185822">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -674,7 +674,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261214175702';
+import * as motor from '../shared/bonus-motor.js?v=20261214185822';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1059,6 +1059,29 @@ function showSyncToast(msg) {
 // ══════════════════════════════════════════════
 let RAW_SALES  = [];
 let RAW_SALES_TODAS = [];   // sem o filtro de unidade do coordenador: a meta da Acqua (v3) junta Laranjeiras + República
+// (14/12/2026, migração 450) vendas que "entraram depois do fechamento" (lançadas na EVO depois do fim do mês do início): ficam
+// fora de RAW_SALES — meta, faixa, totais e listas do mês não mudam — e aparecem só na parte própria da Visão geral
+let ATRASADAS = [];
+let ATRASADAS_OUTROS = [];   // coordenador: as dos meses anteriores lançadas desde o mês passado (ainda para pagar)
+function separarAtrasadas(vendas) {
+  const atrasada = (v) => !!v && v.entrou_depois === true;
+  RAW_SALES = vendas.filter(v => unidadePermitida(v.unit) && !atrasada(v));
+  RAW_SALES_TODAS = vendas.filter(v => !atrasada(v));
+  ATRASADAS = vendas.filter(v => atrasada(v) && unidadePermitida(v.unit));
+}
+async function carregarAtrasadasOutrosMeses(mesAtual) {
+  ATRASADAS_OUTROS = [];
+  if (!session || session.role !== 'coordinator') return;
+  // a atrasada lançada desde o 1º do mês passado é de até 2 meses antes do lançamento: os 3 meses antes deste
+  const [a, m] = hojeSPBonus().split('-').map(Number);
+  const mesIso = (k) => new Date(Date.UTC(a, m - 1 - k, 1)).toISOString().slice(0, 10);
+  const meses = [1, 2, 3].map(k => rotuloDoMes(mesIso(k))).filter(x => x !== mesAtual);
+  const desde = mesIso(1);
+  try {
+    const { data, error } = await db.from('vendas').select('dados').in('mes', meses).eq('dados->>entrou_depois', 'true');
+    if (!error) ATRASADAS_OUTROS = (data || []).map(r => r.dados).filter(v => unidadePermitida(v.unit) && String(v.lancada_em || '') >= desde);
+  } catch (_) { /* sem o aviso: o mês de cada uma continua mostrando a parte dele */ }
+}
 let MONTH      = '';
 let UNIT_KEYS  = [];
 let UNIT_LABELS= {};
@@ -1088,12 +1111,12 @@ async function carregarPublicacao() {
     vendas.push(...data.map(r => r.dados));
     if (data.length < 1000) break;
   }
-  RAW_SALES = vendas.filter(v => unidadePermitida(v.unit));
-  RAW_SALES_TODAS = vendas;
+  separarAtrasadas(vendas);
   MONTH = pub.mes;
   UNIT_KEYS = pub.unidades.filter(unidadePermitida);
   UNIT_LABELS = pub.rotulos;
   ALL_MONTHS = pub.meses;
+  await carregarAtrasadasOutrosMeses(pub.mes);
   DEFAULT_CONSULTANT = pub.default_consultant;
   OVERRIDES_KEY = 'positiva_overrides_' + MONTH.replace('/','_');
   activeMonth = ALL_MONTHS[ALL_MONTHS.length - 1] || MONTH;
@@ -2264,7 +2287,7 @@ function renderSection(id) {
   temaGraficos();
   const raw = getFilteredSales();
   const sales = pricedSales(raw);
-  if (id === 'overview')  renderOverview(sales);
+  if (id === 'overview')  { renderOverview(sales); desenharAtrasadas(); }
   if (id === 'weekly')    renderWeekly(raw);
   if (id === 'sales')     renderSales(sales);
   if (id === 'ranking')   renderRanking(sales);
@@ -2333,6 +2356,65 @@ function baixarCsvNum(titulo, cab, linhas) {
   const a = document.createElement('a');
   a.href = url; a.download = `${String(titulo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '')}.csv`;
   a.click(); URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════
+//  ENTRARAM DEPOIS DO FECHAMENTO (14/12/2026, Kaique: "Contrato com início retroativo deve contar para a data de início dele")
+//  Rematrícula/renovação/upgrade lançada na EVO depois do fim do mês em que o contrato começou (até 2 meses): a leitura da
+//  madrugada põe só essa linha no mês do início. Não muda a meta, a faixa nem os totais do mês; vale o % da semana em que começou.
+// ══════════════════════════════════════════════
+const dataBRiso = (iso) => /^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—';
+// preço da atrasada: o % da semana que ela teria com a venda lançada a tempo (a atrasada entra na contagem da semana dela só para
+// o preço dela; as linhas do mês, já pagas, não mudam). Sem isso, quem não teve outra venda na semana caía nos 100% de "sem chave".
+function precoAtrasadas(lista) {
+  const base = [...getFilteredSales(null, { includeUnassigned: false, allUnits: true }),
+    ...ATRASADAS.filter(s => s.month === activeMonth && !!s.consultant)];
+  const breakdown = computeWeeklyBreakdown(base);
+  return lista.map(s => {
+    const pct = saleWeekPct(s, breakdown);
+    return { ...s, commission: Math.round(s.commission * pct * 100) / 100, _base_commission: s.commission, _week_pct: pct };
+  });
+}
+function atrasadasVisiveis() {
+  const isCoord = session.role === 'coordinator';
+  return ATRASADAS.filter(s => s.month === activeMonth && (!activeUnit || s.unit === activeUnit) && (isCoord || s.consultant === session.name));
+}
+function desenharAtrasadas() {
+  const el = document.getElementById('panel-overview');
+  if (!el) return;
+  const isCoord = session.role === 'coordinator';
+  const lista = atrasadasVisiveis();
+  let html = '';
+  if (lista.length) {
+    // a mesma venda já na lista do mês (lançada à mão ou incluída pelo coordenador): não paga de novo
+    const doMes = new Set(getFilteredSales(null, { includeUnassigned: true, allUnits: true })
+      .filter(s => s.type === 'renewal').map(s => s.unit + '|' + String(s.id)));
+    const precos = precoAtrasadas(lista).map(s => doMes.has(s.unit + '|' + String(s.id)) ? { ...s, commission: 0, _repetida: true } : s)
+      .sort((a, b) => String(a.lancada_em).localeCompare(String(b.lancada_em)));
+    const total = precos.reduce((a, s) => a + s.commission, 0);
+    const n = numLista('overview', lista.length, 'Entraram depois do fechamento', lista, 'linhas');
+    const linhas = precos.map(s => `<tr><td>${escHtml(codigoAluno(s.id))}</td><td class="nome">${escHtml(s.student || '—')}</td>${isCoord ? `<td>${escHtml(s.consultant || '—')}</td>` : ''}`
+      + `<td style="font-size:12px">${escHtml(s.contract || '')}</td><td>${escHtml(s.date || '')}</td><td>${escHtml(dataBRiso(s.lancada_em))}</td>`
+      + `<td style="text-align:right">${s._repetida ? '<span style="font-size:11px">já está na lista do mês: não pagar de novo</span>' : `R$ ${money(s.commission)}`}</td></tr>`).join('');
+    html += `<div class="atrasadas" style="margin:0 0 18px;padding:14px 16px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;color:#3d2e0f">
+      <div style="font-weight:800;margin-bottom:4px">📌 Entraram depois do fechamento: ${n} venda${lista.length !== 1 ? 's' : ''} · R$ ${money(total)}</div>
+      <div style="font-size:13px;line-height:1.45;margin-bottom:10px">${isCoord
+        ? `Lançadas na EVO depois do fim de ${escHtml(activeMonth)}, com início neste mês. Não mudam a meta, a faixa nem os totais do mês (o que já foi pago fica igual). <b>Pagar no próximo pagamento.</b>`
+        : 'Suas vendas lançadas na EVO depois do fim do mês, com início neste mês. Não mudam a sua meta; entram no próximo pagamento.'}</div>
+      <table class="data-table"><thead><tr><th>Código</th><th>Aluno</th>${isCoord ? '<th>Consultora</th>' : ''}<th>Contrato</th><th>Início</th><th>Lançada em</th><th style="text-align:right">Valor</th></tr></thead>
+      <tbody>${linhas}</tbody></table></div>`;
+  }
+  // coordenador, em outro mês: as atrasadas recentes dos meses anteriores (para não esquecer de pagar)
+  const outros = isCoord ? ATRASADAS_OUTROS.filter(s => s.month !== activeMonth && (!activeUnit || s.unit === activeUnit)) : [];
+  const porMes = {};
+  outros.forEach(s => { (porMes[s.month] = porMes[s.month] || []).push(s); });
+  for (const [mes, ls] of Object.entries(porMes)) {
+    const n = numLista('overview', ls.length, `Entraram depois do fechamento em ${mes}`, ls, 'linhas');
+    html += `<div class="atrasadas-outro" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;color:#3d2e0f;font-size:14px">
+      📌 ${n} venda${ls.length !== 1 ? 's' : ''} de <b>${escHtml(mes)}</b> entr${ls.length !== 1 ? 'aram' : 'ou'} depois do fechamento: pagar no próximo pagamento.
+      <button type="button" class="btn-sm btn-transfer" onclick="abrirBonusEm('?mes=' + encodeURIComponent(${jsArg(mes)}))">Abrir ${escHtml(mes)}</button></div>`;
+  }
+  if (html) { if (el.insertAdjacentHTML) el.insertAdjacentHTML('afterbegin', html); else el.innerHTML = html + el.innerHTML; }
 }
 
 function renderOverview(allSales) {
@@ -3993,7 +4075,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261214175702'),
+      import('../shared/bonus-config-editor.js?v=20261214185822'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;

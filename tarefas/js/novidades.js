@@ -158,4 +158,6 @@ export const NOVIDADES = [
   // guardada de propósito (14/12): o aviso das 7h está ligado só na Positiva Acqua, por decisão do Kaique; anunciar a todas as academias
   // convidaria a Club (que não liga) e as outras. Só publicar se o Kaique pedir:
   // { em: '2026-12-14', para: 'gestor_geral', texto: 'Aviso das 7h do professor: em Configurações → Professores dá para ligar a mensagem diária no WhatsApp de cada professor (aulas do dia, resultado de ontem e o que ele precisa resolver). Começa desligado.' },
+  { em: '2026-12-14', para: 'gestor', texto: 'Bônus: rematrícula, renovação ou upgrade lançada na EVO depois que o mês do início fechou (até 2 meses) agora entra no mês do início, na parte "Entraram depois do fechamento" da Visão geral: pagar no próximo pagamento. Não muda a meta nem os totais do mês já pago.' },
+  { em: '2026-12-14', para: 'consultora', texto: 'Bônus: venda sua lançada na EVO depois do fim do mês em que o contrato começou aparece no mês do início, em "Entraram depois do fechamento", e entra no próximo pagamento.' },
 ];
