@@ -2,17 +2,17 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261214163505';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214163505';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214163505';
-import { cartaoChaves } from './_evo-chave.js?v=20261214163505';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214163505';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214163505';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214163505';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214163505';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214163505';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214163505';
-import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261214163505';
+import * as dados from '../dados.js?v=20261214163733';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214163733';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214163733';
+import { cartaoChaves } from './_evo-chave.js?v=20261214163733';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214163733';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214163733';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214163733';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214163733';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214163733';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214163733';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261214163733';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -269,11 +269,17 @@ export async function render(el, ctx, params = []) {
   // ── 7. WhatsApp (462, 14/12/2026): o número da academia que manda as mensagens; sem ele, nada sai ──
   async function passoWhatsapp(box) {
     box.innerHTML = `<div id="tr-wa">${carregando()}</div><div class="cartao">
-      <p class="dica">A academia começa em <b>modo teste</b>: as mensagens da equipe vão só para o WhatsApp do gestor até você ligar o
-        envio real em Configurações → WhatsApp (lá também ficam o teste e a lista dos envios).</p>
+      <p class="dica">Academia nova começa em <b>modo teste</b>: enquanto ele estiver ligado, as mensagens da equipe vão só para o
+        WhatsApp do gestor. O envio real, o teste e a lista dos envios ficam em Configurações → WhatsApp.</p>
       ${rodape('Salvar e continuar', true)}</div>`;
     await cartaoEnvio(box.querySelector('#tr-wa'));
-    ligarRodape(box, () => concluir({}));
+    ligarRodape(box, () => {
+      // endereço colado e não salvo se perderia: pede para salvar (ou cancelar) antes
+      if ([...box.querySelectorAll('#tr-wa input[data-url]')].some((i) => i.value.trim())) {
+        throw new Error('Clique em "Salvar" ao lado do endereço (ou em "Cancelar") antes de continuar.');
+      }
+      return concluir({});
+    });
   }
 
   // ── 8. Kanban ──

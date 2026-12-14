@@ -3,9 +3,9 @@
 // tela — depois de salvo, a linha mostra só quando e por quem. Unidade sem número próprio usa o número geral da academia.
 // Com a chave "número oficial da WasFit" ligada (só a equipe WasFit liga, no painel master), a equipe recebe pelo número da
 // WasFit e o cartão mostra o aviso; os alunos continuam recebendo pelo número da academia.
-import { sb } from '../../../shared/sessao.js?v=20261214163505';
-import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261214163505';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261214163505';
+import { sb } from '../../../shared/sessao.js?v=20261214163733';
+import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261214163733';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261214163733';
 
 const chamar = async (nome, args) => {
   const { data, error } = await sb.rpc(nome, args);
@@ -22,12 +22,8 @@ const gravar = (nome, args) => {
 export const whatsappEstado = () => chamar('whatsapp_envios_estado');
 export const AVISO_OFICIAL = 'As mensagens da equipe saem pelo número da WasFit (definido pela equipe WasFit).';
 
-// resumo de uma linha (Revisão da trilha)
-export function resumoEnvio(e) {
-  if (!e) return '—';
-  if (e.oficial) return 'pelo número da WasFit';
-  return e.academia || (e.unidades || []).some((u) => u.configurado) ? 'número configurado' : 'sem número: nenhuma mensagem sai';
-}
+import { resumoEnvio, textoTirar } from '../whatsapp-regras.js?v=20261214163733';
+export { resumoEnvio };   // resumo de uma linha (Revisão da trilha)
 
 const COMO = `No app da WasFit, em <b>Webhooks</b>, crie um webhook de envio no canal de WhatsApp da academia (ou da unidade), com
   telefone = campo <b>telefone</b>, nome = campo <b>nome</b> e mensagem = <b>{{mensagem}}</b>. Cole aqui o endereço dele (começa com
@@ -95,9 +91,7 @@ export async function cartaoEnvio(el, { aoMudar = async () => {} } = {}) {
     el.querySelectorAll('[data-tirar]').forEach((b) => {
       b.onclick = async () => {
         const k = b.dataset.tirar;
-        const texto = k === 'a'
-          ? 'As unidades sem número próprio deixam de mandar mensagens para a equipe e para os alunos. Tirar mesmo?'
-          : 'A equipe e os alunos desta unidade (lembrete da aula experimental, resposta do feedback) passam a receber pelo número geral da academia; sem ele, nada sai. Tirar mesmo?';
+        const texto = textoTirar(k, !!e.oficial);
         if (!(await confirmar('Tirar o número', texto, 'Tirar'))) return;
         try {
           e = await gravar('whatsapp_envio_remover', { p_unidade: paraUnidade(k) });

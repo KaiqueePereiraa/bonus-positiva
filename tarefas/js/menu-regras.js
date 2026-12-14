@@ -53,7 +53,7 @@ export const ROTAS = {
   'meu-painel': { titulo: 'Meu painel', modulo: 'meu-painel', icone: 'prancheta', quem: 'professor', grupo: 'inicio', frase: 'Suas aulas experimentais do mês, quem comprou no mesmo dia e o seu bônus.' },
   'meu-dia': { titulo: 'Meu dia', modulo: 'meu-dia', icone: 'tarefas', quem: 'consultora', grupo: 'inicio', frase: 'O que fazer hoje, na ordem certa. Toque no botão verde e siga a lista.' },
   // Primeiros passos da academia nova (trilha do 1º acesso, 27/11/2026): no menu só enquanto a academia não foi ativada
-  trilha: { titulo: 'Primeiros passos', modulo: 'trilha', icone: 'bandeira', quem: 'super', grupo: 'inicio', soNaTrilha: true, frase: 'Deixe a academia pronta em 7 passos. Pode parar e continuar depois de onde parou.' },
+  trilha: { titulo: 'Primeiros passos', modulo: 'trilha', icone: 'bandeira', quem: 'super', grupo: 'inicio', soNaTrilha: true, frase: 'Deixe a academia pronta em 8 passos. Pode parar e continuar depois de onde parou.' },
   'minhas-tarefas': { titulo: 'Todas as minhas tarefas', modulo: 'minhas-tarefas', icone: 'tarefas', quem: 'consultora', grupo: null, menu: 'meu-dia', frase: 'Todas as suas listas, separadas por situação.' },
   vendas: { titulo: 'Vendas', modulo: 'vendas', icone: 'alvo', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Assinatura do contrato (todo dia útil) e ex-alunos que saíram há uns 3 ou 6 meses (toda segunda).' },
   'nao-fechou': { titulo: 'Por que não fechou?', modulo: 'nao-fechou', icone: 'nf', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Interessados parados há 5 dias (sem experimental ou fez e não fechou), todo dia útil. Fale com cada um e escolha o motivo.' },
