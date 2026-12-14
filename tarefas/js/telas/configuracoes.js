@@ -1,20 +1,20 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261214193329';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214193329';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214193329';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214193329';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214193329';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214193329';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214193329';
-import { cartaoChaves } from './_evo-chave.js?v=20261214193329';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261214193329';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214193329';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214193329';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214193329';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214193329';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214193329';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro } from '../horario-regras.js?v=20261214193329';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261214193329';
+import * as dados from '../dados.js?v=20261214193957';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214193957';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214193957';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214193957';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214193957';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214193957';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214193957';
+import { cartaoChaves } from './_evo-chave.js?v=20261214193957';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261214193957';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214193957';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214193957';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214193957';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214193957';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214193957';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261214193957';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261214193957';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -133,7 +133,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261214193329').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261214193957').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -234,7 +234,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214193329');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214193957');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -269,12 +269,22 @@ function ligarPapel() {
     f.querySelectorAll('[data-so="professor"]').forEach((x) => { x.style.display = prof ? '' : 'none'; });
     f.querySelectorAll('[data-nao="professor"]').forEach((x) => { x.style.display = prof ? 'none' : ''; });
     f.querySelectorAll('[data-com-central]').forEach((x) => { x.style.display = sel.value ? '' : 'none'; });   // o ponto é de quem usa a Central
+    conferirDia();
   };
+  // 14/12/2026: horário de trabalho no cadastro — a marca mostra o formulário (sem marca, o aviso de que o ponto não conta nada);
+  // marcado e sem nenhum dia, o botão de salvar trava (o erro depois da janela fechar perderia o que foi digitado)
+  const tem = f.querySelector('#h-tem'), forma = f.querySelector('[data-horario-form]'), sem = f.querySelector('[data-horario-sem]');
+  const falta = f.querySelector('[data-horario-dia]'), ok = [...f.querySelectorAll('.modal-acoes button')].pop();
+  function conferirDia() {
+    if (!tem || !falta || !ok) return;
+    const marcas = Object.fromEntries([...f.querySelectorAll('input[type="checkbox"][id^="h-"]')].map((x) => [x.id, x.checked]));
+    const trava = !!sel.value && faltaDiaNoHorario(marcas);
+    ok.disabled = trava; falta.style.display = trava ? '' : 'none';
+  }
+  if (tem && forma && sem) tem.addEventListener('change', () => { forma.style.display = tem.checked ? '' : 'none'; sem.style.display = tem.checked ? 'none' : ''; });
+  f.addEventListener('change', conferirDia);
   sel.addEventListener('change', aplicar);
   aplicar();
-  // 14/12/2026: horário de trabalho no cadastro — a marca mostra o formulário (sem marca, o aviso de que o ponto não conta nada)
-  const tem = f.querySelector('#h-tem'), forma = f.querySelector('[data-horario-form]'), sem = f.querySelector('[data-horario-sem]');
-  if (tem && forma && sem) tem.addEventListener('change', () => { forma.style.display = tem.checked ? '' : 'none'; sem.style.display = tem.checked ? 'none' : ''; });
 }
 const formPerfil = (p = {}, ctx, { comEmail = false, comHorario = false } = {}) => `
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}

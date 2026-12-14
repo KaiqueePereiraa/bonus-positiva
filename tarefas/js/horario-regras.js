@@ -160,7 +160,15 @@ export function blocoHorarioCadastro(atual) {
     <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="h-tem" ${tem ? 'checked' : ''}> Tem horário de trabalho</label>
     <div data-horario-form style="margin-top:8px;${tem ? '' : 'display:none'}">${formHorario(tem ? atual : null)}</div>
     <p class="dica" data-horario-sem style="${tem ? 'display:none' : ''}">Sem horário, o ponto não conta atraso, falta nem banco de horas desta pessoa. Marque e escolha os dias e o turno.</p>
+    <p class="dica" data-horario-dia style="display:none;color:#b45309;font-weight:700">Escolha pelo menos um dia da semana.</p>
   </fieldset>`;
+}
+
+// marcou "Tem horário" e nenhum dia (nem um dia com horário diferente): o botão de salvar fica travado com o aviso acima,
+// porque o erro só apareceria depois de a janela fechar e o que foi digitado se perderia
+export function faltaDiaNoHorario(c) {
+  if (!c['h-tem']) return false;
+  return !DIAS.some(([n]) => c[`h-d${n}`] || c[`h-x${n}`]);
 }
 
 // campos do modal → o que fazer: nada (sem marca e sem horário, ou igual ao de hoje), salvar (novo ou mudou), tirar (tinha e desmarcou), erro
