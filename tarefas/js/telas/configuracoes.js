@@ -1,20 +1,20 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261214185822';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214185822';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214185822';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214185822';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214185822';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214185822';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214185822';
-import { cartaoChaves } from './_evo-chave.js?v=20261214185822';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261214185822';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214185822';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214185822';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214185822';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214185822';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214185822';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261214185822';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261214185822';
+import * as dados from '../dados.js?v=20261214193329';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214193329';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214193329';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214193329';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214193329';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214193329';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214193329';
+import { cartaoChaves } from './_evo-chave.js?v=20261214193329';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261214193329';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214193329';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214193329';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214193329';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214193329';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214193329';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro } from '../horario-regras.js?v=20261214193329';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261214193329';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -101,7 +101,7 @@ async function horarios(el, ctx) {
     </div>
     <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Horário de cada pessoa</h3>
       ${noPadrao ? `<p class="dica">${noPadrao === 1 ? '1 pessoa ainda não tem' : `${noPadrao} pessoas ainda não têm`} horário próprio. Sem ele, o ponto não conta atraso, falta nem banco de horas
-        (o Kanban usa o horário da academia). Toque em "Mudar" e salve o turno de cada uma.</p>` : ''}
+        (o Kanban usa o horário da academia). Toque em "Mudar" e salve o turno de cada uma (ou em Usuários → Editar, no cadastro da pessoa).</p>` : ''}
       ${r.pessoas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Unidade</th><th>Horário</th><th></th></tr></thead><tbody>
       ${r.pessoas.map((p) => `<tr><td class="nome">${esc(p.nome)}</td><td>${esc(unidade(p.unidade))}</td>
         <td>${p.horario?.padrao ? '<span class="selo laranja" title="O Kanban usa o horário da academia; o ponto espera o horário dela">sem horário próprio</span>'
@@ -133,7 +133,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261214185822').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261214193329').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -234,7 +234,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214185822');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214193329');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -268,11 +268,15 @@ function ligarPapel() {
     const prof = sel.value === 'professor';
     f.querySelectorAll('[data-so="professor"]').forEach((x) => { x.style.display = prof ? '' : 'none'; });
     f.querySelectorAll('[data-nao="professor"]').forEach((x) => { x.style.display = prof ? 'none' : ''; });
+    f.querySelectorAll('[data-com-central]').forEach((x) => { x.style.display = sel.value ? '' : 'none'; });   // o ponto é de quem usa a Central
   };
   sel.addEventListener('change', aplicar);
   aplicar();
+  // 14/12/2026: horário de trabalho no cadastro — a marca mostra o formulário (sem marca, o aviso de que o ponto não conta nada)
+  const tem = f.querySelector('#h-tem'), forma = f.querySelector('[data-horario-form]'), sem = f.querySelector('[data-horario-sem]');
+  if (tem && forma && sem) tem.addEventListener('change', () => { forma.style.display = tem.checked ? '' : 'none'; sem.style.display = tem.checked ? 'none' : ''; });
 }
-const formPerfil = (p = {}, ctx, { comEmail = false } = {}) => `
+const formPerfil = (p = {}, ctx, { comEmail = false, comHorario = false } = {}) => `
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}
   <label class="campo">Nome<input id="nome" value="${esc(p.nome || '')}"></label>
   <label class="campo">Unidade<select id="unidade">${ctx.ehSuper ? '<option value="">—</option>' : ''}${ctx.unidades.map((u) => `<option value="${u.id}" ${u.id === p.unidade ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}</select></label>
@@ -287,6 +291,7 @@ const formPerfil = (p = {}, ctx, { comEmail = false } = {}) => `
   <label class="campo" data-nao="professor">Controle de Bônus<select id="papel_bonus"><option value="">Sem acesso</option><option value="consultant" ${p.papel_bonus === 'consultant' ? 'selected' : ''}>Consultor</option>${ctx.ehSuper ? `<option value="coordinator" ${p.papel_bonus === 'coordinator' ? 'selected' : ''}>Coordenador</option>` : ''}</select></label>
   <label class="campo" data-nao="professor">Nome nas vendas do bônus (nome completo, igual à EVO)<input id="nome_bonus" list="nomes-evo" value="${esc(p.nome_bonus || '')}"></label>
   ${nomesEvo.length ? `<datalist id="nomes-evo">${nomesEvo.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
+  ${comHorario ? blocoHorarioCadastro(p.horario) : ''}
   <label class="campo" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ativo" ${p.ativo !== false ? 'checked' : ''}> Ativo</label>`;
 
 // Campos do formulário → colunas de profiles (null quando vazio). Devolve null se o WhatsApp for inválido.
@@ -325,15 +330,42 @@ const rotuloCentral = (p, ctx) => {
   return `Coordenador<span class="sub">${us ? esc(us) : 'sem unidade'}</span>`;
 };
 
+// 14/12/2026 (Kaique: "talvez dentro do próprio cadastro da pessoa colocar a escala"): o horário de trabalho (o mesmo do "Mudar" de
+// Horários e ponto) fica no Convidar/Editar. Os avisos vêm ANTES de gravar qualquer coisa (desistir não salva nada pela metade):
+// horário que não cabe na jornada (418) e tirar o horário de quem tinha. Quem não tem acesso à Central fica fora (o ponto é de quem usa).
+async function confirmarHorario(plano, nome, limite) {
+  if (plano.acao === 'erro') { toast(plano.erro, 'erro'); return false; }
+  if (plano.acao === 'salvar') {
+    const av = avisosDoHorario(plano.horario, limite);
+    return !av.length || confirmar('Este horário não cabe na jornada',
+      `Ele ${av.join('; ')}. Quem bate ponto com ele aparece no "Para resolver" até o horário ser ajustado. Salvar mesmo assim?`, 'Salvar mesmo assim');
+  }
+  if (plano.acao === 'tirar') {
+    return confirmar(`Tirar o horário de ${nome || 'esta pessoa'}?`,
+      'Sem horário próprio, o ponto não conta atraso, falta nem banco de horas dela até você cadastrar de novo. O Kanban passa a usar o horário da academia.', 'Tirar o horário');
+  }
+  return true;
+}
+async function gravarHorario(id, plano) {
+  if (plano.acao !== 'salvar' && plano.acao !== 'tirar') return '';
+  try { await dados.equipeHorarioSalvar(id, plano.acao === 'salvar' ? plano.horario : null); return plano.acao === 'salvar' ? ' Horário salvo.' : ' Horário tirado.'; }
+  catch (e) { toast(`A pessoa foi salva, mas o horário não (${e.message || e}). Abra Editar e salve o horário de novo.`, 'erro'); return null; }
+}
+
 async function usuarios(el, ctx) {
-  const [perfis, nomes, profs] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => []), dados.professoresDaAgenda().catch(() => [])]);
+  const [perfis, nomes, profs, hor, cfgPonto] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => []), dados.professoresDaAgenda().catch(() => []),
+    dados.equipeHorarios().catch(() => null), dados.pontoConfig().catch(() => null)]);
   nomesEvo = nomes || [];
   profsAgenda = profs || [];
+  // horário de cada pessoa (sem a lista, o bloco do horário não aparece: não dá para mostrar "sem horário" a quem tem)
+  const horarioDe = hor ? Object.fromEntries((hor.pessoas || []).map((x) => [x.id, x.horario])) : null;
+  const limite = cfgPonto?.jornada?.limite_semana_min || 2520;
+  const semHorario = (p) => horarioDe && p.ativo && p.acesso_tarefas && (p.id in horarioDe) && (!horarioDe[p.id] || horarioDe[p.id].padrao);
   el.innerHTML = `<div class="linha-acoes" style="margin-bottom:14px"><button class="btn verde" data-acao="convidar">+ Convidar pessoa</button>
     <span class="dica">A pessoa recebe um e-mail com o link para criar a própria senha.</span></div>
     ${perfis.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Central</th><th>Bônus</th><th>Divisão</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${perfis.map((p) => `<tr data-id="${p.id}"><td class="nome">${esc(p.nome || '(sem nome)')}${p.ativo ? '' : ' <span class="selo vermelho">inativo</span>'}<span class="sub">${esc(p.email || '')}${p.nome_evo ? ` · EVO: ${esc(p.nome_evo)}` : ''}${p.nome_bonus ? ` · Bônus: ${esc(p.nome_bonus)}` : ''}</span>${nomeForaDaEvo(p, nomesEvo) ? `<span class="sub" style="color:var(--texto-perigo);font-weight:700">⚠️ Este nome não aparece em nenhuma venda da EVO. Se ela já vendeu, confira o nome completo (clique em Editar e escolha na lista).</span>` : ''}</td>
-      <td>${rotuloCentral(p, ctx)}</td>
+      <td>${rotuloCentral(p, ctx)}${semHorario(p) ? ' <span class="selo laranja" title="Sem horário de trabalho: o ponto não conta atraso, falta nem banco de horas. Abra Editar.">sem horário</span>' : ''}</td>
       <td>${p.acesso_bonus ? (p.papel_bonus === 'coordinator' ? 'Coordenador' : 'Consultor') : '—'}</td>
       <td>${p.ordem_rodizio ?? '—'}</td><td>${p.whatsapp ? esc(p.whatsapp) : '—'}</td>
       <td class="acoes"><button class="btn sec peq" data-acao="link" title="Envia um e-mail para a pessoa criar ou trocar a senha">Enviar link de acesso</button> ${podeEditar(p, ctx) ? '<button class="btn sec peq" data-acao="editar">Editar</button>' : ''}</td></tr>`).join('')}</tbody></table></div>` : vazio('Nenhum usuário ainda.')}
@@ -342,20 +374,23 @@ async function usuarios(el, ctx) {
     const b = e.target.closest('[data-acao]');
     if (!b) return;
     if (b.dataset.acao === 'convidar') {
-      const aberta = modal('Convidar pessoa', formPerfil({}, ctx, { comEmail: true }),
+      const aberta = modal('Convidar pessoa', formPerfil({}, ctx, { comEmail: true, comHorario: !!horarioDe }),
         { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Enviar convite', valor: 'ok' }] });
       ligarPapel();
       const r = await aberta;
       if (r?.valor !== 'ok') return;
       const perfil = camposPerfil(r.campos, ctx);
       if (!perfil) return;
+      const planoH = horarioDe && perfil.acesso_tarefas ? horarioDoCadastro(r.campos, null) : { acao: 'nada' };
+      if (!(await confirmarHorario(planoH, perfil.nome, limite))) return;
       try {
         const feito = await dados.convidar(r.campos.email, perfil);
         if (perfil.papel_tarefas === 'professor') {   // o nome da agenda vai depois do convite (o convite não leva esse campo)
           try { await dados.atualizarPerfilConferido(feito.id, { professor_evo: r.campos.professor_evo }); }
           catch (e2) { toast(`Convite enviado, mas o professor da agenda não foi ligado (${e2.message || e2}). Clique em Editar e escolha de novo.`, 'erro'); usuarios(el, ctx); return; }
         }
-        toast(`Convite enviado para ${r.campos.email.trim()}.`);
+        const h = await gravarHorario(feito.id, planoH);
+        if (h !== null) toast(`Convite enviado para ${r.campos.email.trim()}.${h}`);
         usuarios(el, ctx);
       } catch (err) { erro(err); }
       return;
@@ -368,17 +403,20 @@ async function usuarios(el, ctx) {
       b.disabled = false;
       return;
     }
-    const aberta = modal(`Editar ${p.nome || p.email}`, formPerfil(p, ctx),
+    const aberta = modal(`Editar ${p.nome || p.email}`, formPerfil({ ...p, horario: horarioDe?.[p.id] }, ctx, { comHorario: !!horarioDe }),
       { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
     ligarPapel();
     const r = await aberta;
     if (r?.valor !== 'ok') return;
     const campos = camposPerfil(r.campos, ctx);
     if (!campos) return;
+    const planoH = horarioDe && campos.acesso_tarefas ? horarioDoCadastro(r.campos, horarioDe[p.id]) : { acao: 'nada' };
+    if (!(await confirmarHorario(planoH, campos.nome || p.nome, limite))) return;
     try {
       const prof = campos.papel_tarefas === 'professor' || p.papel_tarefas === 'professor';
       await (prof ? dados.atualizarPerfilConferido : dados.atualizarPerfil)(p.id, { ...campos, professor_evo: campos.papel_tarefas === 'professor' ? r.campos.professor_evo : null });
-      toast('Usuário atualizado. Recarregue a página para atualizar menus e listas.');
+      const h = await gravarHorario(p.id, planoH);
+      if (h !== null) toast(`Usuário atualizado.${h} Recarregue a página para atualizar menus e listas.`);
       usuarios(el, ctx);
     } catch (err) { erro(err); }
   };

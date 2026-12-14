@@ -12,14 +12,14 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261214185822';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261214185822';
+import * as dados from '../dados.js?v=20261214193329';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261214193329';
 import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261214185822';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261214185822';
-import { mensagemDoContato } from '../cadencia.js?v=20261214185822';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261214185822';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261214185822';   // 09/12/2026: pedidos de explicação do coordenador
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261214193329';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261214193329';
+import { mensagemDoContato } from '../cadencia.js?v=20261214193329';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261214193329';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261214193329';   // 09/12/2026: pedidos de explicação do coordenador
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -105,6 +105,7 @@ async function renderPainel(el, ctx) {
     ${fazer.length ? `<div class="cartao"><h2>O que fazer agora</h2>${fazer.map((f) => `<div class="faixa" style="display:block;margin-bottom:10px;${f.nivel === 'ok' ? 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)' : f.nivel === 'acao' ? 'background:#F4F7FB;border-color:#D8E1EC;color:var(--navy)' : ''}">
         ${esc(f.texto)}${f.mes && f.mes !== p.mes ? ` <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-mes="${esc(f.mes)}">Abrir ${esc(mesNome(f.mes))}</button>` : ''}${f.feedback ? ' <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-fb-ir>Responder</button>' : ''}</div>`).join('')}</div>` : ''}
     ${cartaoContato(lc, nomeUni)}
+    <div id="meu-ponto" style="display:contents"></div>
     <div class="cartao">
       <h2>Minhas experimentais de ${esc(mesNome(p.mes))}</h2>
       ${linhas ? `<div class="linha-acoes" style="margin-bottom:6px;flex-wrap:wrap">${Object.entries(GRUPOS_SITUACAO).map(([k, r]) =>
@@ -126,6 +127,8 @@ async function renderPainel(el, ctx) {
     ${hist ? `<div class="cartao"><h2>Outros meses</h2>${hist}</div>` : ''}`;
 
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
+  // 14/12/2026 (Kaique: "professor, todo mundo entra no ponto"): o Meu ponto do professor, igual ao do Meu dia (só para quem tem código)
+  import('./_meu-ponto.js?v=20261214193329').then((m) => m.montar(el.querySelector('#meu-ponto'))).catch((e) => console.error(e));
   el.querySelectorAll('[data-mes]').forEach((b) => b.addEventListener('click', () => { escolhido = b.dataset.mes; render(el, ctx); }));
   el.querySelectorAll('.num-lista[data-lista]').forEach((b) => b.addEventListener('click', () => {
     const nome = b.dataset.lista;

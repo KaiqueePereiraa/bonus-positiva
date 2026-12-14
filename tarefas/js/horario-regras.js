@@ -142,3 +142,33 @@ export function avisosDoHorario(h, limiteMin = 2520) {
     menor != null && menor < 660 ? `deixa só ${hm(menor)} de descanso entre um dia e o seguinte (mínimo 11 h)` : '',
   ].filter(Boolean);
 }
+
+// ── Horário de trabalho no cadastro da pessoa (14/12/2026, Kaique: "talvez dentro do próprio cadastro da pessoa colocar a escala";
+// "professor, todo mundo entra no ponto") — Usuários → Convidar/Editar. O mesmo formulário do "Mudar" de Horários e ponto,
+// com uma marca "Tem horário de trabalho": sem marca, a pessoa fica sem horário próprio (o ponto não conta atraso, falta nem banco).
+// atual = o horário dela como equipe_horarios devolve ({ ..., padrao: true } = ainda sem horário próprio).
+const temHorarioProprio = (atual) => !!(atual && !atual.padrao);
+const formaHorario = (h) => JSON.stringify({
+  dias: [...(h.dias || [])].map(Number).sort((a, b) => a - b), entrada: h.entrada, saida: h.saida, intervalo_min: Number(h.intervalo_min),
+  por_dia: Object.fromEntries(Object.entries(h.por_dia || {}).sort(([a], [b]) => Number(a) - Number(b))
+    .map(([d, x]) => [String(d), { entrada: x.entrada, saida: x.saida, intervalo_min: Number(x.intervalo_min) }])),
+});
+
+export function blocoHorarioCadastro(atual) {
+  const tem = temHorarioProprio(atual);
+  return `<fieldset class="campo horario-cadastro" data-com-central><legend>Horário de trabalho (ponto)</legend>
+    <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="h-tem" ${tem ? 'checked' : ''}> Tem horário de trabalho</label>
+    <div data-horario-form style="margin-top:8px;${tem ? '' : 'display:none'}">${formHorario(tem ? atual : null)}</div>
+    <p class="dica" data-horario-sem style="${tem ? 'display:none' : ''}">Sem horário, o ponto não conta atraso, falta nem banco de horas desta pessoa. Marque e escolha os dias e o turno.</p>
+  </fieldset>`;
+}
+
+// campos do modal → o que fazer: nada (sem marca e sem horário, ou igual ao de hoje), salvar (novo ou mudou), tirar (tinha e desmarcou), erro
+export function horarioDoCadastro(c, atual) {
+  const tinha = temHorarioProprio(atual);
+  if (!c['h-tem']) return tinha ? { acao: 'tirar' } : { acao: 'nada' };
+  const h = lerHorario(camposHorario(c));
+  if (!h.ok) return { acao: 'erro', erro: h.erro };
+  if (tinha && formaHorario(h.horario) === formaHorario(atual)) return { acao: 'nada' };
+  return { acao: 'salvar', horario: h.horario };
+}
