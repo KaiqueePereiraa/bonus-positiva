@@ -9,8 +9,8 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261214161710">
-<link rel="stylesheet" href="master.css?v=20261214161710">
+<link rel="stylesheet" href="../shared/marca.css?v=20261214161817">
+<link rel="stylesheet" href="master.css?v=20261214161817">
 </head>
 <body>
 <header class="topo">
@@ -80,6 +80,8 @@
     <label class="campo">Valor mensal (R$)<input id="ed-valor" type="number" min="0" step="0.01" placeholder="ex.: 897"></label>
     <label class="campo">Licença vence em<input id="ed-vence" type="date"></label>
     <p class="dica">Deixe a data em branco para não mostrar aviso de vencimento para o gestor.</p>
+    <label class="campo checkbox" id="ed-wa-caixa"><input type="checkbox" id="ed-wa-oficial"> Enviar pelo número oficial da WasFit</label>
+    <p class="dica" id="ed-wa-dica">Só as mensagens da equipe (Seu dia, resumo das 22h, avisos). Desligada, a equipe recebe pelo número que a academia cadastrou; os alunos recebem sempre pelo número da academia.</p>
     <div class="cobranca" id="ed-cobranca"></div>
     <div class="zona-perigo" id="ed-encerrar"></div>
     <div class="acoes"><button class="btn sec" value="cancelar" type="submit">Cancelar</button><button class="btn" value="salvar" type="submit" id="ed-salvar">Salvar</button></div>
@@ -115,6 +117,6 @@
   </form>
 </dialog>
 
-<script type="module" src="master.js?v=20261214161710"></script>
+<script type="module" src="master.js?v=20261214161817"></script>
 </body>
 </html>

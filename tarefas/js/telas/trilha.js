@@ -2,16 +2,17 @@
 // está configurada, a Central abre aqui. Cada passo fica salvo (conta_trilha) e dá para voltar de onde parou; tudo continua
 // editável depois em Configurações e no Bônus → Configurações. O master também pode entrar na academia e ajudar.
 // Banco: migração 401 (trilha_estado, trilha_salvar, trilha_academia, trilha_unidade_salvar/_remover, trilha_ativar).
-import * as dados from '../dados.js?v=20261214161710';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214161710';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214161710';
-import { cartaoChaves } from './_evo-chave.js?v=20261214161710';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214161710';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214161710';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214161710';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214161710';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214161710';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214161710';
+import * as dados from '../dados.js?v=20261214161817';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261214161817';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214161817';
+import { cartaoChaves } from './_evo-chave.js?v=20261214161817';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261214161817';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214161817';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214161817';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214161817';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261214161817';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214161817';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261214161817';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -20,6 +21,7 @@ const PASSOS = [
   { id: 'listas', titulo: 'Listas automáticas', frase: 'Escolha quais listas a Central monta sozinha com os dados da EVO.' },
   { id: 'professores', titulo: 'Professores', frase: 'O que a academia tem (natação, academia ou as duas) e o prazo do treino que gera atenção.' },
   { id: 'bonus', titulo: 'Bônus', frase: 'Valor de cada plano, metas da semana, divisão e extras.' },
+  { id: 'whatsapp', titulo: 'WhatsApp', frase: 'Cadastre o número da academia que manda as mensagens da equipe e dos alunos.' },   // 462
   { id: 'kanban', titulo: 'Kanban da WasFit', frase: 'Ligue o kanban da WasFit à Central pelo endereço (webhook) de cada unidade.' },
   { id: 'revisao', titulo: 'Revisão', frase: 'Confira tudo e ative a academia.' },
 ];
@@ -264,7 +266,17 @@ export async function render(el, ctx, params = []) {
     box.querySelector('[data-pular]').onclick = async () => { try { if (feito('bonus')) proximo(); else { t = await dados.trilhaSalvar('bonus', { pulado: true }, false); proximo(); } } catch (err) { erro(err); } };
   }
 
-  // ── 7. Kanban ──
+  // ── 7. WhatsApp (462, 14/12/2026): o número da academia que manda as mensagens; sem ele, nada sai ──
+  async function passoWhatsapp(box) {
+    box.innerHTML = `<div id="tr-wa">${carregando()}</div><div class="cartao">
+      <p class="dica">A academia começa em <b>modo teste</b>: as mensagens da equipe vão só para o WhatsApp do gestor até você ligar o
+        envio real em Configurações → WhatsApp (lá também ficam o teste e a lista dos envios).</p>
+      ${rodape('Salvar e continuar', true)}</div>`;
+    await cartaoEnvio(box.querySelector('#tr-wa'));
+    ligarRodape(box, () => concluir({}));
+  }
+
+  // ── 8. Kanban ──
   async function passoKanban(box) {
     const ganchos = await dados.kanbanWebhooks().catch(() => []);
     box.innerHTML = `<div class="cartao">
@@ -281,9 +293,10 @@ export async function render(el, ctx, params = []) {
     ligarRodape(box, () => concluir({ colado: box.querySelector('#kb-colado').checked }));
   }
 
-  // ── 8. Revisão ──
-  function passoRevisao(box) {
+  // ── 9. Revisão ──
+  async function passoRevisao(box) {
     const d = t.dados || {};
+    const wa = await whatsappEstado().catch(() => null);
     const resumo = {
       academia: `${esc(t.conta?.nome || '—')} · ${(t.unidades || []).length} unidade(s): ${(t.unidades || []).map((u) => `${esc(u.nome)}${u.grupo ? ` (${nomeGrupo(u.grupo)})` : ''}`).join(', ') || '—'}`,
       equipe: `${t.equipe?.pessoas || 0} pessoa(s): ${t.equipe?.consultoras || 0} consultora(s) e ${t.equipe?.coordenadores || 0} coordenador(es)`,
@@ -291,6 +304,7 @@ export async function render(el, ctx, params = []) {
       listas: `${Object.values(t.listas || {}).filter(Boolean).length} lista(s) automática(s) ligada(s)`,
       professores: esc(resumoTrilhaProfessores(d.professores)),
       bonus: t.conta?.bonus_ativo ? 'ligado' : t.tem_bonus_config ? 'regras salvas, Bônus desligado' : 'regras ainda não salvas',
+      whatsapp: esc(resumoEnvio(wa)),
       kanban: d.kanban?.colado ? 'endereços colados no kanban' : 'endereços ainda não colados',
     };
     box.innerHTML = `<div class="cartao">
@@ -336,7 +350,7 @@ export async function render(el, ctx, params = []) {
     });
     const box = el.querySelector('#tr-passo');
     try {
-      await ({ academia: passoAcademia, equipe: passoEquipe, evo: passoEvo, listas: passoListas, professores: passoProfessores, bonus: passoBonus, kanban: passoKanban, revisao: passoRevisao })[atual](box);
+      await ({ academia: passoAcademia, equipe: passoEquipe, evo: passoEvo, listas: passoListas, professores: passoProfessores, bonus: passoBonus, whatsapp: passoWhatsapp, kanban: passoKanban, revisao: passoRevisao })[atual](box);
       box.querySelectorAll('[data-passo]').forEach((b) => { b.onclick = () => irPara(b.dataset.passo); });
     } catch (err) { erro(err); }
   }

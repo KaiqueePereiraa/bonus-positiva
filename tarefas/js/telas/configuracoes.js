@@ -1,19 +1,20 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261214161710';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214161710';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214161710';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214161710';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214161710';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214161710';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214161710';
-import { cartaoChaves } from './_evo-chave.js?v=20261214161710';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261214161710';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214161710';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214161710';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214161710';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214161710';
-import { montarBonusProfessores } from './_professores-config.js?v=20261214161710';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261214161710';
+import * as dados from '../dados.js?v=20261214161817';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261214161817';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261214161817';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261214161817';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261214161817';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261214161817';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261214161817';
+import { cartaoChaves } from './_evo-chave.js?v=20261214161817';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261214161817';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261214161817';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261214161817';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261214161817';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261214161817';
+import { montarBonusProfessores } from './_professores-config.js?v=20261214161817';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario } from '../horario-regras.js?v=20261214161817';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261214161817';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -132,7 +133,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261214161710').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261214161817').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -233,7 +234,7 @@ async function kanban(el, ctx) {
   });
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214161710');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261214161817');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos);
@@ -508,23 +509,26 @@ async function mensagens(el, ctx) {
 // ── WhatsApp (avisos da equipe pelo Wasfit) ──
 async function whatsapp(el) {
   const [cfg, envios] = await Promise.all([dados.config(), dados.enviosWhatsapp()]);
-  const teste = cfg.whatsapp_modo_teste !== false;
-  el.innerHTML = `<div class="faixa ${teste ? '' : 'urgente'}" style="margin-bottom:16px"><div><b>${teste ? 'Modo teste ligado' : 'Envio real ligado'}</b>
-    ${teste ? 'Todos os avisos vão só para o WhatsApp do administrador.' : 'Os avisos vão para o WhatsApp de cada pessoa.'}</div></div>
+  const teste = cfg.whatsapp_modo_teste !== false;   // 460: cada academia tem o seu; academia nova começa em teste
+  el.innerHTML = `<div id="wa-envio">${carregando()}</div>
+    <div class="faixa ${teste ? '' : 'urgente'}" style="margin-bottom:16px"><div><b>${teste ? 'Modo teste ligado' : 'Envio real ligado'}</b>
+    ${teste ? 'Todos os avisos vão só para o WhatsApp do gestor da academia.' : 'Os avisos vão para o WhatsApp de cada pessoa.'}</div></div>
     <div class="linha-acoes"><button class="btn ${teste ? 'verde' : 'sec'}" id="alternar">${teste ? 'Ligar envio real para a equipe' : 'Voltar para o modo teste'}</button>
     <button class="btn sec" id="testar">Enviar mensagem de teste para mim</button></div>
     <p class="dica" style="margin-top:10px">Resumos automáticos em dias úteis: 8h30 para cada consultora (só se houver algo a fazer) e 22h para o gestor e os coordenadores: o que fazer amanhã, cada consultora, os professores principais e o resultado do dia. Ao importar uma lista, cada consultora é avisada na hora.</p>
     <h2 style="margin:22px 0 10px;font-size:14px">Últimos envios</h2>
     ${envios.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Tipo</th><th>Para</th><th>Status</th></tr></thead><tbody>
       ${envios.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo)}</td><td>${esc(e.telefone)}</td>
-        <td><span class="selo ${e.status === 'enviado' ? 'verde' : e.status === 'falhou' ? 'vermelho' : 'cinza'}">${esc(e.status)}</span>${e.detalhe ? `<span class="sub">${esc(e.detalhe)}</span>` : ''}</td></tr>`).join('')}
+        <td><span class="selo ${e.status === 'enviado' ? 'verde' : e.status === 'falhou' ? 'vermelho' : 'cinza'}">${esc(e.status === 'nao_enviado' ? 'não enviado' : e.status)}</span>${e.detalhe ? `<span class="sub">${esc(e.detalhe)}</span>` : ''}</td></tr>`).join('')}
       </tbody></table></div>` : vazio('Nenhum envio ainda.')}`;
+  const caixaEnvio = el.querySelector('#wa-envio');
+  cartaoEnvio(caixaEnvio).catch((err) => { caixaEnvio.innerHTML = ''; erro(err); });
   el.querySelector('#alternar').onclick = async () => {
     try { await dados.salvarConfig('whatsapp_modo_teste', !teste); toast('Configuração salva.'); whatsapp(el); } catch (err) { erro(err); }
   };
   el.querySelector('#testar').onclick = async (e) => {
     e.target.disabled = true;
-    try { await dados.testarWhatsapp(); toast('Mensagem de teste enviada. Confira seu WhatsApp.'); setTimeout(() => whatsapp(el), 1500); }
+    try { await dados.testarWhatsapp(); toast('Mensagem de teste pedida. Confira seu WhatsApp e a lista abaixo.'); setTimeout(() => whatsapp(el), 1500); }
     catch (err) { erro(err); e.target.disabled = false; }
   };
 }

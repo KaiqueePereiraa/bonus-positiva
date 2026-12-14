@@ -2,11 +2,11 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261214161710';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261214161710';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261214161710';
-import { podeVer } from './equipe-regras.js?v=20261214161710';
-import { montarEquipe } from './equipe.js?v=20261214161710';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261214161817';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261214161817';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261214161817';
+import { podeVer } from './equipe-regras.js?v=20261214161817';
+import { montarEquipe } from './equipe.js?v=20261214161817';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,6 +125,9 @@ function editar(c) {
   $('ed-plano').value = c.plano || '';
   $('ed-valor').value = c.valor_mensal ?? '';
   $('ed-vence').value = c.licenca_vence || '';
+  // 460 (14/12/2026): número oficial da WasFit para a equipe — só dono/master (o botão Editar só aparece para eles; o banco
+  // também recusa quem não é master)
+  $('ed-wa-oficial').checked = !!c.whatsapp_oficial;
   cobrancaHtml(c);
   // LGPD: cópia de tudo e encerramento (a academia fica inativa; os dados são apagados sozinhos 30 dias depois)
   const dm = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '');
@@ -161,6 +164,10 @@ function editar(c) {
     const { error } = await sb.rpc('master_conta_salvar', { p_conta: c.id, p_ativa: $('ed-ativa').value === 'true', p_plano: $('ed-plano').value,
       p_licenca_vence: $('ed-vence').value || null, p_valor_mensal: valor });
     if (error) { $('msg').textContent = error.message; return; }
+    if (pode.editar && $('ed-wa-oficial').checked !== !!c.whatsapp_oficial) {
+      const { error: eWa } = await sb.rpc('master_whatsapp_oficial', { p_conta: c.id, p_ligar: $('ed-wa-oficial').checked });
+      if (eWa) { $('msg').textContent = eWa.message; return; }
+    }
     $('msg').textContent = '';
     await carregar();
   };
