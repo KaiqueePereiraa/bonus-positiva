@@ -9,11 +9,11 @@
 // 14/12/2026 (Kaique: "o baixar planilha para pagamento dos professores ... está muito simples, muito feia ... Algo parecido com os
 // relatórios que a gente tinha de pagamento das meninas da recepção"): o botão principal virou o Relatório de pagamento (documento
 // A4 com os nomes da EVO; relatorio-pagamento-professores.js); a planilha de antes continua no segundo botão.
-import * as dados from '../dados.js?v=20261214163933';
-import { esc, modal, toast, erro, carregando } from '../ui.js?v=20261214163933';
-import { gerarRelatorioPagamento } from '../relatorio-pagamento-professores.js?v=20261214163933';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261214163933';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261214163933';
+import * as dados from '../dados.js?v=20261214164618';
+import { esc, modal, toast, erro, carregando } from '../ui.js?v=20261214164618';
+import { gerarRelatorioPagamento } from '../relatorio-pagamento-professores.js?v=20261214164618';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261214164618';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261214164618';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
