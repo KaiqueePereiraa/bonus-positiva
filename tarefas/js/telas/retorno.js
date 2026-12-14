@@ -1,9 +1,9 @@
 // Retorno do mês — quanto a Central trouxe de volta: alunos que voltaram, cobranças recebidas, matrículas.
 // Conta só o que aconteceu DEPOIS do contato da equipe (quem resolveu sozinho fica à parte, como comparação).
-import * as dados from '../dados.js?v=20261214161539';
-import { esc, toast, erro, nomeMesCap } from '../ui.js?v=20261214161539';
-import { retornoTotais, reais } from '../painel-regras.js?v=20261214161539';
-import { abasRelatorios } from './_comum.js?v=20261214161539';
+import * as dados from '../dados.js?v=20261214161710';
+import { esc, toast, erro, nomeMesCap } from '../ui.js?v=20261214161710';
+import { retornoTotais, parteRetorno, reais } from '../painel-regras.js?v=20261214161710';
+import { abasRelatorios } from './_comum.js?v=20261214161710';
 
 let escolhido = null;
 
@@ -21,8 +21,7 @@ export async function render(el, ctx) {
   const unidades = ctx.unidade ? r.unidades.filter((u) => u.id === ctx.unidade) : r.unidades;
   // (14/12/2026, auditoria de 12/12) o valor da plataforma é da academia inteira: com menos unidades na conta (filtro ou
   // coordenador), o "cada R$ 1" compara com a parte delas (valor ÷ unidades da academia × unidades mostradas)
-  const nTodas = Math.max(todas?.length || 0, r.unidades.length);
-  const parte = nTodas && unidades.length < nTodas ? unidades.length / nTodas : 1;
+  const parte = parteRetorno(unidades.length, r.unidades.length, todas?.length || 0);
   const t = retornoTotais({ ...r, unidades }, parte);
   const fechado = r.fim < hoje && r.fim.slice(0, 7) !== hoje.slice(0, 7);
 

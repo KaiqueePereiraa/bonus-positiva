@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261214161539';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261214161539';
+import { semanaDe } from './regras.js?v=20261214161710';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261214161710';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -222,6 +222,13 @@ export function quadrante(c, medContatos, medTaxa) {
 // Retorno do mês: valor estimado e "cada R$ 1"
 // parte = fração da academia que está na conta (filtro de 1 unidade: 1 ÷ unidades) — o "cada R$ 1" usa a parte da unidade no
 // valor da plataforma (14/12/2026, auditoria de 12/12); `plataforma` continua o valor inteiro (é o que o campo do gestor mostra)
+// parte do valor da plataforma que cabe às unidades mostradas: mostradas ÷ unidades da academia (14/12/2026).
+// recebidas = unidades que retorno_mes trouxe (o coordenador só recebe as dele); daAcademia = todas (0 se a leitura falhou)
+export function parteRetorno(mostradas, recebidas, daAcademia) {
+  const todas = Math.max(daAcademia || 0, recebidas);
+  return todas && mostradas < todas ? mostradas / todas : 1;
+}
+
 export function retornoTotais(r, parte = 1) {
   const cfg = r.config || {};
   const mensalidade = Number(cfg.mensalidade_media) || 0;
