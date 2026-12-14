@@ -4,9 +4,10 @@
 //  • bônus: liga/desliga, R$ por compra no mesmo dia, régua (liga/desliga e %) e o mês de início — vale para o mês inteiro que ainda
 //    não fechou; mês fechado guarda a configuração que usou;
 //  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
-import * as dados from '../dados.js?v=20261214162519';
-import { esc, toast, erro } from '../ui.js?v=20261214162519';
-import { brl, mesNome } from '../professor-regras.js?v=20261214162519';
+//  • (14/12/2026, 471) "Aviso das 7h no WhatsApp do professor": separado, começa desligado; só o gestor geral liga.
+import * as dados from '../dados.js?v=20261214163454';
+import { esc, toast, erro, carregando } from '../ui.js?v=20261214163454';
+import { brl, mesNome, textoCicloAviso } from '../professor-regras.js?v=20261214163454';
 
 // a lista de 15 dias do professor (seção 11, migração 314): no ar desde 07/12/2026; começa desligada em toda academia
 const CONTATO_PRONTO = true;
@@ -52,6 +53,36 @@ export async function montarBonusProfessores(caixa, { titulo = true } = {}) {
         inicio: mes ? `${mes}-01` : null }, CONTATO_PRONTO ? q('#pb-contato').checked : null);
       toast('Salvo. Vale para o mês que ainda não fechou; mês fechado continua com a configuração que usou.');
       await montarBonusProfessores(caixa, { titulo });
+    } catch (err) { btn.disabled = false; erro(err); }
+  });
+  const aviso = document.createElement('div');
+  caixa.appendChild(aviso);
+  montarAvisoProfessores(aviso);
+}
+
+// Aviso das 7h no WhatsApp do professor (471; desenho docs/superpowers/specs/2026-12-14-aviso-7h-professor-design.md, 5.5)
+async function montarAvisoProfessores(caixa) {
+  caixa.innerHTML = carregando('Carregando o aviso das 7h…', 'mini');
+  let c;
+  try { c = await dados.professoresAvisoConfig(); } catch (e) {
+    caixa.innerHTML = '<p class="dica">Não foi possível carregar o aviso das 7h agora.</p>';
+    return;
+  }
+  const pode = !!c.pode_mudar;
+  const ciclo = textoCicloAviso(c);
+  caixa.innerHTML = `<h3 style="margin:18px 0 6px;font-size:14px">Aviso das 7h no WhatsApp do professor</h3>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pa-ligado" ${c.ligado ? 'checked' : ''} ${pode ? '' : 'disabled'}> Ligado</label>
+    <p class="dica">Todo dia às 7h (segunda a sábado) o professor recebe no WhatsApp as experimentais do dia, o resultado do último dia de aula (fechou ou não no mesmo dia) e o que ele precisa resolver na Central. Só recebe quem tem usuário de professor na Central e WhatsApp no cadastro. Aula sem professor na EVO vai para o coordenador da unidade.</p>
+    ${ciclo ? `<p class="dica" style="margin-top:6px"><b>${esc(ciclo)}</b></p>` : ''}
+    ${pode ? '<button class="btn" id="pa-salvar" style="margin-top:12px">Salvar o aviso das 7h</button>'
+      : `<p class="dica" style="margin-top:10px">${c.ligado ? 'Ligado.' : 'Desligado.'} Só o gestor geral muda.</p>`}`;
+  caixa.querySelector('#pa-salvar')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await dados.professoresAvisoConfigSalvar(caixa.querySelector('#pa-ligado').checked);
+      toast('Salvo.');
+      await montarAvisoProfessores(caixa);
     } catch (err) { btn.disabled = false; erro(err); }
   });
 }

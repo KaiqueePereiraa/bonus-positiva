@@ -3,9 +3,9 @@
 // tela — depois de salvo, a linha mostra só quando e por quem. Unidade sem número próprio usa o número geral da academia.
 // Com a chave "número oficial da WasFit" ligada (só a equipe WasFit liga, no painel master), a equipe recebe pelo número da
 // WasFit e o cartão mostra o aviso; os alunos continuam recebendo pelo número da academia.
-import { sb } from '../../../shared/sessao.js?v=20261214162519';
-import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261214162519';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261214162519';
+import { sb } from '../../../shared/sessao.js?v=20261214163454';
+import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261214163454';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261214163454';
 
 const chamar = async (nome, args) => {
   const { data, error } = await sb.rpc(nome, args);
