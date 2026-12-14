@@ -11,11 +11,11 @@
 // (não paga) ou não fechou —, com filtro por professor e por situação e a planilha. Os nomes vêm professor por professor (lista "todas"
 // de cada um e a lista "sem professor"), dois de cada vez, e aparecem conforme chegam; uma resposta que chega depois de sair da tela
 // não escreve nada.
-import * as dados from '../dados.js?v=20261214163454';
-import { esc, nomeMesCap, carregando as logoCarregando } from '../ui.js?v=20261214163454';
-import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261214163454';
-import { baixarCsv, nomeArquivo, numLista, mostrarLista } from './_pessoas.js?v=20261214163454';
-import * as bonusProf from './_bonus-professores.js?v=20261214163454';
+import * as dados from '../dados.js?v=20261214163505';
+import { esc, nomeMesCap, carregando as logoCarregando } from '../ui.js?v=20261214163505';
+import { grupoSituacao, GRUPOS_SITUACAO, situacaoTexto } from '../professor-regras.js?v=20261214163505';
+import { baixarCsv, nomeArquivo, numLista, mostrarLista } from './_pessoas.js?v=20261214163505';
+import * as bonusProf from './_bonus-professores.js?v=20261214163505';
 
 let escolhido = null;
 let geracao = 0;

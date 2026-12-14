@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261214163454">
+<link rel="stylesheet" href="../shared/marca.css?v=20261214163505">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -413,6 +413,9 @@ select:focus{border-color:var(--navy)}
 .kpi-label,.data-table th{text-transform:none;letter-spacing:0;font-weight:600}
 .page-title{font-style:normal;text-transform:none;letter-spacing:-.5px;font-weight:700}
 .data-table tr:hover td{background:var(--muted)}
+/* (11/12/2026) número que abre a lista de quem está nele — o mesmo da Central (css/app.css) */
+.num-lista{background:none;border:none;padding:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.num-lista:hover{text-decoration-style:solid}
 .data-table tr.mine td{background:color-mix(in oklch,var(--primaria) 9%,transparent)}
 .data-table td,.data-table th{border-color:var(--borda)}
 .rank-bar-wrap{background:var(--muted)}
@@ -643,6 +646,19 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
   </div>
 </div>
 
+<!-- MODAL QUEM ESTÁ NESTE NÚMERO (11/12/2026): cada número de vendas, consultoras ou contestações abre a lista -->
+<div class="modal-overlay" id="modal-num-lista">
+  <div class="modal" style="max-width:880px">
+    <h3 id="num-lista-titulo">Quem está neste número</h3>
+    <div class="modal-info" id="num-lista-info"></div>
+    <div id="num-lista-corpo" style="overflow-x:auto"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="num-lista-csv">Baixar planilha</button>
+      <button class="btn-cancel" onclick="closeModal('modal-num-lista')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL DETALHE DA SEMANA (Semanal) -->
 <div class="modal-overlay" id="modal-week-detail">
   <div class="modal" style="max-width:800px">
@@ -658,7 +674,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261214163454';
+import * as motor from '../shared/bonus-motor.js?v=20261214163505';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -922,11 +938,12 @@ async function sbUpdateDispute(d, parte) {
 
 // Operações individuais — vendas sem dono
 async function sbUnassignSale(id, unit) {
-  const res = await db.from('unassigned_sales').upsert({ sale_id: id, unit, month: MONTH }, { onConflict: 'sale_id,unit' });
+  // (14/12/2026, migração 449) o mês está na chave: a renovação do Club repete o código da linha todo mês
+  const res = await db.from('unassigned_sales').upsert({ sale_id: id, unit, month: MONTH }, { onConflict: 'month,sale_id,unit' });
   return checkSbResult(res, 'remoção de dono');
 }
 async function sbReassignSale(id, unit) {
-  const res = await db.from('unassigned_sales').delete().eq('sale_id', id).eq('unit', unit);
+  const res = await db.from('unassigned_sales').delete().eq('sale_id', id).eq('unit', unit).eq('month', MONTH);
   return checkSbResult(res, 'reatribuição');
 }
 
@@ -941,11 +958,11 @@ async function sbAddManualSale(s) {
     ...(s.evo_id ? { evo_id: s.evo_id } : {}),
     counts_goal: s.counts_goal === false ? false : null,
     source: s.source || null,   // 360: 'filtro' = renovação (paga, não conta na meta); vazio = novo ou rematrícula
-  }, { onConflict: 'id' });
+  }, { onConflict: 'conta_id,month,id' });   // 449: academia (preenchida pela unidade no banco) + mês + código da linha
   return checkSbResult(res, 'venda/edição');
 }
 async function sbDeleteManualSale(id) {
-  const res = await db.from('manual_sales').delete().eq('id', id);
+  const res = await db.from('manual_sales').delete().eq('id', id).eq('month', MONTH);   // 449: só no mês aberto
   return checkSbResult(res, 'exclusão');
 }
 
@@ -2259,9 +2276,70 @@ function renderSection(id) {
 // ══════════════════════════════════════════════
 //  OVERVIEW
 // ══════════════════════════════════════════════
+// ══════════════════════════════════════════════
+//  NÚMERO QUE ABRE A LISTA (11/12/2026, Kaique: "Todo número de qualquer coisa tem que ser clicável e saber quem são as
+//  pessoas"): cada número de vendas, lançamentos, consultoras ou contestações abre quem está nele — N linhas para o número N,
+//  com o código do aluno na EVO e o nome. A lista é a mesma que deu o número (já está na página: nada é buscado de novo).
+// ══════════════════════════════════════════════
+const LISTAS_NUM = {};   // por aba: o que cada botão abre (o índice vai no data-ln); a aba zera a sua ao desenhar
+function numLista(painel, n, titulo, itens, modo = 'vendas') {
+  if (!n) return String(n);
+  const k = (LISTAS_NUM[painel] = LISTAS_NUM[painel] || []).push({ titulo, itens, modo }) - 1;
+  return `<button type="button" class="num-lista" data-ln="${painel}:${k}" onclick="abrirNumLista(event,this)" title="Ver quem está neste número">${n}</button>`;
+}
+const codigoAluno = (id) => String(id ?? '').replace(/-\d+$/, '') || '—';   // a 2ª venda da mesma pessoa no mês vem com -2 (sufixarRepetidos)
+const tipoVenda = (s) => s.type === 'new' ? 'Novo' : s.kind === 'upgrade' ? 'Upgrade' : (s.source === 'filtro' ? 'Renovação' : 'Rematrícula');
+// vendas = uma linha por venda (cadastro e conversão da mesma matrícula juntos, como uniqueSaleCount); linhas = um lançamento por
+// linha (como sales.length e roleBreakdown); consultoras = quem tem venda (getConsultants); disputas = contestações
+function linhasNumLista(l) {
+  if (l.modo === 'consultoras') return { cab: ['Consultora', 'Lançamentos', 'Bônus'],
+    linhas: l.itens.map(c => [c.nome, String(c.n), 'R$ ' + money(c.valor)]) };
+  if (l.modo === 'disputas') return { cab: ['Código', 'Aluno', 'Quem contestou', 'Dona da venda', 'Situação'],
+    linhas: l.itens.map(d => { const v = RAW_SALES_TODAS.find(s => s.line_id === d.saleId && s.unit === d.unit) || RAW_SALES.find(s => s.line_id === d.saleId);
+      return [codigoAluno(d.displayId || saleIdFromLine(d.saleId)), (v && v.student) || '—', shortName(d.claimant), shortName(d.originalConsultant),
+        d.status === 'open' ? (d.defense ? 'Esperando a decisão' : 'Esperando a defesa') : 'Decidida']; }) };
+  if (l.modo === 'linhas') return { cab: ['Código', 'Aluno', 'Tipo', 'Papel', 'Consultora', 'Data', 'Bônus'],
+    linhas: l.itens.map(s => [codigoAluno(s.id), s.student || '—', tipoVenda(s), roleLabel(s), shortName(s.consultant), s.date || '', 'R$ ' + money(s.commission || 0)]) };
+  const grupos = new Map();
+  for (const s of l.itens) { const k = s.type + ':' + s.id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(s); }
+  return { cab: ['Código', 'Aluno', 'Tipo', 'Consultora', 'Data', 'Bônus'],
+    linhas: [...grupos.values()].map(ls => [codigoAluno(ls[0].id), ls[0].student || '—', tipoVenda(ls[0]),
+      [...new Set(ls.map(s => shortName(s.consultant)))].join(' + '), ls[0].date || '', 'R$ ' + money(ls.reduce((a, s) => a + (s.commission || 0), 0))]) };
+}
+const RESUMO_NUM = { vendas: ['venda', 'vendas', ' A venda dividida entre cadastro e conversão aparece uma vez.'],
+  linhas: ['lançamento', 'lançamentos', ' Cadastro e conversão da mesma venda são dois lançamentos.'],
+  consultoras: ['consultora', 'consultoras', ''], disputas: ['contestação', 'contestações', ''] };
+function abrirNumLista(ev, b) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }   // dentro do cartão da unidade, o clique não troca de unidade
+  const [painel, k] = String(b.dataset.ln || '').split(':');
+  const l = (LISTAS_NUM[painel] || [])[Number(k)];
+  if (!l) return;
+  const { cab, linhas } = linhasNumLista(l);
+  const [um, varios, obs] = RESUMO_NUM[l.modo] || RESUMO_NUM.vendas;
+  document.getElementById('num-lista-titulo').textContent = l.titulo;
+  document.getElementById('num-lista-info').textContent = `${linhas.length} ${linhas.length === 1 ? um : varios} · ${MONTH}.${obs}`;
+  document.getElementById('num-lista-corpo').innerHTML = linhas.length ? `<table class="data-table">
+    <thead><tr>${cab.map(c => `<th>${escHtml(c)}</th>`).join('')}</tr></thead>
+    <tbody>${linhas.map(r => `<tr>${r.map((c, i) => `<td${i === 1 ? ' class="nome"' : ''}>${escHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    : '<div class="empty-state" style="padding:16px 0"><p>Ninguém nesta lista.</p></div>';
+  document.getElementById('num-lista-csv').onclick = () => baixarCsvNum(l.titulo, cab, linhas);
+  openModal('modal-num-lista');
+}
+function baixarCsvNum(titulo, cab, linhas) {
+  const semFormula = v => { const t = v == null ? '' : String(v); return /^[=+\-@\t\r\n]/.test(t) && !/^[+-]?\d[\d.,]*$/.test(t) ? `'${t}` : t; };
+  const cel = v => `"${semFormula(v).replace(/"/g, '""')}"`;
+  const csv = [cab, ...linhas].map(r => r.map(cel).join(';')).join('\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `${String(titulo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '')}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
 function renderOverview(allSales) {
   const el = document.getElementById('panel-overview');
   const isCoord = session.role === 'coordinator';
+  LISTAS_NUM.overview = [];
+  const nl = (n, titulo, itens, modo) => numLista('overview', n, titulo, itens, modo);
 
   // Consultor: mostra apenas seus próprios dados
   if (!isCoord) {
@@ -2270,7 +2348,12 @@ function renderOverview(allSales) {
     const myRen  = myBreak.ren;
     const myDed  = deductionTotal(session.name, activeUnit);
     const myComm = personTotal(session.name, my, activeUnit);
-    const myDisp = disputes.filter(d=>d.claimant===session.name&&d.status==='open').length;
+    const myDispL = disputes.filter(d=>d.claimant===session.name&&d.status==='open');
+    const myDisp = myDispL.length;
+    const meusCad = my.filter(s=>s.role==='cadastro'||s.role==='completo'), minhasConv = my.filter(s=>s.role==='conversao');
+    const minhasRem = my.filter(s=>s.type==='renewal'&&s.source!=='filtro'), minhasRenF = my.filter(s=>s.type==='renewal'&&s.source==='filtro');
+    const nCad = () => nl(myBreak.cad + myBreak.full, 'Meus cadastros', meusCad, 'linhas'), nConv = () => nl(myBreak.conv, 'Minhas conversões', minhasConv, 'linhas');
+    const nRem = () => nl(myRen, 'Minhas rematrículas', minhasRem, 'linhas'), nRenF = () => nl(myBreak.renF, 'Minhas renovações', minhasRenF, 'linhas');
     const myUnits = [...new Set(my.map(s=>s.unit_label))].join(', ') || '—';
 
     // Gráfico: meus novos vs rematrícula por unidade
@@ -2285,12 +2368,12 @@ function renderOverview(allSales) {
       <div class="my-highlight-bar">
         <div class="mh-name">${session.name}</div>
         <div class="divider"></div>
-        <div class="mh-item"><div class="mh-val">${myBreak.cad + myBreak.full}</div><div class="mh-lbl">Cadastros</div></div>
+        <div class="mh-item"><div class="mh-val">${nCad()}</div><div class="mh-lbl">Cadastros</div></div>
         <div class="divider"></div>
-        <div class="mh-item"><div class="mh-val">${myBreak.conv}</div><div class="mh-lbl">Conversões</div></div>
+        <div class="mh-item"><div class="mh-val">${nConv()}</div><div class="mh-lbl">Conversões</div></div>
         <div class="divider"></div>
-        <div class="mh-item"><div class="mh-val">${myRen}</div><div class="mh-lbl">Rematrículas</div></div>
-        ${myBreak.renF ? `<div class="divider"></div><div class="mh-item"><div class="mh-val">${myBreak.renF}</div><div class="mh-lbl">Renovações</div></div>` : ''}
+        <div class="mh-item"><div class="mh-val">${nRem()}</div><div class="mh-lbl">Rematrículas</div></div>
+        ${myBreak.renF ? `<div class="divider"></div><div class="mh-item"><div class="mh-val">${nRenF()}</div><div class="mh-lbl">Renovações</div></div>` : ''}
         <div class="divider"></div>
         <div class="mh-item"><div class="mh-val">R$&nbsp;${money(myComm)}</div><div class="mh-lbl">Meu Bônus</div></div>
       </div>
@@ -2300,32 +2383,32 @@ function renderOverview(allSales) {
         <div class="kpi-card highlight">
           <div class="kpi-label">Meu Bônus</div>
           <div class="kpi-value">R$ ${money(myComm)}</div>
-          <div class="kpi-sub">${my.length} vendas${myDed>0?` · -R$ ${money(myDed)} em descontos`:''}</div>
+          <div class="kpi-sub">${nl(my.length, 'Meus lançamentos', my, 'linhas')} vendas${myDed>0?` · -R$ ${money(myDed)} em descontos`:''}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Cadastros</div>
-          <div class="kpi-value">${myBreak.cad + myBreak.full}</div>
+          <div class="kpi-value">${nCad()}</div>
           <div class="kpi-sub">R$ ${money(calcCommission(my.filter(s=>s.role==='cadastro'||s.role==='completo')))} · ${parteTexto(my, 0)} da venda nova</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Conversões</div>
-          <div class="kpi-value">${myBreak.conv}</div>
+          <div class="kpi-value">${nConv()}</div>
           <div class="kpi-sub">R$ ${money(calcCommission(my.filter(s=>s.role==='conversao')))} · ${parteTexto(my, 1)} da venda nova</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Rematrículas</div>
-          <div class="kpi-value">${myRen}</div>
+          <div class="kpi-value">${nRem()}</div>
           <div class="kpi-sub">R$ ${money(calcCommission(my.filter(s=>s.type==='renewal'&&s.source!=='filtro')))} · relatório oficial</div>
         </div>
         ${myBreak.renF ? `
         <div class="kpi-card">
           <div class="kpi-label">Renovações</div>
-          <div class="kpi-value">${myBreak.renF}</div>
+          <div class="kpi-value">${nRenF()}</div>
           <div class="kpi-sub">R$ ${money(calcCommission(my.filter(s=>s.type==='renewal'&&s.source==='filtro')))} · renovação, troca e upgrade (não contam pra meta)</div>
         </div>` : ''}
         <div class="kpi-card">
           <div class="kpi-label">Minhas Disputas</div>
-          <div class="kpi-value">${myDisp}</div>
+          <div class="kpi-value">${nl(myDisp, 'Minhas contestações abertas', myDispL, 'disputas')}</div>
           <div class="kpi-sub" style="color:var(--warning)">${myDisp>0?'Aguardando decisão':'Nenhuma pendente'}</div>
         </div>
       </div>
@@ -2362,7 +2445,9 @@ function renderOverview(allSales) {
   const totalRen     = uniqueTypeCount(sales, 'renewal', 'relatorio');
   const totalRenF    = uniqueTypeCount(sales, 'renewal', 'filtro');
   const totalComm    = calcCommission(sales) - allDeductionsTotal(activeUnit);
-  const openDisputes = disputes.filter(d=>d.status==='open' && disputaPedeAtencao(d) && (!activeUnit||d.unit===activeUnit)).length;
+  const abertasL     = disputes.filter(d=>d.status==='open' && disputaPedeAtencao(d) && (!activeUnit||d.unit===activeUnit));
+  const openDisputes = abertasL.length;
+  const novasL = (ss) => ss.filter(s=>s.type==='new'), remL = (ss) => ss.filter(s=>s.type==='renewal'&&s.source!=='filtro'), renFL = (ss) => ss.filter(s=>s.type==='renewal'&&s.source==='filtro');
   const unitTitle    = activeUnit ? UNIT_LABELS[activeUnit] : 'Todas as Unidades';
 
   // Cards por unidade (só na visão "Todas as Unidades")
@@ -2375,43 +2460,43 @@ function renderOverview(allSales) {
         return `<div class="kpi-card" style="cursor:pointer" onclick="switchUnitByKey(${jsArg(uk)})">
           <div class="kpi-label" style="color:var(--navy)">${UNIT_LABELS[uk]}</div>
           <div class="kpi-value" style="font-size:24px">R$ ${money(uc)}</div>
-          <div class="kpi-sub">${uniqueSaleCount(us)} vendas · ${uniqueTypeCount(us,'new')} novos · ${uniqueTypeCount(us,'renewal','relatorio')} rematrículas${usRenF?` · ${usRenF} renovações`:''}</div>
+          <div class="kpi-sub">${nl(uniqueSaleCount(us), `Vendas — ${UNIT_LABELS[uk]}`, us)} vendas · ${nl(uniqueTypeCount(us,'new'), `Alunos novos — ${UNIT_LABELS[uk]}`, novasL(us))} novos · ${nl(uniqueTypeCount(us,'renewal','relatorio'), `Rematrículas — ${UNIT_LABELS[uk]}`, remL(us))} rematrículas${usRenF?` · ${nl(usRenF, `Renovações — ${UNIT_LABELS[uk]}`, renFL(us))} renovações`:''}</div>
         </div>`;
       }).join('')}
     </div>` : '';
 
   el.innerHTML = `
     <p class="page-title">${unitTitle}</p>
-    <p class="page-sub">${MONTH} · ${uniqueSaleCount(sales)} vendas no total</p>
+    <p class="page-sub">${MONTH} · ${nl(uniqueSaleCount(sales), `Vendas — ${unitTitle}`, sales)} vendas no total</p>
     <div class="kpi-grid">
       <div class="kpi-card highlight">
         <div class="kpi-label">Total Bônus</div>
         <div class="kpi-value">R$ ${money(totalComm)}</div>
-        <div class="kpi-sub">${sales.length} lançamentos</div>
+        <div class="kpi-sub">${nl(sales.length, `Lançamentos — ${unitTitle}`, sales, 'linhas')} lançamentos</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label" title="Vendas de aluno novo que contam no Bônus (regras do Bônus — não é a conversão do Comercial)">Alunos novos que pagam bônus</div>
-        <div class="kpi-value">${totalNew}</div>
+        <div class="kpi-value">${nl(totalNew, `Alunos novos que pagam bônus — ${unitTitle}`, novasL(sales))}</div>
         <div class="kpi-sub">R$ ${money(calcCommission(sales.filter(s=>s.type==='new')))} no total</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Rematrículas</div>
-        <div class="kpi-value">${totalRen}</div>
+        <div class="kpi-value">${nl(totalRen, `Rematrículas — ${unitTitle}`, remL(sales))}</div>
         <div class="kpi-sub">R$ ${money(calcCommission(sales.filter(s=>s.type==='renewal'&&s.source!=='filtro')))} · relatório oficial</div>
       </div>
       ${totalRenF ? `
       <div class="kpi-card">
         <div class="kpi-label">Renovações</div>
-        <div class="kpi-value">${totalRenF}</div>
+        <div class="kpi-value">${nl(totalRenF, `Renovações — ${unitTitle}`, renFL(sales))}</div>
         <div class="kpi-sub">R$ ${money(calcCommission(sales.filter(s=>s.type==='renewal'&&s.source==='filtro')))} · renovação, troca e upgrade (não contam pra meta)</div>
       </div>` : ''}
       <div class="kpi-card">
         <div class="kpi-label">Consultores Ativos</div>
-        <div class="kpi-value">${consultants.length}</div>
+        <div class="kpi-value">${nl(consultants.length, `Consultoras com venda — ${unitTitle}`, consultants.map(c => ({ nome: c, n: salesForConsultant(c, sales).length, valor: personTotal(c, sales, activeUnit) })), 'consultoras')}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Disputas Abertas</div>
-        <div class="kpi-value">${openDisputes}</div>
+        <div class="kpi-value">${nl(openDisputes, `Contestações abertas — ${unitTitle}`, abertasL, 'disputas')}</div>
         <div class="kpi-sub" style="color:${openDisputes>0?'var(--texto-aviso)':'var(--texto-sucesso)'}">${openDisputes>0?'Requer atenção':'Tudo ok'}</div>
       </div>
     </div>
@@ -3114,8 +3199,20 @@ function renderSalesTable(sales) {
 // ══════════════════════════════════════════════
 //  RANKING
 // ══════════════════════════════════════════════
+// (11/12/2026) "N cadastros · N conversões…" do ranking: cada número abre os lançamentos da consultora (como roleBreakdown conta)
+function roleBreakdownBotoes(cs, nome) {
+  const b = roleBreakdown(cs), nm = shortName(nome), parts = [];
+  const nb = (n, titulo, f) => numLista('ranking', n, `${nm} — ${titulo}`, cs.filter(f), 'linhas');
+  if (b.cad)  parts.push(`${nb(b.cad, 'cadastros', s => s.role === 'cadastro')} cadastro${b.cad!==1?'s':''}`);
+  if (b.conv) parts.push(`${nb(b.conv, 'conversões', s => s.role === 'conversao')} convers${b.conv!==1?'ões':'ão'}`);
+  if (b.full) parts.push(`${nb(b.full, 'vendas completas', s => s.role === 'completo')} venda${b.full!==1?'s':''} completa${b.full!==1?'s':''}`);
+  if (b.ren)  parts.push(`${nb(b.ren, 'rematrículas', s => s.type === 'renewal' && s.source !== 'filtro')} rematrícula${b.ren!==1?'s':''}`);
+  if (b.renF) parts.push(`${nb(b.renF, 'renovações', s => s.type === 'renewal' && s.source === 'filtro')} renovaç${b.renF!==1?'ões':'ão'}`);
+  return parts.length ? parts.join(' · ') : 'Sem vendas no período';
+}
 function renderRanking(sales) {
   const el = document.getElementById('panel-ranking');
+  LISTAS_NUM.ranking = [];
   const unitTitle = activeUnit ? UNIT_LABELS[activeUnit] : 'Todas as Unidades';
   const consultants = getConsultants(sales);
 
@@ -3127,6 +3224,7 @@ function renderRanking(sales) {
       name: c,
       comm: personTotal(c, sales, activeUnit),
       breakdown: roleBreakdown(cs),
+      vendas: cs,
       total: cs.length,
     };
   }).sort((a,b)=>b.comm-a.comm);
@@ -3146,7 +3244,7 @@ function renderRanking(sales) {
               <div class="rank-name" title="${escHtml(r.name)}">${escHtml(shortName(r.name))}
                 ${r.name===session.name?'<span class="tag" style="background:#e8f5e9;color:#2e7d32;font-size:10px">Você</span>':''}
               </div>
-              <div class="rank-detail">${roleBreakdownText(r.breakdown)}</div>
+              <div class="rank-detail">${roleBreakdownBotoes(r.vendas, r.name)}</div>
             </div>
             <div class="rank-bar-wrap">
               <div class="rank-bar" style="width:${Math.round(r.comm/maxComm*100)}%"></div>
@@ -3155,7 +3253,7 @@ function renderRanking(sales) {
           </div>
         `).join('')}
       </div>
-      ${semDona.length ? `<p style="font-size:13px;color:var(--mid);margin-top:12px">Sem dona (cadastro da IA sem experimental de ninguém): ${semDona.length} lançamento${semDona.length!==1?'s':''} · R$ ${money(calcCommission(semDona))} — fica fora do ranking até alguém contestar e assumir a venda.</p>` : ''}
+      ${semDona.length ? `<p style="font-size:13px;color:var(--mid);margin-top:12px">Sem dona (cadastro da IA sem experimental de ninguém): ${numLista('ranking', semDona.length, 'Sem dona — lançamentos', semDona, 'linhas')} lançamento${semDona.length!==1?'s':''} · R$ ${money(calcCommission(semDona))} — fica fora do ranking até alguém contestar e assumir a venda.</p>` : ''}
     </div>
   `;
 }
@@ -3895,7 +3993,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261214163454'),
+      import('../shared/bonus-config-editor.js?v=20261214163505'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
