@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261214193957';
+import { sb } from '../../shared/sessao.js?v=20261214204313';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -349,9 +349,9 @@ export const professoresBonusLista = ({ mes, lista, professor, unidade }) =>
 export const minhaListaProfessor = () => rpc('minha_lista_professor', { p_como: comoProf });
 // 470 (14/12/2026): o "O que fazer agora" do professor vem do banco (a mesma lista do aviso das 7h no WhatsApp)
 export const professorOQueFazer = () => rpc('professor_o_que_fazer', { p_como: comoProf });
-// 471 (14/12/2026): aviso das 7h do professor no WhatsApp (Configurações → Professores; ligar só o gestor geral)
+// 471 (14/12/2026): aviso do professor no WhatsApp (Configurações → Professores; ligar e o horário só o gestor geral; véspera desde a 476)
 export const professoresAvisoConfig = () => rpc('professores_aviso_config');
-export const professoresAvisoConfigSalvar = (ligado) => rpc('professores_aviso_config_salvar', { p_ligado: ligado });
+export const professoresAvisoConfigSalvar = (ligado, hora) => rpc('professores_aviso_config_salvar', { p_ligado: ligado, p_hora: hora });
 export const professorMarcarContato = (item) => rpc('professor_marcar_contato', { p_item: item });
 export const professoresContatoGestor = () => rpc('professores_contato_gestor', {});
 // LGPD: pedido do titular (admin geral da academia)
