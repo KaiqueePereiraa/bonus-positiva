@@ -8,8 +8,8 @@
 // (professores_bonus_lista) e o relatório avisa que os nomes não vieram. Vale para todas as academias.
 // Sem dados.js aqui (ele não carrega no node): quem chama passa as funções de busca. Testado em
 // tests/relatorio-pagamento-professores.test.js.
-import { esc, carregando, unidadeCurta } from './ui.js?v=20261214155902';
-import { linhasGestor, mesNome } from './professor-regras.js?v=20261214155902';
+import { esc, carregando, unidadeCurta } from './ui.js?v=20261214160258';
+import { linhasGestor, mesNome } from './professor-regras.js?v=20261214160258';
 
 const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(num(v) * 100) / 100;
@@ -169,8 +169,8 @@ export function montarRelatorio({ g = {}, unidade = '', nomeUnidade = (id) => id
   // unidade: a escolhida ou as que aparecem no mês (o coordenador de unidade vê só as dele)
   const ids = [...new Set([...v.professores.flatMap((p) => (p.unidades || []).map((x) => x.u)),
     ...Object.keys(g.sem_professor || {}).filter((u) => !unidade || u === unidade)])];
-  const unidadeTexto = unidade ? nomeUnidade(unidade)
-    : ids.length === 1 ? nomeUnidade(ids[0]) : `Todas as unidades${ids.length ? ` (${ids.map(uniCurta).join(', ')})` : ''}`;
+  const unidadeTexto = unidade ? uniCurta(unidade)
+    : ids.length === 1 ? uniCurta(ids[0]) : `Todas as unidades${ids.length ? ` (${ids.map(uniCurta).join(', ')})` : ''}`;
 
   const outras = contestacoes.filter((c) => !v.professores.some((p) => mesmoProf(p.professor, c.professor)));
   const avisosTopo = [];
