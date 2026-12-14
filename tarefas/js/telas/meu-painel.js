@@ -2,7 +2,8 @@
 // docs/specs/2026-12-03-bonus-professores-design.md, seções 5 e 7). O gestor vê a mesma tela pelo "Ver como professor" (só olhar).
 // Ordem do CLAUDE.md: o valor do mês e o que fazer agora vêm antes; a lista e os números são a prova.
 //  • topo: o bônus do mês (até agora ou fechado), quanto vale a próxima compra no dia e a % do mês (régua ligada: a barra);
-//  • o que fazer agora (no máximo 3): decisão de contestação, conferência aberta, régua, quem não fechou, agenda vazia;
+//  • o que fazer agora (no máximo 5): vem do banco (professor_o_que_fazer, 470), a mesma lista do aviso das 7h no WhatsApp —
+//    feedback esperando a explicação, alunos para chamar, contestação decidida, conferência aberta, régua, quem não fechou;
 //  • minhas experimentais: data, hora, atividade, 1º nome (da EVO na hora, não guardado) e a situação; do dia 1º ao 10 do mês seguinte,
 //    "Esta não foi minha" e "Faltou uma experimental minha" (o banco recusa fora da janela e no "ver como" nada é enviado);
 //  • você × equipe (sem nome de colega), marcos e meses anteriores.
@@ -11,14 +12,14 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261214160840';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261214160840';
-import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, oQueFazer, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261214160840';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261214160840';
-import { mensagemDoContato } from '../cadencia.js?v=20261214160840';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261214160840';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261214160840';   // 09/12/2026: pedidos de explicação do coordenador
+import * as dados from '../dados.js?v=20261214161539';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261214161539';
+import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261214161539';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261214161539';
+import { mensagemDoContato } from '../cadencia.js?v=20261214161539';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261214161539';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261214161539';   // 09/12/2026: pedidos de explicação do coordenador
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -38,7 +39,8 @@ export async function render(el, ctx) {
 }
 
 async function renderPainel(el, ctx) {
-  const [p, lc] = await Promise.all([dados.meuPainelProfessor(escolhido), dados.minhaListaProfessor().catch(() => null)]);
+  const [p, lc, fq] = await Promise.all([dados.meuPainelProfessor(escolhido), dados.minhaListaProfessor().catch(() => null),
+    dados.professorOQueFazer().catch(() => null)]);
   escolhido = p.mes;
   const cfg = p.cfg || {};
   const ativo = !!p.ativo_no_mes;
@@ -46,7 +48,7 @@ async function renderPainel(el, ctx) {
   const nomeUni = (id) => ctx.nomeUnidade(id).replace('Positiva ', '');
   const variasUnidades = new Set((p.linhas || []).map((l) => l.u)).size > 1 || (ctx.unidades || []).length > 1;
   const topo = topoPainel(eu, cfg, { ativo, fechado_em: p.fechado_em, mes: p.mes });
-  const fazer = oQueFazer({ eu, cfg, ativo, janela: p.janela, contestacoes: p.contestacoes || [], contato: lc });
+  const fazer = fq?.itens || [];   // 470: sem resposta do banco, o cartão não aparece
   const nota = agendaNota(p.agenda, [...new Set((p.linhas || []).map((l) => l.u))]);
   const eq = vsEquipe(eu, p.equipe);
   const mc = marcos(p.marcos, eu);
@@ -101,7 +103,7 @@ async function renderPainel(el, ctx) {
         ${eu.pendentes ? ` · ${lista(eu.pendentes, 'pendentes', plural(eu.pendentes, 'pendente', 'pendentes'))}` : ''}</p>` : ''}
     </div>
     ${fazer.length ? `<div class="cartao"><h2>O que fazer agora</h2>${fazer.map((f) => `<div class="faixa" style="display:block;margin-bottom:10px;${f.nivel === 'ok' ? 'background:#F4FAEC;border-color:#D5EDB8;color:var(--dark)' : f.nivel === 'acao' ? 'background:#F4F7FB;border-color:#D8E1EC;color:var(--navy)' : ''}">
-        ${esc(f.texto)}${f.mes && f.mes !== p.mes ? ` <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-mes="${esc(f.mes)}">Abrir ${esc(mesNome(f.mes))}</button>` : ''}</div>`).join('')}</div>` : ''}
+        ${esc(f.texto)}${f.mes && f.mes !== p.mes ? ` <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-mes="${esc(f.mes)}">Abrir ${esc(mesNome(f.mes))}</button>` : ''}${f.feedback ? ' <button class="btn sec" style="padding:4px 10px;font-size:12px;margin-left:6px" data-fb-ir>Responder</button>' : ''}</div>`).join('')}</div>` : ''}
     ${cartaoContato(lc, nomeUni)}
     <div class="cartao">
       <h2>Minhas experimentais de ${esc(mesNome(p.mes))}</h2>
@@ -134,6 +136,11 @@ async function renderPainel(el, ctx) {
         linhas: ls.map((x) => [String(x.id_prospect ?? '—'), primeiro(x.nome), nomeUni(x.unidade), dm(x.data), hh(x.hora), x.atividade || '—', situacaoTexto(x.situacao, x.parte, 0).texto]),
         arquivo: `${nomeArquivo(`${TITULOS[nome] || 'lista'} ${mesNome(p.mes)}`)}.csv` };
     }, 'Buscando os nomes na EVO…');
+  }));
+  // 470: o item do feedback leva ao cartão "Pedidos para você explicar" (no topo; no "ver como" ele não aparece)
+  el.querySelectorAll('[data-fb-ir]').forEach((b) => b.addEventListener('click', () => {
+    if (el.querySelector('.fb-pedidos')) el.querySelector('.fb-pedidos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else toast('Os pedidos aparecem para o professor no topo do painel dele.');
   }));
   el.querySelectorAll('[data-nao-foi]').forEach((b) => b.addEventListener('click', () => naoFoiMinha(p, b.dataset.naoFoi, ctx, el)));
   el.querySelector('#faltou')?.addEventListener('click', () => faltou(p, ctx, el));

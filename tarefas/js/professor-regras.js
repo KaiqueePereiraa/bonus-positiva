@@ -71,19 +71,6 @@ export function diasPrimeiroContato(cadencia) {
   return d >= 7 && d <= 365 ? d : 15;
 }
 
-// o item do "O que fazer agora" (vem antes do bônus: é um aluno que pode sair); null quando não há aluno esperando mensagem
-export function itemContato(l = {}) {
-  const pend = num(l.pendentes), atr = num(l.atrasados);
-  if (!pend) return null;
-  const dias = diasPrimeiroContato(l.cadencia);
-  if (atr) {
-    return { texto: `${plural(atr, 'aluno seu está', 'alunos seus estão')} há mais de ${dias} dias sem vir e sem a sua mensagem: o prazo passou, mande hoje.`,
-      nivel: 'acao', contato: true };
-  }
-  return { texto: `${plural(pend, 'aluno seu não vem', 'alunos seus não vêm')} há mais de ${dias} dias: mande a mensagem até ${diaSemana(l.prazo)}${l.prazo ? ` (${dm(l.prazo)})` : ''}.`,
-    nivel: 'acao', contato: true };
-}
-
 // situação de um aluno da lista: "Mensagem enviada 08/12" · "Prazo passou (11/12)" · "Até sexta (11/12)"
 export function situacaoContato(a = {}) {
   if (a.feito_em) return { texto: `Mensagem enviada ${dm(String(a.feito_em).slice(0, 10))}`, cor: 'verde' };
@@ -102,31 +89,8 @@ export function itemPainelContato(g = {}) {
     rota: '#/professores', chave: `prof-contato:${String(g.hoje || '').slice(0, 10)}`, periodo: 'dia', valor: atr }];
 }
 
-// "O que fazer agora": no máximo 3, nesta ordem — alunos para chamar (lista de 15 dias), contestação decidida, janela aberta, régua,
-// quem não fechou.
-// (A agenda vazia saiu daqui: na Acqua os dias marcados são fim de semana sem aula, um alarme falso todo mês; virou nota da lista, agendaNota.)
-export function oQueFazer({ eu = {}, cfg = {}, ativo, janela = {}, contestacoes = [], contato = null } = {}) {
-  const itens = [];
-  const ic = contato ? itemContato(contato) : null;
-  if (ic) itens.push(ic);
-  for (const c of contestacoes.filter((x) => x.status === 'vale' || x.status === 'nao_vale')) {
-    itens.push(c.status === 'vale'
-      ? { texto: `Sua contestação de ${dm(c.data)} foi aceita${num(c.valor) > 0 ? `: +${brl(c.valor)}` : ''}.`, nivel: 'ok' }
-      : { texto: `Sua contestação de ${dm(c.data)} não foi aceita${c.motivo ? `: ${String(c.motivo).replace(/[.\s]+$/, '')}` : ''}.`, nivel: 'aviso' });
-  }
-  if (janela.aberta && bonusValeNoMes(cfg, janela.mes)) {
-    itens.push({ texto: `Confira ${mesNome(janela.mes)} até o dia 10: se faltou uma experimental sua ou se alguma não foi sua, conteste.`,
-      nivel: 'acao', mes: janela.mes });
-  }
-  if (ativo && cfg.regua_ligada && !eu.passa && num(eu.falta_regua) > 0) {
-    itens.push({ texto: `${num(eu.falta_regua) === 1 ? 'Falta 1 compra' : `Faltam ${num(eu.falta_regua)} compras`} no dia para passar dos ${num(cfg.regua_pct)}%.`, nivel: 'acao' });
-  }
-  const nf = num(eu.nao_fecharam);
-  if (nf > 0) {
-    itens.push({ texto: `${nf === 1 ? '1 pessoa veio e não fechou' : `${nf} pessoas vieram e não fecharam`} no dia este mês. Na próxima experimental, leve a pessoa até a consultora antes de ela ir embora.`, nivel: 'acao' });
-  }
-  return itens.slice(0, 3);
-}
+// "O que fazer agora": saiu daqui em 14/12/2026 (470). A lista vem do banco (professor_o_que_fazer), a mesma do aviso das 7h no
+// WhatsApp; a regra é testada em supabase/tests/professor_fazer.sql.
 
 // nota embaixo da lista: dias do mês em que a agenda da EVO veio vazia nas unidades das aulas dele (o pior entre elas, sem somar a
 // mesma data duas vezes); pode ser dia sem aula, por isso é nota e não pedido
