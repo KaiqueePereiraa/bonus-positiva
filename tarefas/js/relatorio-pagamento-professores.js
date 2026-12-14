@@ -8,8 +8,8 @@
 // (professores_bonus_lista) e o relatório avisa que os nomes não vieram. Vale para todas as academias.
 // Sem dados.js aqui (ele não carrega no node): quem chama passa as funções de busca. Testado em
 // tests/relatorio-pagamento-professores.test.js.
-import { esc, carregando, unidadeCurta } from './ui.js?v=20261214160725';
-import { linhasGestor, mesNome } from './professor-regras.js?v=20261214160725';
+import { esc, carregando, unidadeCurta } from './ui.js?v=20261214160738';
+import { linhasGestor, mesNome } from './professor-regras.js?v=20261214160738';
 
 const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(num(v) * 100) / 100;
@@ -203,7 +203,8 @@ export function montarRelatorio({ g = {}, unidade = '', nomeUnidade = (id) => id
 const CSS = `
   @page { size: A4; margin: 14mm; }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Avenir Next','Avenir','Montserrat','Geist',sans-serif; color:#212B37; font-size:12px; padding:24px; }
+  body { font-family:'Avenir Next','Avenir','Montserrat','Geist',sans-serif; color:#212B37; font-size:12px; padding:24px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .doc-head { display:flex; align-items:center; gap:16px; border-bottom:3px solid #BEF575; padding-bottom:14px; margin-bottom:18px; }
   .doc-head img { height:52px; max-width:180px; object-fit:contain; }
   .doc-head .academia { font-size:18px; font-weight:800; white-space:nowrap; }
