@@ -436,8 +436,18 @@ export function linhasNovos(itens) {
   const dias = (a) => (a.dias == null ? '—' : a.situacao === 'esperando' ? `esperando há ${pl(a.dias, 'dia', 'dias')}`
     : a.primeira_vinda ? `${pl(a.dias, 'dia', 'dias')} até o treino` : `${pl(a.dias, 'dia', 'dias')} do início até o treino`);
   const sit = (a) => (a.situacao === 'fora' ? `Fora da conta: ${a.contrato || 'contrato da lista'}` : SIT_NOVO[a.situacao] || '—');   // 297
+  // 480 (15/12/2026, Kaique: "Deixa ela na lista, mas coloca um aviso [...] que essa pessoa já é inativa e aí pula ela ou não")
+  const inativa = (a) => (a.saiu_em ? ` · ⚠ Pessoa inativa desde ${dmy(a.saiu_em)} (saiu sem o 1º treino)` : '');
   return (itens || []).map((a) => [String(a.id_member), a.nome || '', a.inicio ? dmy(a.inicio) : '—', a.tipo === 're-enrollment' ? 'Rematrícula' : 'Matrícula',
-    a.primeira_vinda ? dmy(a.primeira_vinda) : '—', a.treino_em ? dmy(a.treino_em) : '—', dias(a), sit(a)]);
+    a.primeira_vinda ? dmy(a.primeira_vinda) : '—', a.treino_em ? dmy(a.treino_em) : '—', dias(a), sit(a) + inativa(a)]);
+}
+// 480: na janela da lista, quantos já estão inativos (ninguém sai da lista; o gestor decide se pede o treino ou pula)
+export function avisoInativos(itens) {
+  const n = (itens || []).filter((a) => a?.saiu_em).length;
+  if (!n) return '';
+  return n === 1
+    ? '⚠ 1 pessoa desta lista já está inativa na EVO (saiu da academia sem o 1º treino): está marcada na coluna Situação. Veja se ainda vale pedir o treino ou pule.'
+    : `⚠ ${n} pessoas desta lista já estão inativas na EVO (saíram da academia sem o 1º treino): estão marcadas na coluna Situação. Veja se ainda vale pedir o treino ou pule.`;
 }
 // 297 (07/12/2026, Kaique: "precisa ter um campo para a pessoa falar os contratos que não entram nessa conta igual temos contratos de
 // cross e as pessoas não tem treino"): a lista da academia (config treinos_contratos_fora) = partes do nome do contrato. O banco tira da

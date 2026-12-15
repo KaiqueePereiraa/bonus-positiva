@@ -8,14 +8,14 @@
 //  3. por unidade, os treinos por professor (plano E, 02/12): quem monta mais e menos, prazo acima do limite e a faixa (232), sem série
 //     (291), a carteira de hoje (em dia / vencido / sem treino) e os alunos ativos sem professor, com "Ver alunos".
 // Todo número abre a lista de quem está nele (233/235): código e nome da EVO na hora, com planilha.
-import * as dados from '../dados.js?v=20261215092952';
-import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261215092952';
+import * as dados from '../dados.js?v=20261215120741';
+import { esc, vazio, nomeMesCap, dataCurta, toast, erro } from '../ui.js?v=20261215120741';
 import { MIN_ALUNOS, FOLGA, SEM_PROFESSOR, avaliarTreinos, linhasTreinoAlunos, COLUNAS_TREINO_ALUNOS, nomeProfessor, temPrazoLongo,
   MIN_TREINOS_PRAZO, faixaPrazo, LISTAS_TREINO, linhasTreinosMontados, resumoLista, linhasComProfessor, textoSemSerie, temSemSerie, avaliarNovos,
-  textoMediana, linhasNovos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261215092952';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261215092952';
-import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261215092952';
-import { cliqueProfessor } from './_atencao.js?v=20261215092952';
+  textoMediana, linhasNovos, avisoInativos, COLUNAS_NOVOS, NOVO_RAPIDO_DIAS, NOVO_ESPERA_DIAS, textoSemEntradas, palavrasFora, textoFora, textoCarteiraFora, textoCarteiraVip } from '../professores-regras.js?v=20261215120741';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261215120741';
+import { htmlItem, agoraSP, PROF_SIT, diaSP } from '../atencao-item.js?v=20261215120741';
+import { cliqueProfessor } from './_atencao.js?v=20261215120741';
 
 let escolhido = null;
 const MAX_AVISOS = 5;   // CLAUDE.md: no máximo 5 itens; o resto em "Ver mais"
@@ -229,7 +229,7 @@ function verLista(tr, unidade, professor, lista, ctx, todos = false) {
     const linhas = novo ? linhasNovos(itens) : treino ? linhasTreinosMontados(itens, { metade: lista === 'prazos', sessoes: lista === 'sem_serie' }) : linhasTreinoAlunos(itens);
     return {
       resumo: resumoLista(lista, itens.length, { mesNome: mesMinusculo(tr.mes), semana_de: tr.semana_de, ate: tr.ate, limite: r.limite, unidade: todos }),
-      aviso: r.aviso,
+      aviso: [r.aviso, novo ? avisoInativos(itens) : ''].filter(Boolean).join(' '),   // 480: quem já está inativo fica, com o aviso
       cab: todos ? [cab[0], cab[1], 'Professor', ...cab.slice(2)] : cab,
       linhas: todos ? linhasComProfessor(linhas, itens) : linhas,
       arquivo: `${lista.replace(/_/g, '-')}-${todos ? `unidade-${nomeArquivo(nomeUni(ctx, unidade))}` : sem ? 'sem-professor' : nomeArquivo(nomeProf(professor))}-${String(tr.mes).slice(0, 7)}.csv`,

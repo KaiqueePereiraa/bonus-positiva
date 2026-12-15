@@ -163,4 +163,5 @@ export const NOVIDADES = [
   { em: '2026-12-14', para: 'gestor', texto: 'Configurações → Usuários: o horário de trabalho agora fica no cadastro da pessoa (Convidar e Editar), e quem está sem horário aparece com o selo "sem horário". Os professores também entram no ponto: horário, código e o Meu ponto no painel deles.' },
   { em: '2026-12-15', para: 'gestor', texto: 'Bônus → "Entraram depois do fechamento": cada venda agora tem os botões "Pagar agora" (entra no relatório de pagamento do mês do início) e "Deixar para" o mês em que foi lançada (entra no relatório desse mês). Sem escolha, vai sozinha para o próximo. O relatório de pagamento passa a ter essas vendas, na coluna "Entraram depois", somadas ao total de cada pessoa.' },
   { em: '2026-12-15', para: 'consultora', texto: 'Bônus: na parte "Entraram depois do fechamento", a coluna Pagamento mostra em qual relatório de pagamento cada venda sua entra.' },
+  { em: '2026-12-15', para: 'gestor', texto: 'Treinos dos alunos → 1º treino do aluno novo: quem já está inativo na EVO (saiu sem o 1º treino) continua na lista, com o aviso ⚠ e a data da saída. Você decide se ainda vale pedir o treino ou se pula.' },
 ];
