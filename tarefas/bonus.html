@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261214204313">
+<link rel="stylesheet" href="../shared/marca.css?v=20261215092952">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -674,7 +674,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261214204313';
+import * as motor from '../shared/bonus-motor.js?v=20261215092952';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -864,6 +864,9 @@ async function syncFromSupabase() {
     const { data: dbF } = await db.from('bonus_vendas_faltando').select('*').eq('mes', MONTH).order('criado_em', { ascending: false });
     FALTOU = (dbF || []).filter(r => (!r.unidade || unidadePermitida(r.unidade)) && doAlvo(r));
   } catch(e) { console.warn('bonus_vendas_faltando sync failed', e); }
+
+  // Em qual pagamento entra cada venda que entrou depois do fechamento (479)
+  await carregarAtrasadasPagamento();
 
   // Decisões do coordenador sobre contrato com valor zerado (185) — em try separado, como os descontos
   try {
@@ -1062,25 +1065,53 @@ let RAW_SALES_TODAS = [];   // sem o filtro de unidade do coordenador: a meta da
 // (14/12/2026, migração 450) vendas que "entraram depois do fechamento" (lançadas na EVO depois do fim do mês do início): ficam
 // fora de RAW_SALES — meta, faixa, totais e listas do mês não mudam — e aparecem só na parte própria da Visão geral
 let ATRASADAS = [];
-let ATRASADAS_OUTROS = [];   // coordenador: as dos meses anteriores lançadas desde o mês passado (ainda para pagar)
+let ATRASADAS_OUTROS = [];   // coordenador: as dos 3 meses antes do aberto (as que entram no pagamento deste mês aparecem na Visão geral)
+// (15/12/2026, migração 479) em qual relatório de pagamento cada atrasada entra: "agora" (mês do início) ou "proximo" (mês do
+// lançamento). Linhas de bonus_atrasadas_pagamento dos meses que a página usa; sem linha = próximo pagamento.
+let ATR_PAGAR = [];
 function separarAtrasadas(vendas) {
   const atrasada = (v) => !!v && v.entrou_depois === true;
   RAW_SALES = vendas.filter(v => unidadePermitida(v.unit) && !atrasada(v));
   RAW_SALES_TODAS = vendas.filter(v => !atrasada(v));
   ATRASADAS = vendas.filter(v => atrasada(v) && unidadePermitida(v.unit));
 }
+// mês (rótulo "Novembro/2026") k meses depois (k < 0: antes)
+function mesDesloca(label, k) {
+  const p = parseMonthLabel(label);
+  if (!p) return null;
+  const d = new Date(Date.UTC(p.year, p.month + k, 1));
+  return `${MONTH_NAMES_PT[d.getUTCMonth()]}/${d.getUTCFullYear()}`;
+}
+// próximo pagamento da atrasada = o mês em que foi lançada na EVO (até 2 meses depois do início); sem data, o mês seguinte ao início
+function proximoPagamentoDe(s) {
+  const seguinte = mesDesloca(s.month, 1);
+  const lanc = /^\d{4}-\d{2}/.test(String(s.lancada_em || '')) ? rotuloDoMes(String(s.lancada_em).slice(0, 7) + '-01') : null;
+  const ordem = (m) => { const p = parseMonthLabel(m); return p ? p.year * 100 + p.month : 0; };
+  return lanc && ordem(lanc) > ordem(seguinte) ? lanc : seguinte;
+}
+function escolhaDaAtrasada(s) {
+  return ATR_PAGAR.find(r => r.mes === s.month && r.unidade === s.unit && r.line_id === s.line_id) || null;
+}
+function pagarEmDe(s) {
+  const r = escolhaDaAtrasada(s);
+  return r ? r.pagar_em : proximoPagamentoDe(s);
+}
+// as atrasadas dos 3 meses antes do aberto (até 2 meses de atraso): as que vão para o pagamento deste mês entram nele
 async function carregarAtrasadasOutrosMeses(mesAtual) {
   ATRASADAS_OUTROS = [];
   if (!session || session.role !== 'coordinator') return;
-  // a atrasada lançada desde o 1º do mês passado é de até 2 meses antes do lançamento: os 3 meses antes deste
-  const [a, m] = hojeSPBonus().split('-').map(Number);
-  const mesIso = (k) => new Date(Date.UTC(a, m - 1 - k, 1)).toISOString().slice(0, 10);
-  const meses = [1, 2, 3].map(k => rotuloDoMes(mesIso(k))).filter(x => x !== mesAtual);
-  const desde = mesIso(1);
+  const meses = [1, 2, 3].map(k => mesDesloca(mesAtual, -k)).filter(Boolean);
   try {
     const { data, error } = await db.from('vendas').select('dados').in('mes', meses).eq('dados->>entrou_depois', 'true');
-    if (!error) ATRASADAS_OUTROS = (data || []).map(r => r.dados).filter(v => unidadePermitida(v.unit) && String(v.lancada_em || '') >= desde);
+    if (!error) ATRASADAS_OUTROS = (data || []).map(r => r.dados).filter(v => unidadePermitida(v.unit));
   } catch (_) { /* sem o aviso: o mês de cada uma continua mostrando a parte dele */ }
+}
+async function carregarAtrasadasPagamento() {
+  const meses = [0, 1, 2, 3].map(k => mesDesloca(MONTH, -k)).filter(Boolean);
+  try {
+    const { data, error } = await db.from('bonus_atrasadas_pagamento').select('*').in('mes', meses);
+    if (!error) ATR_PAGAR = (data || []).filter(r => unidadePermitida(r.unidade));
+  } catch (_) { /* sem a tabela: tudo fica no próximo pagamento */ }
 }
 let MONTH      = '';
 let UNIT_KEYS  = [];
@@ -2386,35 +2417,113 @@ function desenharAtrasadas() {
   const lista = atrasadasVisiveis();
   let html = '';
   if (lista.length) {
-    // a mesma venda já na lista do mês (lançada à mão ou incluída pelo coordenador): não paga de novo
-    const doMes = new Set(getFilteredSales(null, { includeUnassigned: true, allUnits: true })
-      .filter(s => s.type === 'renewal').map(s => s.unit + '|' + String(s.id)));
-    const precos = precoAtrasadas(lista).map(s => doMes.has(s.unit + '|' + String(s.id)) ? { ...s, commission: 0, _repetida: true } : s)
-      .sort((a, b) => String(a.lancada_em).localeCompare(String(b.lancada_em)));
+    const precos = precosDasAtrasadas(lista).sort((a, b) => String(a.lancada_em).localeCompare(String(b.lancada_em)));
     const total = precos.reduce((a, s) => a + s.commission, 0);
     const n = numLista('overview', lista.length, 'Entraram depois do fechamento', lista, 'linhas');
+    const prox = [...new Set(precos.map(proximoPagamentoDe))].join(' / ');
+    const somaEm = (m) => precos.filter(s => !s._repetida && pagarEmDe(s) === m).reduce((a, s) => a + s.commission, 0);
+    const destinos = [activeMonth, ...new Set(precos.map(proximoPagamentoDe))].filter((m, i, l) => l.indexOf(m) === i)
+      .map(m => [m, somaEm(m)]).filter(([, v]) => v > 0);
+    const pagamento = (s) => {
+      if (s._repetida) return '—';
+      const destino = pagarEmDe(s), agora = destino === activeMonth, esc = escolhaDaAtrasada(s);
+      if (!isCoord) return `Relatório de ${escHtml(destino)}`;
+      const marca = (sim) => sim ? 'background:var(--primaria,#BEF575);color:#1d2b05;font-weight:800' : 'background:transparent;border:1px solid #d9c08f;color:#3d2e0f';
+      const botao = (escolha, sim, texto) => `<button type="button" class="btn-sm" style="${marca(sim)};margin:0 4px 4px 0"`
+        + ` onclick="escolherPagamentoAtrasada(${jsArg(s.unit)}, ${jsArg(s.line_id)}, '${escolha}')">${sim ? '✓ ' : ''}${escHtml(texto)}</button>`;
+      return botao('agora', agora, `Pagar agora (${activeMonth})`) + botao('proximo', !agora, `Deixar para ${proximoPagamentoDe(s)}`)
+        + (!esc || esc.automatico ? '<div style="font-size:11px;opacity:.8">sem escolha: vai sozinha para o próximo pagamento</div>' : '');
+    };
     const linhas = precos.map(s => `<tr><td>${escHtml(codigoAluno(s.id))}</td><td class="nome">${escHtml(s.student || '—')}</td>${isCoord ? `<td>${escHtml(s.consultant || '—')}</td>` : ''}`
       + `<td style="font-size:12px">${escHtml(s.contract || '')}</td><td>${escHtml(s.date || '')}</td><td>${escHtml(dataBRiso(s.lancada_em))}</td>`
-      + `<td style="text-align:right">${s._repetida ? '<span style="font-size:11px">já está na lista do mês: não pagar de novo</span>' : `R$ ${money(s.commission)}`}</td></tr>`).join('');
+      + `<td style="text-align:right">${s._repetida ? '<span style="font-size:11px">já está na lista do mês: não pagar de novo</span>' : `R$ ${money(s.commission)}`}</td>`
+      + `<td style="font-size:12px">${pagamento(s)}</td></tr>`).join('');
     html += `<div class="atrasadas" style="margin:0 0 18px;padding:14px 16px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;color:#3d2e0f">
       <div style="font-weight:800;margin-bottom:4px">📌 Entraram depois do fechamento: ${n} venda${lista.length !== 1 ? 's' : ''} · R$ ${money(total)}</div>
       <div style="font-size:13px;line-height:1.45;margin-bottom:10px">${isCoord
-        ? `Lançadas na EVO depois do fim de ${escHtml(activeMonth)}, com início neste mês. Não mudam a meta, a faixa nem os totais do mês (o que já foi pago fica igual). <b>Pagar no próximo pagamento.</b>`
-        : 'Suas vendas lançadas na EVO depois do fim do mês, com início neste mês. Não mudam a sua meta; entram no próximo pagamento.'}</div>
-      <table class="data-table"><thead><tr><th>Código</th><th>Aluno</th>${isCoord ? '<th>Consultora</th>' : ''}<th>Contrato</th><th>Início</th><th>Lançada em</th><th style="text-align:right">Valor</th></tr></thead>
+        ? `Lançadas na EVO depois do fim de ${escHtml(activeMonth)}, com início neste mês. Não mudam a meta, a faixa nem os totais do mês. <b>Escolha em qual relatório de pagamento cada uma entra:</b> agora, no de ${escHtml(activeMonth)}, ou no próximo (${escHtml(prox)}). Sem escolha, entra no próximo.`
+        : 'Suas vendas lançadas na EVO depois do fim do mês, com início neste mês. Não mudam a sua meta; a coluna Pagamento diz em qual relatório cada uma entra.'}
+        ${destinos.length ? `<br>${destinos.map(([m, v]) => `R$ ${money(v)} no relatório de ${escHtml(m)}`).join(' · ')}` : ''}</div>
+      <table class="data-table"><thead><tr><th>Código</th><th>Aluno</th>${isCoord ? '<th>Consultora</th>' : ''}<th>Contrato</th><th>Início</th><th>Lançada em</th><th style="text-align:right">Valor</th><th>Pagamento</th></tr></thead>
+      <tbody>${linhas}</tbody></table></div>`;
+    if (isCoord && !SO_OLHAR) guardarPadraoAtrasadas(precos);
+  }
+  // coordenador: as atrasadas de meses anteriores que entram no pagamento DESTE mês (valor guardado quando o mês do início foi aberto)
+  const doPagamento = isCoord ? atrasadasDeOutrosMesesNoPagamento() : [];
+  if (doPagamento.length) {
+    const comValor = doPagamento.filter(s => s._valor != null), semValor = doPagamento.filter(s => s._valor == null);
+    const total = comValor.reduce((a, s) => a + s._valor, 0);
+    const n = numLista('overview', doPagamento.length, `Entram neste pagamento (${activeMonth})`, doPagamento, 'linhas');
+    const mesesSem = [...new Set(semValor.map(s => s.month))];
+    const linhas = doPagamento.map(s => `<tr><td>${escHtml(codigoAluno(s.id))}</td><td class="nome">${escHtml(s.student || '—')}</td><td>${escHtml(s.consultant || '—')}</td>`
+      + `<td style="font-size:12px">${escHtml(s.contract || '')}</td><td>${escHtml(s.month || '')}</td><td>${escHtml(dataBRiso(s.lancada_em))}</td>`
+      + `<td style="text-align:right">${s._valor == null ? '<span style="font-size:11px">valor ainda não calculado</span>' : `R$ ${money(s._valor)}`}</td></tr>`).join('');
+    html += `<div class="atrasadas-outro" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;color:#3d2e0f;font-size:14px">
+      <div style="font-weight:800;margin-bottom:4px">📌 Entram neste pagamento (${escHtml(activeMonth)}): ${n} venda${doPagamento.length !== 1 ? 's' : ''} de meses anteriores que entraram depois do fechamento · R$ ${money(total)}</div>
+      <div style="font-size:13px;line-height:1.45;margin-bottom:10px">Já estão no relatório de pagamento deste mês.${mesesSem.length
+        ? ` Falta calcular o valor de ${semValor.length}: abra ${mesesSem.map(m => `<button type="button" class="btn-sm btn-transfer" onclick="abrirBonusEm('?mes=' + encodeURIComponent(${jsArg(m)}))">Abrir ${escHtml(m)}</button>`).join(' ')} (o valor sai do % da semana em que começou).` : ''}</div>
+      <table class="data-table"><thead><tr><th>Código</th><th>Aluno</th><th>Consultora</th><th>Contrato</th><th>Mês do início</th><th>Lançada em</th><th style="text-align:right">Valor</th></tr></thead>
       <tbody>${linhas}</tbody></table></div>`;
   }
-  // coordenador, em outro mês: as atrasadas recentes dos meses anteriores (para não esquecer de pagar)
-  const outros = isCoord ? ATRASADAS_OUTROS.filter(s => s.month !== activeMonth && (!activeUnit || s.unit === activeUnit)) : [];
-  const porMes = {};
-  outros.forEach(s => { (porMes[s.month] = porMes[s.month] || []).push(s); });
-  for (const [mes, ls] of Object.entries(porMes)) {
-    const n = numLista('overview', ls.length, `Entraram depois do fechamento em ${mes}`, ls, 'linhas');
-    html += `<div class="atrasadas-outro" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;color:#3d2e0f;font-size:14px">
-      📌 ${n} venda${ls.length !== 1 ? 's' : ''} de <b>${escHtml(mes)}</b> entr${ls.length !== 1 ? 'aram' : 'ou'} depois do fechamento: pagar no próximo pagamento.
-      <button type="button" class="btn-sm btn-transfer" onclick="abrirBonusEm('?mes=' + encodeURIComponent(${jsArg(mes)}))">Abrir ${escHtml(mes)}</button></div>`;
-  }
   if (html) { if (el.insertAdjacentHTML) el.insertAdjacentHTML('afterbegin', html); else el.innerHTML = html + el.innerHTML; }
+}
+
+// preço de cada atrasada do mês aberto; a que já está na lista do mês (lançada à mão ou incluída) não paga de novo
+function precosDasAtrasadas(lista) {
+  const doMes = new Set(getFilteredSales(null, { includeUnassigned: true, allUnits: true })
+    .filter(s => s.type === 'renewal').map(s => s.unit + '|' + String(s.id)));
+  return precoAtrasadas(lista).map(s => doMes.has(s.unit + '|' + String(s.id)) ? { ...s, commission: 0, _repetida: true } : s);
+}
+
+// (479) sem escolha, a venda vai sozinha para o próximo pagamento: a página do mês do início guarda esse padrão e o valor (o outro
+// mês não tem como calcular o % da semana). Grava só o que mudou e uma vez por página; nunca troca a escolha feita por alguém.
+const _atrGuardadas = new Set();
+function guardarPadraoAtrasadas(precos) {
+  for (const s of precos) {
+    const valor = Math.round(s.commission * 100) / 100;
+    const r = escolhaDaAtrasada(s);
+    if (r && Math.abs(Number(r.valor) - valor) < 0.005) continue;
+    const chave = `${s.month}|${s.unit}|${s.line_id}|${valor}`;
+    if (_atrGuardadas.has(chave)) continue;
+    _atrGuardadas.add(chave);
+    Promise.resolve(db.rpc('bonus_atrasada_pagar_em', { p_mes: s.month, p_unidade: s.unit, p_line_id: s.line_id, p_escolha: 'proximo', p_valor: valor, p_automatico: true }))
+      .then(({ data, error } = {}) => { if (!error && data) guardarEscolhaLocal(data); })
+      .catch(() => { /* fica para a próxima vez que a página abrir */ });
+  }
+}
+function guardarEscolhaLocal(r) {
+  ATR_PAGAR = ATR_PAGAR.filter(x => !(x.mes === r.mes && x.unidade === r.unidade && x.line_id === r.line_id)).concat([r]);
+}
+
+// o coordenador escolhe: 'agora' (relatório do mês do início) ou 'proximo' (relatório do mês do lançamento)
+async function escolherPagamentoAtrasada(unit, lineId, escolha) {
+  if (soOlhar()) return;   // "ver como consultora": só para olhar
+  const s = precosDasAtrasadas(atrasadasVisiveis()).find(x => x.unit === unit && x.line_id === lineId);
+  if (!s || s._repetida) return;
+  const { data, error } = await db.rpc('bonus_atrasada_pagar_em', { p_mes: s.month, p_unidade: unit, p_line_id: lineId, p_escolha: escolha,
+    p_valor: Math.round(s.commission * 100) / 100, p_automatico: false });
+  if (error) { alert('Não foi possível salvar a escolha: ' + error.message); return; }
+  if (data) guardarEscolhaLocal(data);
+  if (activeSection === 'overview' || !activeSection) renderSection('overview');
+}
+
+// atrasadas dos meses anteriores que entram no pagamento do mês aberto, com o valor guardado (_valor null = ainda não calculado)
+function atrasadasDeOutrosMesesNoPagamento() {
+  return ATRASADAS_OUTROS.filter(s => s.month !== activeMonth && (!activeUnit || s.unit === activeUnit) && pagarEmDe(s) === activeMonth)
+    .map(s => { const r = escolhaDaAtrasada(s); return { ...s, _valor: r ? Number(r.valor) : null }; })
+    .filter(s => s._valor == null || s._valor > 0)
+    .sort((a, b) => String(a.lancada_em).localeCompare(String(b.lancada_em)));
+}
+
+// o que entra no relatório de pagamento do mês aberto: as do mês com "Pagar agora" e as de meses anteriores deixadas para este
+function atrasadasDoPagamento() {
+  const doMes = precosDasAtrasadas(ATRASADAS.filter(s => s.month === activeMonth && (!activeUnit || s.unit === activeUnit)))
+    .filter(s => !s._repetida && s.commission > 0 && pagarEmDe(s) === activeMonth);
+  const outros = atrasadasDeOutrosMesesNoPagamento();
+  return {
+    linhas: [...doMes, ...outros.filter(s => s._valor != null).map(s => ({ ...s, commission: s._valor }))],
+    semValor: outros.filter(s => s._valor == null),
+  };
 }
 
 function renderOverview(allSales) {
@@ -4075,7 +4184,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261214204313'),
+      import('../shared/bonus-config-editor.js?v=20261215092952'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -4535,8 +4644,21 @@ function exportSalesCSV() {
 // resolvidas incluídas). Coordenador apenas — checado aqui além do botão escondido.
 function exportPaymentReport() {
   if (session.role !== 'coordinator') return;
+  const doc = montarRelatorioPagamento();
+  if (!doc) { alert('Nenhuma venda para gerar relatório.'); return; }
+  const w = window.open('', '_blank');
+  if (!w) { alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este site e tente de novo.'); return; }
+  w.document.write(doc);
+  w.document.close();
+}
+
+// O documento do relatório de pagamento do mês aberto (null = nada a pagar). Desde 15/12/2026 (479) leva também as vendas que
+// entraram depois do fechamento escolhidas para este pagamento ("Pagar agora" do mês, ou as de meses anteriores deixadas para este).
+function montarRelatorioPagamento() {
+  if (session.role !== 'coordinator') return null;
   const sales = pricedSales(getFilteredSales(null, {includeUnassigned: false}));
-  if (!sales.length) { alert('Nenhuma venda para gerar relatório.'); return; }
+  const atr = atrasadasDoPagamento();
+  if (!sales.length && !atr.linhas.length && !atr.semValor.length) return null;
 
   const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const brl = v => 'R$ ' + (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
@@ -4546,14 +4668,19 @@ function exportPaymentReport() {
     return s._manual ? 'Manual' : (d ? 'Disputa resolvida' : 'Relatório');
   };
 
-  const consultants = getConsultants(sales)
+  const r2 = v => Math.round(v * 100) / 100;
+  const consultants = [...new Set([...getConsultants(sales), ...getConsultants(atr.linhas)])].sort()
     .map(name => {
       const list = salesForConsultant(name, sales);
+      const atrasadas = salesForConsultant(name, atr.linhas);
+      const atrTotal = r2(atrasadas.reduce((a, s) => a + s.commission, 0));
       const ded  = deductions.filter(d => d.consultant === name && d.month === activeMonth && (!activeUnit || d.unit === activeUnit));
-      return {name, sales: list, ded, dedTotal: deductionTotal(name, activeUnit), total: personTotal(name, sales, activeUnit), b: roleBreakdown(list)};
+      return {name, sales: list, atrasadas, atrTotal, ded, dedTotal: deductionTotal(name, activeUnit),
+        total: r2(personTotal(name, sales, activeUnit) + atrTotal), b: roleBreakdown(list)};
     })
     .sort((a, b) => b.total - a.total);
-  const grandTotal = calcCommission(sales) - allDeductionsTotal(activeUnit);
+  const grandTotal = calcCommission(sales) + calcCommission(atr.linhas) - allDeductionsTotal(activeUnit);
+  const origemAtrasada = s => `Entrou depois do fechamento (início em ${s.month}, lançada em ${dataBRiso(s.lancada_em)})`;
 
   const unitLabel = activeUnit ? UNIT_LABELS[activeUnit] : 'Todas as Unidades';
   const logoSrc   = window.__contaLogo || new URL('../assets/logo-escuro.png', location.href).href;   // logo da academia (conta)
@@ -4568,6 +4695,7 @@ function exportPaymentReport() {
         <td class="num">${c.b.full}</td>
         <td class="num">${c.b.ren}</td>
         <td class="num">${c.b.renF}</td>
+        <td class="num">${c.atrTotal > 0 ? brl(c.atrTotal) : '—'}</td>
         <td class="num" style="color:#c62828">${c.dedTotal > 0 ? '-'+brl(c.dedTotal) : '—'}</td>
         <td class="num strong">${brl(c.total)}</td>
       </tr>`).join('');
@@ -4577,7 +4705,7 @@ function exportPaymentReport() {
       <div class="person-head">
         <div>
           <h3>${esc(c.name)}</h3>
-          <p>${roleBreakdownText(c.b)}${c.dedTotal > 0 ? ` · -${brl(c.dedTotal)} em descontos` : ''}</p>
+          <p>${roleBreakdownText(c.b)}${c.atrasadas.length ? ` · ${c.atrasadas.length} que entr${c.atrasadas.length > 1 ? 'aram' : 'ou'} depois do fechamento` : ''}${c.dedTotal > 0 ? ` · -${brl(c.dedTotal)} em descontos` : ''}</p>
         </div>
         <div class="person-total">${brl(c.total)}</div>
       </div>
@@ -4592,6 +4720,16 @@ function exportPaymentReport() {
             <td>${esc(s.date)}</td>
             <td>${esc(s.unit_label)}</td>
             <td>${origem(s)}</td>
+            <td class="num">${brl(s.commission)}</td>
+          </tr>`).join('')}
+          ${c.atrasadas.map(s => `
+          <tr>
+            <td>${esc(s.student)}</td>
+            <td>${roleLabel(s) || (s.source === 'filtro' ? 'Renovação' : 'Rematrícula (100%)')}</td>
+            <td>${esc(s.contract)}</td>
+            <td>${esc(s.date)}</td>
+            <td>${esc(s.unit_label)}</td>
+            <td>${esc(origemAtrasada(s))}</td>
             <td class="num">${brl(s.commission)}</td>
           </tr>`).join('')}
           ${c.ded.map(d => `
@@ -4632,6 +4770,7 @@ function exportPaymentReport() {
   .person-total { font-size:15px; font-weight:800; color:#BEF575; white-space:nowrap; }
   .subtotal td { background:#F4F8EC; font-weight:800; border:none; }
   .rules { margin-top:26px; font-size:11px; color:#788192; border-top:1px solid #BBC0C9; padding-top:10px; line-height:1.5; }
+  .alerta { margin:0 0 16px; padding:10px 12px; border-radius:8px; background:#FFF7E6; border:1px solid #F5D9A8; color:#3d2e0f; font-size:12px; line-height:1.45; }
   .signatures { display:flex; gap:40px; margin-top:44px; }
   .signatures div { flex:1; border-top:1px solid #212B37; padding-top:6px; font-size:11px; text-align:center; color:#34425C; }
   .print-btn { position:fixed; top:14px; right:14px; padding:10px 18px; background:#212B37; color:#fff; border:none; border-radius:8px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
@@ -4649,12 +4788,16 @@ function exportPaymentReport() {
   </div>
 </div>
 
+${atr.semValor.length ? `<div class="alerta"><strong>Falta calcular o valor de ${atr.semValor.length} venda${atr.semValor.length > 1 ? 's' : ''} que entr${atr.semValor.length > 1 ? 'am' : 'a'} neste pagamento</strong>
+  (entr${atr.semValor.length > 1 ? 'aram' : 'ou'} depois do fechamento: ${atr.semValor.map(s => `${esc(s.student)} · ${esc(s.consultant)} · início em ${esc(s.month)}`).join('; ')}).
+  Para calcular, abra ${[...new Set(atr.semValor.map(s => s.month))].map(esc).join(' e ')} no Bônus e gere este relatório de novo. Fora do total abaixo.</div>` : ''}
+
 <h2>Resumo — quanto pagar a cada pessoa</h2>
 <table>
-  <thead><tr><th>Consultor</th><th class="num">Cadastros</th><th class="num">Conversões</th><th class="num">Completas</th><th class="num">Rematrículas</th><th class="num">Renovações</th><th class="num">Descontos</th><th class="num">Total a Pagar</th></tr></thead>
+  <thead><tr><th>Consultor</th><th class="num">Cadastros</th><th class="num">Conversões</th><th class="num">Completas</th><th class="num">Rematrículas</th><th class="num">Renovações</th><th class="num">Entraram depois</th><th class="num">Descontos</th><th class="num">Total a Pagar</th></tr></thead>
   <tbody>
     ${summaryRows}
-    <tr class="grand"><td colspan="7">TOTAL GERAL — ${esc(activeMonth)}</td><td class="num">${brl(grandTotal)}</td></tr>
+    <tr class="grand"><td colspan="8">TOTAL GERAL — ${esc(activeMonth)}</td><td class="num">${brl(grandTotal)}</td></tr>
   </tbody>
 </table>
 
@@ -4673,7 +4816,9 @@ ${detailSections}
   resolvida" indica venda reatribuída após contestação analisada no sistema. Descontos por não conformidade
   (lançados na aba Vendas, confirmados pela gestão/financeiro antes de aplicar) já estão subtraídos do total —
   o motivo de cada um aparece no detalhamento da pessoa. Bônus de equipe e bônus da Central (Acqua, a partir de
-  dezembro/2026) são pagos à parte — veja a aba Semanal.
+  dezembro/2026) são pagos à parte — veja a aba Semanal. Vendas que "entraram depois do fechamento" (lançadas na EVO depois
+  do fim do mês em que o contrato começou) não mudam a meta nem a faixa: pagam o % da semana em que começaram e entram no
+  relatório escolhido pela coordenação — o do mês do início ("Pagar agora") ou o do mês em que foram lançadas.
 </div>
 
 <div class="signatures">
@@ -4684,11 +4829,7 @@ ${detailSections}
 <script>window.onload = () => setTimeout(() => window.print(), 500);<\/script>
 </body>
 </html>`;
-
-  const w = window.open('', '_blank');
-  if (!w) { alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este site e tente de novo.'); return; }
-  w.document.write(doc);
-  w.document.close();
+  return doc;
 }
 
 // ══════════════════════════════════════════════
