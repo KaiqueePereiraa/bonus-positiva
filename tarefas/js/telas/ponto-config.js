@@ -4,11 +4,12 @@
 //   • tolerância de atraso (CLT art. 58, § 1º: 5 min por batida, 10 no dia) — quem troca é o administrador geral;
 //   • limite de horas da semana (418): o da lei (42 h; 40 h a partir de 16/12/2027) ou menos, se a academia quiser — administrador geral;
 //   • banco de horas (419): o acordo da academia (425: padrão "repor") e de quando vale — administrador geral;
-//   • prêmios do regulamento dos professores (484): ligar e "vale a partir de" — administrador geral.
+//   • prêmios do regulamento dos professores (484): ligar e "vale a partir de" — administrador geral;
+//   • justificativa de falta pelo WhatsApp (492): ligar/desligar (ligar começa no dia) — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261216170317';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261216170317';
-import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261216170317';
+import * as dados from '../dados.js?v=20261216173141';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261216173141';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261216173141';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');
@@ -20,6 +21,7 @@ export async function montar(el, ctx) {
   const jor = cfg.jornada || { limite_semana_min: 2520, lei_min: 2520 };
   const bco = cfg.banco || { acordo: 'repor', desde: null };
   const prm = cfg.premios || { ligado: false, desde: null };
+  const jus = cfg.justificativa || { ligado: false, desde: null };
   const dataBR = (iso) => String(iso || '').split('-').reverse().join('/');
   const recarregar = () => montar(el, ctx);
 
@@ -82,6 +84,15 @@ export async function montar(el, ctx) {
         <label class="campo">Vale a partir de<input class="ctrl" id="pt-prem-desde" type="date" value="${esc(prm.desde || '')}"></label>
         <button class="btn sec peq" id="pt-prem-salvar">Salvar a regra</button></div>`
     : `<p><b>${prm.ligado ? `Ligada${prm.desde ? `, a partir de ${esc(dataBR(prm.desde))}` : ''}` : 'Desligada'}.</b> Quem troca é o administrador geral.</p>`}
+    </div>
+    <div class="cartao" style="margin:14px 0"><h3 style="margin-top:0">Justificativa de falta pelo WhatsApp</h3>
+      <p class="dica">Quando um turno termina sem nenhuma batida, a pessoa recebe no WhatsApp um link para mandar o atestado ou dizer o que aconteceu.
+        Sem resposta em 48 h, conta como falta. O documento aparece em Equipe → Ponto → Para resolver para você decidir.</p>
+      ${cfg.pode_mudar_justificativa ? `<div class="linha-acoes" style="align-items:flex-end">
+        <label class="campo">Justificativa<select class="ctrl" id="pt-just-lig"><option value="1" ${jus.ligado ? 'selected' : ''}>Ligada</option><option value="" ${jus.ligado ? '' : 'selected'}>Desligada</option></select></label>
+        <button class="btn sec peq" id="pt-just-salvar">Salvar</button></div>
+        ${jus.ligado && jus.desde ? `<p class="dica" style="margin-top:6px">Ligada desde ${esc(dataBR(jus.desde))}.</p>` : ''}`
+    : `<p><b>${jus.ligado ? `Ligada${jus.desde ? ` desde ${esc(dataBR(jus.desde))}` : ''}` : 'Desligada'}.</b> Quem troca é o administrador geral.</p>`}
     </div>`;
 
   el.onclick = async (e) => {
@@ -132,6 +143,13 @@ export async function montar(el, ctx) {
         if (ligado && !prm.ligado && !(await confirmar('Ligar a regra de prêmios?', `A partir de ${dataBR(desde)}, cada atraso ou esquecimento de bater o ponto dos professores manda a mensagem no WhatsApp deles e conta para os prêmios do mês. Só ligue com o regulamento assinado.`, 'Ligar'))) return;
         await dados.pontoPremiosSalvar(ligado, desde);
         toast(ligado ? 'Regra de prêmios ligada.' : 'Regra de prêmios desligada.'); return recarregar();
+      }
+      if (b.id === 'pt-just-salvar') {
+        const ligado = !!el.querySelector('#pt-just-lig').value;
+        if (ligado === !!jus.ligado) return toast('Nada mudou.');
+        if (ligado && !(await confirmar('Ligar a justificativa de falta?', 'A partir de hoje, quem tiver um turno sem nenhuma batida recebe no WhatsApp o link para mandar o atestado ou dizer o que aconteceu. Sem resposta em 48 h, conta como falta.', 'Ligar'))) return;
+        await dados.pontoJustificativaConfigSalvar(ligado);
+        toast(ligado ? 'Justificativa de falta ligada.' : 'Justificativa de falta desligada.'); return recarregar();
       }
       if (b.id === 'pt-tol-salvar') {
         await dados.pontoToleranciaSalvar({ por_batida: Number(el.querySelector('#pt-tol-b').value), por_dia: Number(el.querySelector('#pt-tol-d').value) });

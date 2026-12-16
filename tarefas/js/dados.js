@@ -1,6 +1,7 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261216170317';
+import { sb } from '../../shared/sessao.js?v=20261216173141';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261216173141';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -544,3 +545,33 @@ export const pontoPremioResponder = (pessoa, dia, turno, resposta, motivo = null
 export const pontoPremioDesconsiderar = (id, motivo) => rpc('ponto_premio_desconsiderar', { p_id: id, p_motivo: motivo });
 export const meuPontoPremios = (mes = null) => rpc('meu_ponto_premios', { p_mes: mes, p_como: comoId || null });
 SO_LEITURA.add('meu_ponto_premios');
+// Justificativa de falta (492, 16/12/2026): Para resolver, espelho, Configurações e Meu ponto. Abrir o documento registra quem abriu e o
+// lugar de arquivos dá um link de 5 minutos só para essa pessoa; anexar sobe na pasta da justificativa (a regra do lugar confere quem
+// pode). No "Ver como" só a lista do Meu ponto (abrir, anexar e decidir ficam travados).
+export const pontoJustificativaItem = (id) => rpc('ponto_justificativa_item', { p_id: id });
+export const pontoJustificativasPessoa = (pessoa, mes = null) => rpc('ponto_justificativas_pessoa', { p_profile: pessoa, p_mes: mes || null });
+export const pontoJustificativaDecidir = (id, decisao, motivo = null, conduta = false) =>
+  rpc('ponto_justificativa_decidir', { p_id: id, p_decisao: decisao, p_motivo: motivo || null, p_conduta: !!conduta });
+export async function pontoJustificativaArquivoUrl(arquivoId) {
+  const c = await rpc('ponto_justificativa_arquivo', { p_arquivo: arquivoId });
+  if (!c) return null;
+  const { signedUrl } = ok(await sb.storage.from('ponto-justificativas').createSignedUrl(c, 300));
+  return signedUrl;
+}
+// arquivo: { blob, mime } (foto já reduzida a JPEG ou PDF até 5 MB); tipoDoc só quando a falta ainda não tem resposta
+export async function pontoJustificativaAnexar(it, arquivo, tipoDoc = null) {
+  travar();
+  const ext = extensaoDoMime(arquivo.mime);
+  if (!ext) throw new Error('Arquivo inválido. Mande foto (JPG ou PNG) ou PDF de até 5 MB.');
+  const caminho = `${it.caminho_base}${crypto.randomUUID()}.${ext}`;
+  ok(await sb.storage.from('ponto-justificativas').upload(caminho, arquivo.blob, { upsert: false, contentType: arquivo.mime }));
+  return rpc('ponto_justificativa_anexar', { p_id: it.id, p_caminho: caminho, p_mime: arquivo.mime, p_tamanho: arquivo.blob.size, p_tipo_doc: tipoDoc || null });
+}
+export const pontoJustificativaReenviar = (id) => rpc('ponto_justificativa_reenviar', { p_id: id });
+export const pontoJustificativaAfastamento = (pessoa, ate, motivo = null) => rpc('ponto_justificativa_afastamento', { p_profile: pessoa, p_ate: ate, p_motivo: motivo || null });
+export const pontoJustificativaFaltou = (pessoa) => rpc('ponto_justificativa_faltou', { p_profile: pessoa });
+export const pontoJustificativaCriar = (pessoa, dia, turno = null) => rpc('ponto_justificativa_criar', { p_profile: pessoa, p_dia: dia, p_turno: turno ?? null });
+export const pontoJustificativaConfigSalvar = (ligado) => rpc('ponto_justificativa_config_salvar', { p_ligado: !!ligado });
+export const meuPontoJustificativas = () => rpc('meu_ponto_justificativas', { p_como: comoId || null });
+SO_LEITURA.add('meu_ponto_justificativas');
+export const meuPontoJustificar = (id) => rpc('meu_ponto_justificar', { p_id: id });

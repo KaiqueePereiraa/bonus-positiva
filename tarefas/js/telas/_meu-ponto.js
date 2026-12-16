@@ -7,20 +7,24 @@
 // 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
 // depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
 // 484 (16/12/2026): professor com a regra de prêmios ligada vê os prêmios do mês (atrasos, esquecimentos, faltas e o que ainda pode perder).
-import * as dados from '../dados.js?v=20261216170317';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261216170317';
+// 492 (16/12/2026): a falta que ainda pode ser justificada, com o prazo e "Justificar" (gera um link novo e abre a página do link; o do
+// WhatsApp para de valer). No "Ver como consultora" o coordenador vê a lista, com o botão desativado.
+import * as dados from '../dados.js?v=20261216173141';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261216173141';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261216170317';
-import { textoVolta } from '../ponto-regras.js?v=20261216170317';
-import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261216170317';
+} from '../ponto-gestor-regras.js?v=20261216173141';
+import { textoVolta } from '../ponto-regras.js?v=20261216173141';
+import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261216173141';
+import { textoPrazo as prazoJust } from '../justificar-regras.js?v=20261216173141';
 
 export async function montar(box) {
   if (!box) return;
-  let r, pr;
+  let r, pr, js;
   try {
-    [r, pr] = await Promise.all([dados.meuPonto(), dados.meuPontoPremios().catch((e) => { console.error(e); return null; })]);
+    [r, pr, js] = await Promise.all([dados.meuPonto(), dados.meuPontoPremios().catch((e) => { console.error(e); return null; }),
+      dados.meuPontoJustificativas().catch((e) => { console.error(e); return []; })]);
   } catch (e) { console.error(e); return; }
   if (!r?.tem_codigo) { box.innerHTML = ''; return; }
   const soOlhar = !!dados.vendoComo();
@@ -52,7 +56,16 @@ export async function montar(box) {
       ${tabelaDias(linhasEspelho(r.mes_anterior).reverse(), `Ver os dias de ${ma.nome}`)}
       <div class="linha-acoes" style="margin-top:8px">${soOlhar ? '' : `<button class="btn peq" data-mesok="${esc(ma.mes)}" data-nome="${esc(ma.nome)}">Está certo</button>`}
         ${ma.mes.slice(0, 7) < hoje.slice(0, 7) ? pedir({ dia: ma.mes >= minimo ? ma.mes : minimo }) : ''}</div></div>`;
+  // 492: faltas para justificar (e as já mandadas, com a situação)
+  const justs = js || [];
+  const faltas = !justs.length ? '' : `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--borda, #e5e7eb);border-radius:10px">
+      <p style="margin:0"><b>${justs.some((j) => j.pode_justificar || j.situacao === 'aguardando') ? 'Falta para justificar' : 'Sua justificativa de falta'}</b></p>
+      ${justs.map((j) => `<p style="margin:6px 0 0">${esc(j.dias_txt)}: ${esc(j.situacao_txt)}${j.situacao === 'aguardando' && j.prazo ? ` <span class="dica">(responda até ${esc(prazoJust(j.prazo))})</span>` : ''}
+        ${soOlhar ? (j.situacao === 'aguardando' || j.situacao === 'pausada' ? '<button class="btn sec peq" disabled>Justificar</button> <span class="dica">Só a própria pessoa justifica.</span>' : '')
+          : j.pode_justificar ? `<button class="btn peq" data-justificar="${esc(j.id)}">Justificar</button>` : ''}</p>`).join('')}
+      ${soOlhar ? '' : '<p class="dica" style="margin:6px 0 0">"Justificar" abre a página para mandar o atestado ou dizer o que aconteceu (o link que chegou no WhatsApp para de valer).</p>'}</div>`;
   box.innerHTML = `<div class="cartao"><h2>🕒 Meu ponto</h2>
+    ${faltas}
     ${mesPassado}
     ${avisos.map((a) => `<p style="margin:0 0 8px"><b>${esc(a.texto)}</b> ${pedir(a.pre)}</p>`).join('')}
     <p><b>Hoje:</b> ${h.batidas?.length ? `${esc(textoBatidas(h.batidas))} <span class="dica">· ${esc(horas(h.trabalhado_min))} trabalhadas</span>` : 'você ainda não bateu ponto hoje.'}</p>
@@ -76,6 +89,14 @@ export async function montar(box) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.pedir) { await pedirCorrecao(JSON.parse(b.dataset.pedir), () => montar(box)); return; }
+    if (b.dataset.justificar) {
+      const aba = window.open('', '_blank');   // aberta no toque (depois da espera o navegador bloquearia)
+      try {
+        const link = await dados.meuPontoJustificar(b.dataset.justificar);
+        if (aba) { aba.opener = null; aba.location.href = link; } else location.href = link;
+      } catch (err) { aba?.close(); erro(err); }
+      return;
+    }
     if (b.dataset.mesok) {
       const nome = b.dataset.nome || 'o mês';
       if (!(await confirmar(`O seu ponto de ${nome} está certo?`, `Você confirma que as batidas e as horas de ${nome} estão certas. Se o coordenador corrigir algo depois, o Meu ponto pede para você conferir de novo.`, 'Está certo'))) return;

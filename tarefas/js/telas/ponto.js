@@ -12,19 +12,23 @@
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
 //   Com a regra de prêmios ligada (484): "Prêmios do mês (professores)" — a conclusão, uma linha por professor (de quem perdeu mais),
-//   os números abrem os dias com "Desconsiderar"; o turno sem batida entra no Para resolver ("Veio e esqueceu", "Faltou", "Abonado").
+//   os números abrem os dias com "Desconsiderar"; o turno sem batida entra no Para resolver ("Veio e esqueceu" ou "Decidir a falta").
+//   Justificativa de falta (492): o documento que a pessoa mandou pelo link do WhatsApp, a falta que ficou sem aviso e as faltas
+//   pausadas entram no Para resolver ("Ver o documento", "Decidir", "Anexar documento", "Mandar o link de novo", "Férias ou afastamento",
+//   "Faltou"); no espelho, o dia com justificativa tem o botão da situação, que abre a decisão. As janelas ficam em _ponto-justificativa.js.
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261216170317';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261216170317';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216170317';
+import * as dados from '../dados.js?v=20261216173141';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261216173141';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216173141';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, respostaVariosDias, textoVariosDias, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261216170317';
-import { textoHorario } from '../horario-regras.js?v=20261216170317';
-import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261216170317';
+} from '../ponto-gestor-regras.js?v=20261216173141';
+import { textoHorario } from '../horario-regras.js?v=20261216173141';
+import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261216173141';
+import { abrirDecisao, verDocumentos, anexar, perguntarAfastamento } from './_ponto-justificativa.js?v=20261216173141';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -298,6 +302,7 @@ export async function render(el, ctx, params = []) {
   el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${atrasosHtml}${premiosHtml}${bancoHtml}${espelhoHtml}</div>`;
   const tela = el.querySelector('.pt-tela');
   const recarregar = () => render(el, ctx, [el.querySelector('#pt-pessoa')?.value || pessoaSel, el.querySelector('#pt-mes')?.value || mesSel]);
+  const jctx = { dados, modal, confirmar, toast, carregando, erro, eu: ctx.perfil?.id };   // janelas da justificativa de falta (492)
 
   // ── espelho ──
   let esp = null;
@@ -306,9 +311,16 @@ export async function render(el, ctx, params = []) {
     if (!box) return;
     const pessoa = el.querySelector('#pt-pessoa').value, mes = el.querySelector('#pt-mes').value;
     box.innerHTML = carregando('Montando o espelho…', 'medio');
-    try { esp = await dados.pontoEspelho(pessoa, mes); } catch (e) { box.innerHTML = vazio('Não consegui montar o espelho.'); erro(e); return; }
+    let justs = [];
+    try {
+      [esp, justs] = await Promise.all([dados.pontoEspelho(pessoa, mes), dados.pontoJustificativasPessoa(pessoa, mes).catch((e) => { console.error(e); return []; })]);
+    } catch (e) { box.innerHTML = vazio('Não consegui montar o espelho.'); erro(e); return; }
     if (!esp) { box.innerHTML = vazio('Não há espelho desta pessoa neste mês.'); return; }
     const t = esp.totais || {};
+    // 492: o dia com justificativa de falta mostra a situação dela (abre a decisão)
+    const justDia = {};
+    for (const j of justs || []) for (const d of j.dias || []) justDia[d] = j;
+    const btJust = (dia) => (justDia[dia] ? ` <button class="num-lista" data-just="${esc(justDia[dia].id)}" title="Ver a justificativa">${esc(justDia[dia].situacao_txt || 'Justificativa')}</button>` : '');
     const linhas = linhasEspelho(esp);
     const porDia = Object.fromEntries((esp.dias || []).map((d) => [d.dia, d]));
     const hojeD = hojeSP();
@@ -321,7 +333,7 @@ export async function render(el, ctx, params = []) {
       ${linhas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Volta</th><th>Saída</th><th>Trabalhado</th><th>Situação</th><th></th></tr></thead><tbody>
       ${linhas.map((l) => { const d = porDia[l.dia]; return `<tr><td>${esc(l.data)} <span class="dica">${esc(l.semana)}</span></td>
         <td>${bat(d, 'entrada')}</td><td>${bat(d, 'saida_intervalo')}</td><td>${bat(d, 'volta_intervalo')}</td><td>${bat(d, 'saida')}</td>
-        <td>${esc(l.trabalhado)}${l.previsto ? ` <span class="dica">de ${esc(l.previsto)}</span>` : ''}</td><td>${esc(l.situacao)}</td>
+        <td>${esc(l.trabalhado)}${l.previsto ? ` <span class="dica">de ${esc(l.previsto)}</span>` : ''}</td><td>${esc(l.situacao)}${btJust(l.dia)}</td>
         <td>${l.dia <= hojeD ? `<button class="btn sec peq" data-lancar="${l.dia}">+ Lançar</button>` : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : vazio('Nenhum dia de trabalho neste mês ainda.')}`;
   }
@@ -605,6 +617,7 @@ export async function render(el, ctx, params = []) {
         return baixarCsv(csvEspelho(esp), `ponto-${nomeArquivo(esp.pessoa?.nome || 'pessoa')}-${esp.mes}.csv`);
       }
       if (b.dataset.reg) return await abrirBatida(b.dataset.reg, b.dataset.dia);
+      if (b.dataset.just) { if (await abrirDecisao(await dados.pontoJustificativaItem(b.dataset.just), jctx)) recarregar(); return; }
       if (b.dataset.lancar) {
         const pessoa = el.querySelector('#pt-pessoa').value;
         if (await lancar(pessoa, esp?.pessoa?.nome || '', b.dataset.lancar, 'entrada')) recarregar();
@@ -655,6 +668,32 @@ export async function render(el, ctx, params = []) {
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
       // prêmios dos professores (484): turno sem batida
       if (a === 'premio_esqueceu' || a === 'premio_faltou' || a === 'premio_abonado') { if (await responderTurno(it, a.slice(7))) recarregar(); return; }
+      // justificativa de falta (492)
+      if (a === 'ver_doc') return await verDocumentos(it, jctx);
+      if (a === 'decidir') { if (await abrirDecisao(it, jctx)) recarregar(); return; }
+      if (a === 'anexar') {
+        const novo = await anexar(it, jctx);
+        if (!novo) return;
+        await abrirDecisao(novo, jctx);   // com o documento, a falta já fica pronta para decidir
+        return recarregar();
+      }
+      if (a === 'reenviar') {
+        const nome = String(it.pessoa).split(' ')[0];
+        if (!(await confirmar('Mandar o link de novo?', `${nome} recebe no WhatsApp um link novo para mandar o atestado ou dizer o que aconteceu, com 48 h para responder.${it.tipo === 'justificativa_pausada' ? ` Os dias ${it.dias_txt} vão juntos.` : ''}`, 'Mandar'))) return;
+        await dados.pontoJustificativaReenviar(it.tipo === 'justificativa_pausada' ? it.ids?.[0] : it.id);
+        toast(`Link mandado. ${nome} tem 48 h para responder.`); return recarregar();
+      }
+      if (a === 'afastado') { if (await perguntarAfastamento(it, jctx)) recarregar(); return; }
+      if (a === 'faltou_pausa') {
+        const nome = String(it.pessoa).split(' ')[0];
+        if (!(await confirmar(`${nome} faltou?`, `Os dias ${it.dias_txt} contam como falta (descontam). ${nome} recebe a mensagem no WhatsApp.`, 'Faltou'))) return;
+        await dados.pontoJustificativaFaltou(it.pessoa_id); toast('Marcado: faltou.'); return recarregar();
+      }
+      if (a === 'just_criar') {
+        const id = await dados.pontoJustificativaCriar(it.pessoa_id, it.dia, it.turno ?? null);
+        await abrirDecisao(await dados.pontoJustificativaItem(id), jctx);
+        return recarregar();   // a falta saiu do "sem ponto": decidida ou esperando no Para resolver
+      }
     } catch (err) { erro(err); }
   };
   el.querySelector('#pt-atr-mes')?.addEventListener('change', (e) => carregarAtrasos(e.target.value));

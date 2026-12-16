@@ -1,7 +1,8 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261216170317';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261216173141';
+import { acoesJustificativa } from './ponto-justificativa-regras.js?v=20261216173141';
 
 export { TIPOS, textoTipo };
 
@@ -41,7 +42,9 @@ export function acoesDoItem(it) {
   switch (it.tipo) {
     case 'pendente': return [...foto, { acao: 'de_quem', rotulo: 'Dizer de quem é' }, { acao: 'descartar', rotulo: 'Descartar' }];
     case 'incompleto': return [{ acao: 'corrigir', rotulo: 'Lançar a saída' }, { acao: 'visto', rotulo: 'Já resolvi' }];
-    case 'sem_ponto': return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'abonar', rotulo: 'Falta abonada (atestado)' },
+    // 492: professor da regra de prêmios — a falta é decidida pela justificativa (atestado com ou sem o crédito, lei ou falta)
+    case 'sem_ponto': if (it.premio) return [{ acao: 'just_criar', rotulo: 'Decidir a falta' }, { acao: 'corrigir', rotulo: 'Lançar as batidas' }];
+      return [{ acao: 'faltou', rotulo: 'Faltou mesmo' }, { acao: 'abonar', rotulo: 'Falta abonada (atestado)' },
       { acao: 'corrigir', rotulo: 'Lançar as batidas' }, { acao: 'varios', rotulo: 'Vários dias de uma vez' }];   // 429
     case 'atraso':
     case 'intervalo_longo': return [{ acao: 'conversei', rotulo: 'Já conversei' }];
@@ -65,8 +68,11 @@ export function acoesDoItem(it) {
     case 'pedido': return [{ acao: 'aprovar_pedido', rotulo: 'Aprovar' }, { acao: 'recusar_pedido', rotulo: 'Recusar' }, { acao: 'ver_dia', rotulo: 'Abrir o dia' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
     // prêmios dos professores (484): turno sem batida num dia com batida em outro turno — a resposta vira esquecimento, falta ou nada
-    case 'premio_turno': return [{ acao: 'premio_esqueceu', rotulo: 'Veio e esqueceu' }, { acao: 'premio_faltou', rotulo: 'Faltou' },
-      { acao: 'premio_abonado', rotulo: 'Abonado (atestado, lei)' }];
+    // 492: "Faltou" e "Abonado" viraram "Decidir a falta" (a justificativa aplica o regulamento: crédito de saúde, lei, atestado ou falta)
+    case 'premio_turno': return [{ acao: 'premio_esqueceu', rotulo: 'Veio e esqueceu' }, { acao: 'just_criar', rotulo: 'Decidir a falta' }];
+    // justificativa de falta (492): documento para decidir, falta sem aviso e as faltas pausadas
+    case 'justificativa':
+    case 'justificativa_pausada': return acoesJustificativa(it);
     // 423: sem acordo, "Não vou descontar" tira as horas do banco (o "Já resolvi" só escondia o aviso e a dívida voltava)
     case 'banco_deve': {
       const combinar = /Já combinei/.test(it.acao || ''), perdoar = /Não vou descontar/.test(it.acao || '');
@@ -113,7 +119,7 @@ export function textoVariosDias(r, nome, nota) {
 export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
   if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;
-  if (it.tipo === 'premio_turno') return 'decide o Prêmio de Assiduidade e Pontualidade do mês';   // 484
+  if (it.tipo === 'premio_turno' || (it.premio && ['justificativa', 'sem_ponto'].includes(it.tipo))) return 'decide o Prêmio de Assiduidade e Pontualidade do mês';   // 484, 492
   if (!(it.minutos > 0)) return '';
   // 428: dia com mais de 7 dias ainda sem resposta (o mais antigo de cada pessoa, os outros somados)
   if (it.antigo) return `${horas(it.minutos)} de horário que ainda não entrou no banco de horas`;
