@@ -6,9 +6,9 @@
 //   • banco de horas (419): o acordo da academia (425: padrão "repor") e de quando vale — administrador geral;
 //   • prêmios do regulamento dos professores (484): ligar e "vale a partir de" — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261216141902';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261216141902';
-import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261216141902';
+import * as dados from '../dados.js?v=20261216170317';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261216170317';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261216170317';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');

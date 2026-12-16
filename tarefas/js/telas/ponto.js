@@ -14,17 +14,17 @@
 //   Com a regra de prêmios ligada (484): "Prêmios do mês (professores)" — a conclusão, uma linha por professor (de quem perdeu mais),
 //   os números abrem os dias com "Desconsiderar"; o turno sem batida entra no Para resolver ("Veio e esqueceu", "Faltou", "Abonado").
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261216141902';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261216141902';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216141902';
+import * as dados from '../dados.js?v=20261216170317';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261216170317';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216170317';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, respostaVariosDias, textoVariosDias, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261216141902';
-import { textoHorario } from '../horario-regras.js?v=20261216141902';
-import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261216141902';
+} from '../ponto-gestor-regras.js?v=20261216170317';
+import { textoHorario } from '../horario-regras.js?v=20261216170317';
+import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261216170317';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1827">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Justificar falta — WasFit</title>
+<link rel="icon" href="../assets/wasfit/favicon-64.png">
+<!-- Justificativa de falta (16/12/2026, Kaique: "caso o colaborador faltar, ele recebe uma mensagem com um link para subir o atestado
+     ou o documento que justifique a falta, ou falar que não tem"). Abre pelo link do WhatsApp, sem senha: quem vale é o código depois
+     do "#" (nunca vai para o servidor do site). Fala só com a função "ponto-justificar". Nunca mostra o documento de volta. -->
+<link rel="preconnect" href="https://rolmzfaaivyhycugljlm.supabase.co" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/marca.css?v=20261216170317">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+body{font-family:var(--fonte);background:var(--grad-dark);background-attachment:fixed;color:#fff;-webkit-font-smoothing:antialiased;min-height:100vh}
+.tela{display:flex;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+.tela[hidden]{display:none}
+.coluna{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--texto-sobre-escuro);font-size:13px;font-weight:600;margin-bottom:6px}
+.topo img{height:22px;width:auto}
+h2{font-size:26px;font-weight:700;line-height:1.2}
+h3{font-size:16px;font-weight:700;margin-top:6px}
+.sub{color:var(--texto-sobre-escuro);font-size:16px;line-height:1.45}
+.sub b{color:#fff}
+.prazo{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4}
+.prazo.passou{background:oklch(45% .09 80 / .35)}
+.btn{width:100%;border:0;border-radius:18px;padding:17px;font:inherit;font-size:18px;font-weight:700;background:rgba(255,255,255,.1);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);text-align:center;cursor:pointer;display:block}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45}
+.btn.principal{background:var(--grad-brand);color:#0D1827;font-size:19px}
+.btn.leve{background:transparent;box-shadow:none;color:var(--texto-sobre-escuro);font-size:16px;font-weight:600;padding:12px}
+.btn small{display:block;font-size:13px;font-weight:500;opacity:.8;margin-top:3px}
+.escolhas{display:grid;gap:10px;margin-top:4px}
+.tipos{display:grid;gap:8px;border:0}
+.tipos label{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-size:16px;cursor:pointer}
+.tipos input{width:20px;height:20px;accent-color:#15EA9E;flex:none}
+.tipos label:has(input:checked){box-shadow:inset 0 0 0 2px #15EA9E;background:rgba(21,234,158,.08)}
+.pegar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pegar label.btn{font-size:16px;padding:15px 10px}
+.pegar input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pegar label.desligado{opacity:.4;pointer-events:none}
+.lista{list-style:none;display:grid;gap:6px}
+.lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;font-size:15px}
+.lista li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lista button{border:0;background:transparent;color:oklch(80% .14 27);font:inherit;font-size:14px;font-weight:600;padding:4px 6px;flex:none}
+.lista li.foi{color:var(--texto-sobre-escuro)}
+.campo{display:grid;gap:6px;font-size:15px;font-weight:600}
+.campo input,.campo textarea{font:inherit;font-size:17px;font-weight:500;padding:13px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.06);color:#fff;outline:none;width:100%;color-scheme:dark}
+.campo input:focus,.campo textarea:focus{border-color:#15EA9E}
+.campo textarea{min-height:92px;resize:vertical}
+.campo small{color:var(--texto-sobre-escuro);font-weight:500;font-size:13px}
+.turno{background:rgba(255,255,255,.05);border-radius:16px;padding:12px;display:grid;gap:10px}
+.turno b{font-size:15px}
+.horas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.recado{min-height:22px;font-size:15px;font-weight:600;line-height:1.35}
+.recado.erro{color:oklch(80% .14 27)}
+.selo{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:#0D1827;margin:6vh auto 4px}
+.selo.atencao{background:oklch(80% .14 80)}
+.selo svg{width:46px;height:46px}
+#tela-situacao h2,#tela-situacao .sub,#tela-erro h2,#tela-erro .sub{text-align:center}
+.lgpd{text-align:center;font-size:13px;line-height:1.45;color:var(--texto-sobre-escuro);opacity:.85;margin-top:8px}
+.carregador{color:var(--texto-sobre-escuro)}
+.carregador-anel{background:transparent;box-shadow:0 0 0 4px rgba(255,255,255,.1) inset}
+</style>
+</head>
+<body>
+
+<section class="tela" id="tela-inicio"><div class="coluna" id="inicio-carregando"></div></section>
+
+<section class="tela" id="tela-erro" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"></div>
+    <div class="selo atencao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+    <h2 id="erro-titulo">Link fechado</h2>
+    <p class="sub" id="erro-texto"></p>
+    <button class="btn" type="button" id="erro-tentar" hidden>Tentar de novo</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-escolha" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <h2 id="esc-ola"></h2>
+    <p class="sub" id="esc-dias"></p>
+    <p class="prazo" id="esc-prazo"></p>
+    <div class="escolhas">
+      <button class="btn principal" type="button" data-ir="tela-doc">Tenho atestado ou documento</button>
+      <button class="btn" type="button" data-ir="tela-sem">Faltei e não tenho documento</button>
+      <button class="btn" type="button" data-ir="tela-esqueci">Vim e esqueci de bater</button>
+    </div>
+    <p class="lgpd">O documento fica guardado sem acesso público: só a coordenação vê. Ele não aparece de volta nesta página.</p>
+  </div>
+</section>
+
+<section class="tela" id="tela-doc" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <h2>Seu documento</h2>
+    <fieldset class="tipos" id="doc-tipos"><legend class="sub" style="margin-bottom:8px">Qual é o documento?</legend></fieldset>
+    <h3>Foto ou arquivo</h3>
+    <div class="pegar">
+      <label class="btn" id="doc-foto-btn">Tirar foto<input type="file" id="doc-foto" accept="image/*" capture="environment"></label>
+      <label class="btn" id="doc-arquivo-btn">Escolher arquivo<input type="file" id="doc-arquivo" accept="image/*,application/pdf" multiple></label>
+    </div>
+    <ul class="lista" id="doc-lista"></ul>
+    <p class="sub" id="doc-limite" style="font-size:14px"></p>
+    <label class="campo">O documento vale até<input type="date" id="doc-ate"><small>Se for de um dia só, deixe o dia da falta.</small></label>
+    <label class="campo">Quer explicar algo? (opcional)<textarea id="doc-texto" maxlength="500"></textarea></label>
+    <p class="recado" id="doc-recado" role="status"></p>
+    <button class="btn principal" type="button" id="doc-enviar">Enviar</button>
+    <button class="btn leve" type="button" data-voltar>Voltar</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-sem" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <h2>Faltei e não tenho documento</h2>
+    <p class="sub">A falta fica registrada e a coordenação é avisada.</p>
+    <label class="campo">Quer explicar o que aconteceu? (opcional)<textarea id="sem-texto" maxlength="500"></textarea></label>
+    <p class="recado" id="sem-recado" role="status"></p>
+    <button class="btn principal" type="button" id="sem-enviar">Enviar</button>
+    <button class="btn leve" type="button" data-voltar>Voltar</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-esqueci" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <h2>Vim e esqueci de bater</h2>
+    <p class="sub">Diga a hora que chegou e a que saiu. Vira um pedido de correção do ponto para a coordenação aprovar.</p>
+    <div id="esq-turnos" class="escolhas"></div>
+    <label class="campo">Quer explicar algo? (opcional)<textarea id="esq-texto" maxlength="500"></textarea></label>
+    <p class="recado" id="esq-recado" role="status"></p>
+    <button class="btn principal" type="button" id="esq-enviar">Enviar</button>
+    <button class="btn leve" type="button" data-voltar>Voltar</button>
+  </div>
+</section>
+
+<section class="tela" id="tela-situacao" hidden>
+  <div class="coluna">
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="selo" id="sit-selo"></div>
+    <h2 id="sit-titulo"></h2>
+    <p class="sub" id="sit-dias"></p>
+    <p class="sub" id="sit-texto"></p>
+    <button class="btn" type="button" id="sit-mais" hidden>Mandar mais um arquivo</button>
+    <button class="btn principal" type="button" id="sit-doc" hidden>Tenho o documento: mandar agora</button>
+  </div>
+</section>
+
+<script type="module" src="js/justificar.js?v=20261216170317"></script>
+</body>
+</html>

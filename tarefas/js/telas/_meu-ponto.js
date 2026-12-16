@@ -7,14 +7,14 @@
 // 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
 // depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
 // 484 (16/12/2026): professor com a regra de prêmios ligada vê os prêmios do mês (atrasos, esquecimentos, faltas e o que ainda pode perder).
-import * as dados from '../dados.js?v=20261216141902';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261216141902';
+import * as dados from '../dados.js?v=20261216170317';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261216170317';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261216141902';
-import { textoVolta } from '../ponto-regras.js?v=20261216141902';
-import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261216141902';
+} from '../ponto-gestor-regras.js?v=20261216170317';
+import { textoVolta } from '../ponto-regras.js?v=20261216170317';
+import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261216170317';
 
 export async function montar(box) {
   if (!box) return;
