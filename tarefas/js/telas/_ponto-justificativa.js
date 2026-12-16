@@ -6,9 +6,9 @@
 //   • anexar: foto (vira JPEG de até 1600 px) ou PDF de até 5 MB; sem resposta ainda, pergunta o tipo do documento;
 //   • perguntarAfastamento: as faltas pausadas viram férias/afastamento até uma data (no máximo 120 dias).
 // Quem confere permissão e regra é o banco; aqui só se mostra e se confere antes de mandar.
-import { esc } from '../ui.js?v=20261216173141';
-import { podeConfirmar, textoSemAcesso, textoMinhaFalta } from '../ponto-justificativa-regras.js?v=20261216173141';
-import { TIPOS_DOC, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS } from '../justificar-regras.js?v=20261216173141';
+import { esc } from '../ui.js?v=20261216181942';
+import { podeConfirmar, textoSemAcesso, textoMinhaFalta, acoesNaJanela } from '../ponto-justificativa-regras.js?v=20261216181942';
+import { TIPOS_DOC, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS } from '../justificar-regras.js?v=20261216181942';
 
 const primeiro = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 const dataBR = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('/');
@@ -100,8 +100,10 @@ export async function abrirDecisao(it, ctx, pre = {}) {
     ${temMotivo ? `<div data-jmot style="margin-top:8px;${ops.some((o) => o.pede_motivo && o.decisao === sel) ? '' : 'display:none'}"><label class="campo">Motivo (vai na mensagem para a pessoa)
         <input class="ctrl" id="jd-motivo" maxlength="300" value="${esc(pre.motivo || '')}" placeholder="Ex.: o documento não tem a data da falta"></label></div>` : ''}
     <p class="dica" style="margin-top:10px">${it.tem_whatsapp ? `${esc(nome)} recebe a decisão no WhatsApp.` : `${esc(nome)} não tem WhatsApp no cadastro: avise pessoalmente.`}</p>`;
+  // 494: anexar o atestado entregue no papel e mandar o link de novo também daqui (pelo espelho a falta que espera não tem item)
+  const extras = acoesNaJanela(it).map((x) => ({ rotulo: x.rotulo, classe: 'sec', valor: x.acao }));
   const aberto = modal(`Decidir a falta — ${it.pessoa}`, corpo,
-    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Confirmar', valor: 'ok' }] });
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, ...extras, { rotulo: 'Confirmar', valor: 'ok' }] });
   const fundo = ultimoFundo();
   ligarArquivos(fundo, it, ctx);
   fundo?.addEventListener('change', (e) => {
@@ -113,6 +115,19 @@ export async function abrirDecisao(it, ctx, pre = {}) {
     const m = fundo.querySelector('[data-jmot]'); if (m) m.style.display = o?.pede_motivo ? '' : 'none';
   });
   const r = await aberto;
+  if (r?.valor === 'anexar') {   // depois de anexar a janela volta com o documento; a lista recarrega mesmo se não decidir
+    const novo = await anexar(it, ctx);
+    if (!novo) return abrirDecisao(it, ctx, pre);
+    await abrirDecisao(novo, ctx);
+    return true;
+  }
+  if (r?.valor === 'reenviar') {
+    if (!(await ctx.confirmar(`Mandar o link de novo para ${nome}?`,
+      `${nome} recebe no WhatsApp um link novo para mandar o atestado ou dizer o que aconteceu, com 48 h para responder.`, 'Mandar'))) return abrirDecisao(it, ctx, pre);
+    try { await dados.pontoJustificativaReenviar(it.id); } catch (err) { ctx.erro?.(err); return false; }
+    toast(`Link mandado. ${nome} tem 48 h para responder.`);
+    return true;
+  }
   if (r?.valor !== 'ok') return false;
   const v = { decisao: r.campos['jd-decisao'] || '', motivo: String(r.campos['jd-motivo'] || '').trim(), conduta: !!r.campos['jd-conduta'] };
   const op = ops.find((o) => o.decisao === v.decisao);

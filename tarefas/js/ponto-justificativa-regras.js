@@ -18,6 +18,14 @@ export function acoesJustificativa(it) {
   ];
 }
 
+// 494: botões dentro da janela de decisão (aberta também pelo espelho, onde a falta que espera a resposta não tem item):
+// o atestado entregue no papel se anexa aqui; "Mandar o link de novo" só enquanto espera a resposta (o banco recusa nos outros casos)
+export function acoesNaJanela(it) {
+  if (!it?.pode_decidir) return [];
+  return [{ acao: 'anexar', rotulo: 'Anexar documento' },
+    ...(it.tem_whatsapp && it.situacao === 'aguardando' ? [{ acao: 'reenviar', rotulo: 'Mandar o link de novo' }] : [])];
+}
+
 export const MSG_CONDUTA = 'Confirme a conduta: 3 meses de empresa, no máximo 1 RNC em 3 meses e nenhuma advertência em 12 meses.';
 export const MSG_MOTIVO = 'Diga o motivo: ele vai na mensagem para a pessoa.';
 

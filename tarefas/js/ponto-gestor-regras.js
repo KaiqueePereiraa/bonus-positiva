@@ -1,8 +1,8 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261216173141';
-import { acoesJustificativa } from './ponto-justificativa-regras.js?v=20261216173141';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261216181942';
+import { acoesJustificativa } from './ponto-justificativa-regras.js?v=20261216181942';
 
 export { TIPOS, textoTipo };
 
@@ -108,6 +108,7 @@ export function textoVariosDias(r, nome, nota) {
   const fora = [
     r?.ja_respondidos ? n(r.ja_respondidos, 'dia que já tinha resposta (não muda)', 'dias que já tinham resposta (não mudam)') : '',
     r?.com_pedido ? n(r.com_pedido, 'dia com pedido de correção aberto (fica no pedido)', 'dias com pedido de correção aberto (ficam no pedido)') : '',
+    r?.com_justificativa ? n(r.com_justificativa, 'dia com justificativa de falta aberta (decida em Ponto → Para resolver)', 'dias com justificativa de falta aberta (decida em Ponto → Para resolver)') : '',   // 494
   ].filter(Boolean);
   const txtFora = fora.length ? ` Fora: ${fora.join(' e ')}.` : '';
   if (!dias.length) return { vazio: true, titulo: 'Nenhum dia para responder', texto: `Não há dia sem ponto e sem resposta de ${nome} nesse período.${txtFora}` };
