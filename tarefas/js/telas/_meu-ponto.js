@@ -6,18 +6,22 @@
 // consultora" o coordenador só olha: os botões não aparecem (e o banco só aceita o pedido da própria pessoa).
 // 422 (11/12/2026): "de acordo" — do dia 1 em diante, o mês passado com as horas e os dias, "Está certo" e "Pedir correção";
 // depois de conferido, só a data (se o coordenador corrigir o mês depois, volta a pedir a conferência).
-import * as dados from '../dados.js?v=20261215120741';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261215120741';
+// 484 (16/12/2026): professor com a regra de prêmios ligada vê os prêmios do mês (atrasos, esquecimentos, faltas e o que ainda pode perder).
+import * as dados from '../dados.js?v=20261216141902';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261216141902';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261215120741';
-import { textoVolta } from '../ponto-regras.js?v=20261215120741';
+} from '../ponto-gestor-regras.js?v=20261216141902';
+import { textoVolta } from '../ponto-regras.js?v=20261216141902';
+import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261216141902';
 
 export async function montar(box) {
   if (!box) return;
-  let r;
-  try { r = await dados.meuPonto(); } catch (e) { console.error(e); return; }
+  let r, pr;
+  try {
+    [r, pr] = await Promise.all([dados.meuPonto(), dados.meuPontoPremios().catch((e) => { console.error(e); return null; })]);
+  } catch (e) { console.error(e); return; }
   if (!r?.tem_codigo) { box.innerHTML = ''; return; }
   const soOlhar = !!dados.vendoComo();
   const hoje = hojeSP();
@@ -54,6 +58,9 @@ export async function montar(box) {
     <p><b>Hoje:</b> ${h.batidas?.length ? `${esc(textoBatidas(h.batidas))} <span class="dica">· ${esc(horas(h.trabalhado_min))} trabalhadas</span>` : 'você ainda não bateu ponto hoje.'}</p>
     ${r.descanso?.volta_a_partir ? `<p style="margin-top:6px"><b>Descanso de 11 h:</b> você pode voltar ${esc(textoVolta(r.descanso.volta_a_partir))}.</p>` : ''}
     ${r.semana ? `<p class="dica" style="margin-top:6px">${esc(textoMinhaSemana(r.semana))}</p>` : ''}
+    ${pr?.vale ? `<p style="margin-top:6px"><b>Prêmios —</b> ${esc(textoMeusPremios(pr))}</p>${(pr.ocorrencias || []).length ? `<details style="margin-top:4px">
+      <summary class="dica" style="cursor:pointer">Ver os dias</summary><div class="tabela-wrap" style="margin-top:8px"><table class="tabela"><thead><tr><th>Dia</th><th>O que foi</th><th>Situação</th></tr></thead><tbody>
+      ${linhasOcorrencias(pr.ocorrencias).map((l) => `<tr>${l.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}` : ''}
     ${r.banco ? `<p style="margin-top:6px">${esc(textoMeuBanco(r.banco))}</p>${banco.length ? `<details style="margin-top:4px"><summary class="dica" style="cursor:pointer">De onde veio</summary>
       <div class="tabela-wrap" style="margin-top:8px"><table class="tabela"><thead><tr><th>Dia</th><th>O que foi</th><th>Horas</th></tr></thead><tbody>
       ${banco.map((l) => `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td></tr>`).join('')}</tbody></table></div></details>` : ''}` : ''}

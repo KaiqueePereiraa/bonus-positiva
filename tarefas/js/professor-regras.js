@@ -48,14 +48,20 @@ export function topoPainel(eu = {}, cfg = {}, { ativo, fechado_em, mes } = {}) {
       : cfg.inicio && mes && String(mes) < String(cfg.inicio) ? `O bônus dos professores começa em ${mesNome(cfg.inicio)}` : 'O bônus dos professores não vale neste mês';
     return { titulo, linha2: '', linha3, regua: null, ativo: false };
   }
+  // 485: perdeu todos os prêmios do regulamento no ponto → o mês fica sem bônus (a régua não importa mais)
+  if (eu.perdeu_ponto) {
+    return { titulo: `Sem bônus em ${mesNome(mes)}: você perdeu todos os prêmios do regulamento no ponto (3 atrasos ou 3 esquecimentos no mês)`,
+      linha2: `${plural(num(eu.compras), 'compra', 'compras')} no mesmo dia`, linha3, regua: null, ativo: true };
+  }
+  // 485: a régua é "pelo menos X%" (X% exato paga)
   const regua = cfg.regua_ligada ? {
     passa: !!eu.passa, pct, alvo: num(cfg.regua_pct),
-    texto: eu.passa ? `${compras} de ${exp} = ${pct}% · acima da régua de ${num(cfg.regua_pct)}%`
-      : `${compras} de ${exp} = ${pct}% · ${num(eu.falta_regua) === 1 ? 'falta 1 compra' : `faltam ${num(eu.falta_regua)} compras`} no dia para passar dos ${num(cfg.regua_pct)}%`,
+    texto: eu.passa ? `${compras} de ${exp} = ${pct}% · bateu a régua de ${num(cfg.regua_pct)}%`
+      : `${compras} de ${exp} = ${pct}% · ${num(eu.falta_regua) === 1 ? 'falta 1 compra' : `faltam ${num(eu.falta_regua)} compras`} no dia para chegar a ${num(cfg.regua_pct)}%`,
   } : null;
   const total = regua && !regua.passa ? num(eu.pagas) * valor : num(eu.total);
   const titulo = fechado_em ? `Seu bônus de ${mesNome(mes)}: ${brl(total)} (fechado em ${dm(String(fechado_em).slice(0, 10))})`
-    : regua && !regua.passa ? `Seu bônus de ${mesNome(mes)} se passar da régua: ${brl(total)}`
+    : regua && !regua.passa ? `Seu bônus de ${mesNome(mes)} se chegar à régua: ${brl(total)}`
       : `Seu bônus de ${mesNome(mes)} até agora: ${brl(total)}`;
   const linha2 = `${plural(num(eu.compras), 'compra', 'compras')} no mesmo dia${fechado_em ? '' : ` · próxima compra no dia: +${brl(valor)}`}`;
   return { titulo, linha2, linha3, regua, ativo: true };
@@ -126,7 +132,7 @@ export function janelaTexto(j = {}) {
 export function linhasGestor(g = {}, unidade = '') {
   const valor = num(g.cfg?.valor), ativo = !!g.ativo;
   // seria: o R$ "se valesse" (mês antes do início do bônus, 07/12/2026): a mesma conta, sem olhar se o mês vale; não vai para a planilha
-  const seria = (p, pagas) => (p.passa ? Math.round(num(pagas) * valor * 100) / 100 : 0);
+  const seria = (p, pagas) => (p.passa && !p.perdeu_ponto ? Math.round(num(pagas) * valor * 100) / 100 : 0);   // 485: perdeu no ponto = 0
   // 331: fechou depois e não fechou (inclui quem cancelou no mês), da unidade escolhida ou de todas; com as compras no dia somam as experimentais
   const sit = (prof, k) => (g.situacoes || []).filter((s) => s.professor === prof && (!unidade || s.unidade === unidade)).reduce((t, s) => t + num(s[k]), 0);
   const professores = (g.professores || []).map((p) => {
@@ -136,7 +142,7 @@ export function linhasGestor(g = {}, unidade = '') {
     const x = unidades.find((y) => y.u === unidade);
     if (!x) return null;
     return { ...p, unidades: [x], experimentais: x.experimentais, compras: x.compras, pagas: x.pagas, pendentes: x.pendentes,
-      total: ativo && p.passa ? Math.round(x.pagas * valor * 100) / 100 : 0, seria: seria(p, x.pagas),
+      total: ativo && p.passa && !p.perdeu_ponto ? Math.round(x.pagas * valor * 100) / 100 : 0, seria: seria(p, x.pagas),
       depois: sit(p.professor, 'depois'), nao: sit(p.professor, 'nao') };
   }).filter(Boolean);
   const sem = Object.entries(g.sem_professor || {}).filter(([u]) => !unidade || u === unidade)

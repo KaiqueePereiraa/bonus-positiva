@@ -1,7 +1,7 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261215120741';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261216141902';
 
 export { TIPOS, textoTipo };
 
@@ -64,6 +64,9 @@ export function acoesDoItem(it) {
     // pedido de correção (421): um item junta os pedidos da pessoa no dia; o gestor marca quais aprova ou recusa
     case 'pedido': return [{ acao: 'aprovar_pedido', rotulo: 'Aprovar' }, { acao: 'recusar_pedido', rotulo: 'Recusar' }, { acao: 'ver_dia', rotulo: 'Abrir o dia' }];
     case 'banco_vence': return [{ acao: 'deifolga', rotulo: 'Dei folga' }, { acao: 'paguei', rotulo: 'Paguei' }];
+    // prêmios dos professores (484): turno sem batida num dia com batida em outro turno — a resposta vira esquecimento, falta ou nada
+    case 'premio_turno': return [{ acao: 'premio_esqueceu', rotulo: 'Veio e esqueceu' }, { acao: 'premio_faltou', rotulo: 'Faltou' },
+      { acao: 'premio_abonado', rotulo: 'Abonado (atestado, lei)' }];
     // 423: sem acordo, "Não vou descontar" tira as horas do banco (o "Já resolvi" só escondia o aviso e a dívida voltava)
     case 'banco_deve': {
       const combinar = /Já combinei/.test(it.acao || ''), perdoar = /Não vou descontar/.test(it.acao || '');
@@ -110,6 +113,7 @@ export function textoVariosDias(r, nome, nota) {
 export function impactoItem(it) {
   if (it.tipo === 'atraso' && it.minutos > 0) return `${it.minutos} min a menos de trabalho hoje`;
   if (it.tipo === 'intervalo_longo' && it.minutos > 0) return `${it.minutos} min a menos de trabalho no dia`;
+  if (it.tipo === 'premio_turno') return 'decide o Prêmio de Assiduidade e Pontualidade do mês';   // 484
   if (!(it.minutos > 0)) return '';
   // 428: dia com mais de 7 dias ainda sem resposta (o mais antigo de cada pessoa, os outros somados)
   if (it.antigo) return `${horas(it.minutos)} de horário que ainda não entrou no banco de horas`;

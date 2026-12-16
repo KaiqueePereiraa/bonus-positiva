@@ -11,17 +11,20 @@
 //   5. Banco de horas (419): quem a empresa deve, quem deve, o que vence — cada número abre a lista, cada saldo abre os dias; lançar
 //      (paguei, dei folga, descontei, ajuste), salário (só o administrador geral) e a planilha do mês para o contador;
 //   6. Espelho do mês de cada pessoa (com correção e planilha).
+//   Com a regra de prêmios ligada (484): "Prêmios do mês (professores)" — a conclusão, uma linha por professor (de quem perdeu mais),
+//   os números abrem os dias com "Desconsiderar"; o turno sem batida entra no Para resolver ("Veio e esqueceu", "Faltou", "Abonado").
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261215120741';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261215120741';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261215120741';
+import * as dados from '../dados.js?v=20261216141902';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261216141902';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216141902';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, respostaVariosDias, textoVariosDias, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261215120741';
-import { textoHorario } from '../horario-regras.js?v=20261215120741';
+} from '../ponto-gestor-regras.js?v=20261216141902';
+import { textoHorario } from '../horario-regras.js?v=20261216141902';
+import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261216141902';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -141,6 +144,107 @@ export async function render(el, ctx, params = []) {
       vazio: 'Nenhum atraso, saída antes ou intervalo a mais neste mês.' });
   }
 
+  // ── prêmios dos professores (484): só com a regra ligada; carrega depois do resto ──
+  let prem = null;
+  const premLigado = !!cfg.premios?.ligado;
+  const premDaUnidade = (r) => ({ ...r, pessoas: (r?.pessoas || []).filter(daUnidade) });
+  const TIPO_PREM = { atraso: ['Atrasos', 'atraso', 'atrasos', 'atrasos'], esquecimento: ['Esquecimentos', 'esquecimento', 'esquecimentos', 'esquecimentos'],
+    falta: ['Faltas', 'falta', 'faltas', 'faltas'] };
+  const dataBR = (iso) => String(iso || '').split('-').reverse().join('/');
+  const corpoPremios = (r0) => {
+    const r = premDaUnidade(r0);
+    const fora = linhasPremios(r.pessoas).filter((l) => l.falta);
+    if (r.desde && String(r.mes).slice(0, 7) < String(r.desde).slice(0, 7)) {
+      return `<p style="margin-bottom:6px"><b>A regra começa em ${esc(dataBR(r.desde))}.</b></p>
+        <p class="dica">${fora.length ? `Antes disso, ${numLista(fora.length, { premfora: '1' })} ${fora.length === 1 ? 'professor precisa' : 'professores precisam'}
+          de código do ponto ou de horário próprio (com os dois turnos, se for o caso): <a href="#/configuracoes/horarios">cadastrar em Horários e ponto</a>.`
+          : 'Todos os professores já têm código do ponto e horário próprio.'}</p>`;
+    }
+    if (!r.pessoas.length) return vazio('Nenhum professor com acesso à Central nesta unidade.');
+    const num = (l, tipo) => (l[TIPO_PREM[tipo][3]]
+      ? `<button class="num-lista" data-prem="${esc(l.id)}" data-premtipo="${tipo}" title="Ver os dias">${l[TIPO_PREM[tipo][3]]}</button>` : '0');
+    return `<p style="margin-bottom:6px"><b>${esc(conclusaoPremios(r))}</b></p>
+      <p class="dica" style="margin-bottom:10px">Regulamento de prêmios${r.desde ? ` (vale desde ${esc(dataBR(r.desde))})` : ''}: atraso = entrada 1 min depois do início
+        do turno. Perde o Prêmio de Assiduidade e Pontualidade com 1 falta, o 2º atraso ou o 2º esquecimento; com 3 atrasos ou 3 esquecimentos, perde todos
+        os prêmios do mês. Toque no número para ver os dias e desconsiderar.</p>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th>${unidade ? '' : '<th>Unidade</th>'}<th>Atrasos</th><th>Esquecimentos</th><th>Faltas</th><th>Situação</th></tr></thead><tbody>
+      ${linhasPremios(r.pessoas).map((l) => `<tr><td class="nome">${esc(l.nome)}</td>${unidade ? '' : `<td>${esc(nomeUnidade(l.unidade))}</td>`}
+        <td>${num(l, 'atraso')}</td><td>${num(l, 'esquecimento')}</td><td>${num(l, 'falta')}</td><td><span class="selo ${l.cor}">${esc(l.situacao)}</span></td></tr>`).join('')}
+      </tbody></table></div>`;
+  };
+  const premiosHtml = premLigado ? `<div class="cartao" style="margin-top:14px"><h2>Prêmios do mês (professores)</h2>
+    <div class="linha-acoes" style="margin-bottom:12px"><select class="ctrl" id="pt-prem-mes" aria-label="Mês">${mesesParaEscolher()
+      .map((m) => `<option value="${m.valor}">${esc(m.texto)}</option>`).join('')}</select>
+      <button class="btn sec peq" id="pt-prem-csv">Baixar a planilha dos prêmios</button></div>
+    <div id="pt-prem-corpo">${carregando('Somando os prêmios…', 'medio')}</div></div>` : '';
+  async function carregarPremios(mes) {
+    const box = el.querySelector('#pt-prem-corpo');
+    if (!box) return;
+    box.innerHTML = carregando('Somando os prêmios…', 'medio');
+    try { prem = await dados.pontoPremios(mes, unidade); box.innerHTML = corpoPremios(prem); } catch (err) { box.innerHTML = vazio('Não consegui somar os prêmios.'); console.error(err); }
+  }
+  // os dias de um número (N linhas para N), cada um com "Desconsiderar"; a janela fecha e abre a do motivo
+  async function abrirPremio(pessoaId, tipo) {
+    const p = (prem?.pessoas || []).find((x) => x.id === pessoaId);
+    if (!p || !TIPO_PREM[tipo]) return;
+    const [titulo, um, varios] = TIPO_PREM[tipo];
+    const os = (p.ocorrencias || []).filter((o) => o.tipo === tipo && o.situacao === 'valendo');
+    const desc = (p.ocorrencias || []).filter((o) => o.tipo === tipo && o.situacao === 'desconsiderada').length;
+    const linhas = linhasOcorrencias(os);
+    const [a, m] = String(prem.mes).split('-');
+    let escolhido = null;
+    const aberto = modal(`${titulo} — ${p.nome}, ${m}/${a}`, `<p class="dica" style="margin-bottom:8px">${esc(plural(os.length, um, varios))} no mês${desc
+      ? ` (mais ${desc} desconsiderad${tipo === 'falta' ? 'a' : 'o'}${desc > 1 ? 's' : ''})` : ''}. "Desconsiderar" tira do mês e avisa ${esc(String(p.nome).split(' ')[0])} no WhatsApp, com o motivo.</p>
+      <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Dia</th><th>O que foi</th><th></th></tr></thead><tbody>
+      ${os.map((o, i) => `<tr><td>${esc(linhas[i][0])}</td><td>${esc(linhas[i][1])}</td><td><button class="btn sec peq" data-pdesc="${esc(o.id)}">Desconsiderar</button></td></tr>`).join('')}
+      </tbody></table></div>`, { acoes: [{ rotulo: 'Baixar planilha (CSV)', classe: 'sec', valor: 'csv' }, { rotulo: 'Fechar', valor: null }] });
+    const fundo = [...document.querySelectorAll('.modal-fundo')].pop();   // o modal entra na página na hora (antes do await)
+    fundo?.addEventListener('click', (e) => {
+      const bt = e.target.closest('[data-pdesc]');
+      if (!bt) return;
+      escolhido = os.find((o) => o.id === bt.dataset.pdesc) || null;
+      fundo.querySelector('.modal-acoes [data-i="1"]')?.click();
+    });
+    const v = await aberto;
+    if (v === 'csv') return baixarCsv([['Dia', 'O que foi', 'Situação'], ...linhas], `${nomeArquivo(titulo)}-${nomeArquivo(p.nome)}-${String(prem.mes).slice(0, 7)}.csv`);
+    if (escolhido) return desconsiderar(p, escolhido);
+  }
+  async function desconsiderar(p, o) {
+    const nome = String(p.nome).split(' ')[0];
+    const r = await modal(`Desconsiderar — ${p.nome}, ${ddmm(o.dia)}`, `<p>${esc(textoOcorrencia(o))}.</p>
+      <p class="dica">Sai da conta do mês e ${esc(nome)} recebe a mensagem no WhatsApp com o motivo. Use para atestado entregue depois, erro do celular da recepção
+        ou o que foi combinado.</p>
+      <label class="campo">Motivo<input class="ctrl" id="pd-motivo" maxlength="150" placeholder="Ex.: atestado entregue; celular da recepção sem internet"></label>`,
+    { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Desconsiderar', valor: 'ok' }] });
+    if (r?.valor !== 'ok') return;
+    const motivo = String(r.campos['pd-motivo'] || '').trim();
+    if (motivo.length < 3) { toast('Escreva o motivo (ele vai na mensagem).', 'erro'); return; }
+    await dados.pontoPremioDesconsiderar(o.id, motivo);
+    toast(`Desconsiderado. ${nome} recebe o aviso no WhatsApp.`);
+    carregarPremios(el.querySelector('#pt-prem-mes')?.value || null);
+  }
+  // Para resolver: turno sem batida → esquecimento, falta ou abonado (a resposta apura o dia e avisa a pessoa na hora)
+  async function responderTurno(it, resp) {
+    const nome = String(it.pessoa).split(' ')[0];
+    let motivo = null;
+    if (resp === 'abonado') {
+      const r = await modal(`Abonado — ${it.pessoa}, ${ddmm(it.dia)}`, `<p class="dica">Atestado ou falta prevista em lei: o turno não conta como falta nem como esquecimento.</p>
+        <label class="campo">Motivo<input class="ctrl" id="pa-motivo" maxlength="150" placeholder="Ex.: atestado médico"></label>`,
+      { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Abonar', valor: 'ok' }] });
+      if (r?.valor !== 'ok') return false;
+      motivo = String(r.campos['pa-motivo'] || '').trim();
+      if (motivo.length < 3) { toast('Diga o motivo (ex.: atestado médico).', 'erro'); return false; }
+    } else {
+      const faltou = resp === 'faltou';
+      if (!(await confirmar(faltou ? `${nome} faltou no turno?` : `${nome} veio e esqueceu de bater?`,
+        `${faltou ? 'Conta como falta: perde o Prêmio de Assiduidade e Pontualidade do mês.' : 'Conta como esquecimento de bater o ponto.'} ${nome} recebe a mensagem no WhatsApp.`,
+        faltou ? 'Faltou' : 'Veio e esqueceu'))) return false;
+    }
+    await dados.pontoPremioResponder(it.pessoa_id, it.dia, it.turno, resp, motivo);
+    toast(resp === 'abonado' ? 'Abonado: o turno não conta no mês.' : `Pronto: ${nome} recebe a mensagem no WhatsApp.`);
+    return true;
+  }
+
   // ── banco de horas (419): carrega depois do resto (a conta é dia a dia, até 13 meses por pessoa) ──
   let bco = null;
   const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
@@ -191,7 +295,7 @@ export async function render(el, ctx, params = []) {
       <button class="btn sec peq" id="pt-csv">Baixar planilha (CSV)</button>
     </div><div id="pt-espelho">${carregando('Montando o espelho…', 'medio')}</div></div>` : '';
 
-  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${atrasosHtml}${bancoHtml}${espelhoHtml}</div>`;
+  el.innerHTML = `<div class="pt-tela">${comecar}${resolver}${hojeHtml}${semanaHtml}${atrasosHtml}${premiosHtml}${bancoHtml}${espelhoHtml}</div>`;
   const tela = el.querySelector('.pt-tela');
   const recarregar = () => render(el, ctx, [el.querySelector('#pt-pessoa')?.value || pessoaSel, el.querySelector('#pt-mes')?.value || mesSel]);
 
@@ -472,6 +576,14 @@ export async function render(el, ctx, params = []) {
           vazio: 'Nenhum dia mexeu no banco ainda.' });
       }
       if (b.dataset.atrdias) return abrirDiasAtraso(b.dataset.atrdias);
+      // prêmios dos professores (484)
+      if (b.dataset.prem) return await abrirPremio(b.dataset.prem, b.dataset.premtipo);
+      if (b.dataset.premfora) {
+        const fora = linhasPremios(premDaUnidade(prem).pessoas).filter((l) => l.falta);
+        return mostrarLista('Professores fora da conta dos prêmios', { resumo: `${plural(fora.length, 'professor', 'professores')}. Sem código do ponto ou sem horário próprio, o ponto não conta atraso nem esquecimento.`,
+          daEvo: false, cab: ['Professor', 'Unidade', 'O que falta'], arquivo: 'premios-fora-da-conta.csv', linhas: fora.map((l) => [l.nome, nomeUnidade(l.unidade) || '—', l.falta]) });
+      }
+      if (b.id === 'pt-prem-csv') { if (!prem) return; return baixarCsv(csvPremios(premDaUnidade(prem), nomeUnidade), `premios-professores-${String(prem.mes).slice(0, 7)}.csv`); }
       if (b.id === 'pt-atr-csv') { if (!atr) return; return baixarCsv(csvAtrasos(atrDaUnidade(atr), nomeUnidade), `atrasos-${atr.mes}.csv`); }
       if (b.id === 'pt-atr-todos') {
         const r = await dados.pontoEspelhoTodos(el.querySelector('#pt-atr-mes').value, unidade);
@@ -541,9 +653,12 @@ export async function render(el, ctx, params = []) {
         return abrirDiasAtraso(it.pessoa_id, atr?.mes === mes.slice(0, 7) ? atr : await dados.pontoAtrasos(mes, unidade));
       }
       if (a === 'conferido') { await dados.pontoConferir(it.registro_id); toast('Conferido.'); return recarregar(); }
+      // prêmios dos professores (484): turno sem batida
+      if (a === 'premio_esqueceu' || a === 'premio_faltou' || a === 'premio_abonado') { if (await responderTurno(it, a.slice(7))) recarregar(); return; }
     } catch (err) { erro(err); }
   };
   el.querySelector('#pt-atr-mes')?.addEventListener('change', (e) => carregarAtrasos(e.target.value));
+  el.querySelector('#pt-prem-mes')?.addEventListener('change', (e) => carregarPremios(e.target.value));
   el.querySelector('#pt-semana')?.addEventListener('change', async (e) => {
     const box = el.querySelector('#pt-semana-corpo');
     box.innerHTML = carregando('Somando a semana…', 'medio');
@@ -552,4 +667,5 @@ export async function render(el, ctx, params = []) {
   el.querySelector('#pt-pessoa')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   el.querySelector('#pt-mes')?.addEventListener('change', () => { history.replaceState(null, '', `#/ponto/${el.querySelector('#pt-pessoa').value}/${el.querySelector('#pt-mes').value}`); desenharEspelho(); });
   if (comCodigo.length) { desenharEspelho(); carregarAtrasos(null); carregarBanco(); }
+  if (premLigado) carregarPremios(null);
 }

@@ -1,6 +1,6 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261215120741';
+import { sb } from '../../shared/sessao.js?v=20261216141902';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -535,3 +535,12 @@ SO_LEITURA.add('meu_ponto_dia');
 export const pontoPedidoDecidir = (id, aprovar, texto = null) => rpc('ponto_pedido_decidir', { p_id: id, p_aprovar: aprovar, p_texto: texto });
 // "de acordo" do mês (422): ela confere o mês fechado (o banco grava para quem está logado; no "ver como" o rpc trava)
 export const meuPontoMesOk = (mes) => rpc('meu_ponto_mes_ok', { p_mes: mes });
+// Ponto dos professores × Regulamento de Prêmios 2027 (484, 16/12/2026): regra em Configurações, "Prêmios do mês" em Equipe → Ponto,
+// resposta do turno sem batida no Para resolver e o bloco do Meu ponto (no "Ver como" mostra o da pessoa; o banco confere se pode ver)
+export const pontoPremiosSalvar = (ligado, desde) => rpc('ponto_premios_salvar', { p: { ligado: !!ligado, desde: desde || null } });
+export const pontoPremios = (mes = null, unidade = null) => rpc('ponto_premios', { p_mes: mes || null, p_unidade: unidade || null });
+export const pontoPremioResponder = (pessoa, dia, turno, resposta, motivo = null) =>
+  rpc('ponto_premio_responder', { p_profile: pessoa, p_dia: dia, p_turno: turno, p_resposta: resposta, p_motivo: motivo });
+export const pontoPremioDesconsiderar = (id, motivo) => rpc('ponto_premio_desconsiderar', { p_id: id, p_motivo: motivo });
+export const meuPontoPremios = (mes = null) => rpc('meu_ponto_premios', { p_mes: mes, p_como: comoId || null });
+SO_LEITURA.add('meu_ponto_premios');

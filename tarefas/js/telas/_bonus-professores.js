@@ -9,11 +9,11 @@
 // 14/12/2026 (Kaique: "o baixar planilha para pagamento dos professores ... está muito simples, muito feia ... Algo parecido com os
 // relatórios que a gente tinha de pagamento das meninas da recepção"): o botão principal virou o Relatório de pagamento (documento
 // A4 com os nomes da EVO; relatorio-pagamento-professores.js); a planilha de antes continua no segundo botão.
-import * as dados from '../dados.js?v=20261215120741';
-import { esc, modal, toast, erro, carregando } from '../ui.js?v=20261215120741';
-import { gerarRelatorioPagamento } from '../relatorio-pagamento-professores.js?v=20261215120741';
-import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261215120741';
-import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261215120741';
+import * as dados from '../dados.js?v=20261216141902';
+import { esc, modal, toast, erro, carregando } from '../ui.js?v=20261216141902';
+import { gerarRelatorioPagamento } from '../relatorio-pagamento-professores.js?v=20261216141902';
+import { brl, mesNome, situacaoTexto, linhasGestor, linhasPlanilha, bonusValeNoMes, grupoSituacao } from '../professor-regras.js?v=20261216141902';
+import { numLista, abrirLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261216141902';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const hh = (h) => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
@@ -48,7 +48,7 @@ export function cartao(g, ctx) {
       <td>${n(p.compras, 'compras', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${n(p.depois || 0, 'depois', { prof: p.professor, un: ctx.unidade || '' })}</td>
       <td>${n(p.nao || 0, 'nao', { prof: p.professor, un: ctx.unidade || '' })}</td>
-      <td>${p.pct == null ? '—' : `${p.pct}%`}${regua ? `<span class="sub">${p.passa ? '✓ acima da régua' : 'abaixo da régua'}</span>` : ''}</td>
+      <td>${p.pct == null ? '—' : `${p.pct}%`}${regua || p.perdeu_ponto ? `<span class="sub">${p.perdeu_ponto ? 'perdeu os prêmios no ponto' : p.passa ? '✓ bateu a régua' : 'abaixo da régua'}</span>` : ''}</td>
       <td>${g.ativo ? `<b>${esc(brl(p.total))}</b>` : `<b style="color:var(--mid)">${esc(brl(p.seria))}</b><span class="sub">se valesse</span>`}${p.pendentes ? `<span class="sub">pendente: ${n(p.pendentes, 'pendentes', { prof: p.professor, un: ctx.unidade || '' })}</span>` : ''}</td>
       <td class="acoes"><button class="btn sec" style="padding:6px 10px;font-size:12px" data-ver-prof="${esc(p.professor)}">Ver o painel</button></td>
     </tr>`;
@@ -89,7 +89,7 @@ export function cartao(g, ctx) {
         ${ctx.ehSuper ? '<a href="#/configuracoes/usuarios">Criar o login em Configurações → Usuários</a> (papel Professor).' : 'Peça ao gestor da academia para criar o login (Configurações → Usuários, papel Professor).'}` : 'Todos os professores têm login.'}</div>` : ''}
     ${abertas.length || planosAbertos.length ? `<div class="faixa" style="display:block;margin-bottom:12px"><b>Esperando você: ${[abertas.length ? plural(abertas.length, 'contestação', 'contestações') : '', planosAbertos.length ? plural(planosAbertos.length, 'plano não lido', 'planos não lidos') : ''].filter(Boolean).join(' e ')}</b>
       Enquanto você não decide, fica em R$ 0 e aparece como "pendente" no relatório de pagamento; o professor vê a resposta no painel dele.</div>` : ''}
-    <p class="dica" style="margin-bottom:10px">Paga ${esc(brl(g.cfg?.valor))} por compra no mesmo dia da aula experimental${regua ? `, para quem passa de ${esc(g.cfg?.regua_pct)}% de fechamento no dia (somando as unidades)` : ''}.
+    <p class="dica" style="margin-bottom:10px">Paga ${esc(brl(g.cfg?.valor))} por compra no mesmo dia da aula experimental${regua ? `, para quem faz pelo menos ${esc(g.cfg?.regua_pct)}% de fechamento no dia (somando as unidades)` : ''}.${g.corte_ponto ? ' Quem perde todos os prêmios do regulamento no ponto do mês (3 atrasos ou 3 esquecimentos) fica sem o bônus do mês.' : ''}
       ${g.janela?.aberta && bonusValeNoMes(g.cfg, g.janela.mes) ? `Os professores conferem ${esc(mesNome(g.janela.mes))} e contestam pelo painel deles até ${esc(dm(g.janela.ate))}.` : ''}</p>
     ${linhas || sem ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Professor</th><th>Experimentais</th><th>Fechou no dia</th><th>Fechou depois</th><th>Não fechou</th><th>% no dia</th><th>${g.ativo ? 'Bônus' : 'Se valesse'}</th><th></th></tr></thead>
       <tbody>${linhas}${sem}<tr><td class="nome">Total do mês</td><td></td><td></td><td></td><td></td><td></td><td><b>${esc(brl(g.ativo ? v.total : v.seria))}</b>${g.ativo ? '' : '<span class="sub">se valesse</span>'}</td><td></td></tr></tbody></table></div>`

@@ -8,8 +8,8 @@
 // (professores_bonus_lista) e o relatório avisa que os nomes não vieram. Vale para todas as academias.
 // Sem dados.js aqui (ele não carrega no node): quem chama passa as funções de busca. Testado em
 // tests/relatorio-pagamento-professores.test.js.
-import { esc, carregando, unidadeCurta } from './ui.js?v=20261215120741';
-import { linhasGestor, mesNome } from './professor-regras.js?v=20261215120741';
+import { esc, carregando, unidadeCurta } from './ui.js?v=20261216141902';
+import { linhasGestor, mesNome } from './professor-regras.js?v=20261216141902';
 
 const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(num(v) * 100) / 100;
@@ -31,7 +31,7 @@ const fechaEm = (mes) => { const d = new Date(`${dia(mes).slice(0, 7)}-01T12:00:
 // quais listas buscar: as compras que pagam (só de quem recebe) e as pendentes de cada professor
 export function pedidosDoRelatorio(v = {}, ativo = false) {
   return (v.professores || []).flatMap((p) => [
-    ...(ativo && p.passa && num(p.pagas) > 0 ? [{ professor: p.professor, lista: 'pagas' }] : []),
+    ...(ativo && p.passa && !p.perdeu_ponto && num(p.pagas) > 0 ? [{ professor: p.professor, lista: 'pagas' }] : []),   // 485: quem perdeu no ponto não recebe
     ...(num(p.pendentes) > 0 ? [{ professor: p.professor, lista: 'pendentes' }] : []),
   ]);
 }
@@ -97,12 +97,13 @@ export function montarRelatorio({ g = {}, unidade = '', nomeUnidade = (id) => id
 
   const secoes = professores.map((p) => {
     const pg = porPedido.get(`${p.professor}|pagas`), pe = porPedido.get(`${p.professor}|pendentes`);
-    const paga = ativo && p.passa;
+    const paga = ativo && p.passa && !p.perdeu_ponto;   // 485: perdeu todos os prêmios do regulamento no ponto = sem o bônus do mês
     const linhas = [], notas = [];
     let motivo = '';
-    if (!p.passa) {
+    if (p.perdeu_ponto) motivo = 'Perdeu todos os prêmios do regulamento no ponto do mês (3 atrasos ou 3 esquecimentos): sem o bônus do mês.';
+    else if (!p.passa) {
       motivo = regua
-        ? `Não passou da régua: fez ${fracao(pctConta(p), 1)}% de fechamento no dia (${num(p.compras_conta ?? p.compras)} de ${plural(num(p.experimentais_conta ?? p.experimentais), 'experimental', 'experimentais')}${somaOutras(p) ? ', somando as unidades' : ''}); a régua é passar de ${fracao(alvo, 1)}%.`
+        ? `Não chegou à régua: fez ${fracao(pctConta(p), 1)}% de fechamento no dia (${num(p.compras_conta ?? p.compras)} de ${plural(num(p.experimentais_conta ?? p.experimentais), 'experimental', 'experimentais')}${somaOutras(p) ? ', somando as unidades' : ''}); a régua é pelo menos ${fracao(alvo, 1)}%.`
         : 'Nenhuma experimental que conta neste mês (só Gympass/convênio).';
     }
 
@@ -164,7 +165,7 @@ export function montarRelatorio({ g = {}, unidade = '', nomeUnidade = (id) => id
   });
 
   const resumo = professores.map((p) => ({ professor: p.professor, experimentais: num(p.experimentais), compras: num(p.compras), pct: pctConta(p),
-    pagas: ativo && p.passa ? num(p.pagas) : 0, pendentes: num(p.pendentes), total: r2(p.total), abaixo: !p.passa }));
+    pagas: ativo && p.passa && !p.perdeu_ponto ? num(p.pagas) : 0, pendentes: num(p.pendentes), total: r2(p.total), abaixo: !p.passa, perdeu: !!p.perdeu_ponto }));
 
   // unidade: a escolhida ou as que aparecem no mês (o coordenador de unidade vê só as dele)
   const ids = [...new Set([...v.professores.flatMap((p) => (p.unidades || []).map((x) => x.u)),
@@ -186,8 +187,9 @@ export function montarRelatorio({ g = {}, unidade = '', nomeUnidade = (id) => id
   const geradoEm = `${agoraSP.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} às ${agoraSP.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}`;
   const regras = [
     `Paga ${reais(valor)} por aluno que fez a aula experimental com o professor (agenda da EVO) e comprou um plano no mesmo dia da aula.`,
-    regua ? `Só recebe quem passa de ${fracao(alvo, 1)}% de fechamento no dia no mês (compras no dia ÷ experimentais), somando todas as unidades da academia.`
+    regua ? `Só recebe quem faz pelo menos ${fracao(alvo, 1)}% de fechamento no dia no mês (compras no dia ÷ experimentais), somando todas as unidades da academia.`
       : 'Sem régua: toda compra no mesmo dia da aula paga.',
+    ...(g.corte_ponto ? ['Quem perde todos os prêmios do regulamento no ponto do mês (3 atrasos ou 3 esquecimentos) fica sem o bônus do mês.'] : []),   // 485
     'Se a pessoa fez aula com mais de um professor no mesmo dia, o valor é dividido entre eles. Gympass/convênio não conta; quem comprou e cancelou no mesmo mês não paga.',
     'Pendente = espera a decisão do coordenador (contestação do professor ou plano ainda não lido da EVO): fica em R$ 0 até a decisão; se valer, entra no mês da aula.',
     'Os professores conferem e contestam do dia 1º ao 10 do mês seguinte; no dia 11 o mês fecha e não muda mais.',
@@ -250,7 +252,7 @@ export function htmlRelatorio(m) {
   const titulo = 'Relatório de Pagamento — Bônus dos professores';
   const estado = m.fechado ? `<span class="selo fechado">Fechado em ${esc(m.fechadoEm)}</span>` : '<span class="selo previa">PRÉVIA</span>';
   const linhaResumo = (r) => `<tr>
-      <td>${esc(r.professor)}${r.abaixo ? '<span class="sub">abaixo da régua</span>' : ''}</td>
+      <td>${esc(r.professor)}${r.perdeu ? '<span class="sub">perdeu os prêmios no ponto</span>' : r.abaixo ? '<span class="sub">abaixo da régua</span>' : ''}</td>
       <td class="num">${r.experimentais}</td><td class="num">${r.compras}</td><td class="num">${esc(fracao(r.pct, 1))}%</td>
       <td class="num">${esc(fracao(r.pagas))}</td><td class="num">${r.pendentes || '—'}</td><td class="num strong">${esc(reais(r.total))}</td></tr>`;
   const celAluno = (l) => (l.semNome ? `<span class="sem-nome">${l.codigo ? 'nome não veio da EVO' : 'sem código EVO'}</span>` : esc(l.aluno));
