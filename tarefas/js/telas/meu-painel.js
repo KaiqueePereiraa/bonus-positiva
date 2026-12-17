@@ -12,14 +12,14 @@
 //    M voltaram". No "ver como professor" o botão não abre nada.
 // Textos: professor-regras.js (testado). Dados: meu_painel_professor (312), minha_lista_professor (314) e a função
 // professores-bonus-nomes (nomes da EVO).
-import * as dados from '../dados.js?v=20261217120619';
-import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261217120619';
+import * as dados from '../dados.js?v=20261217121946';
+import { esc, toast, erro, modal, ehCelular } from '../ui.js?v=20261217121946';
 import { contarGrupos, grupoSituacao, GRUPOS_SITUACAO, topoPainel, vsEquipe, marcos, janelaTexto, situacaoTexto, brl, mesNome, bonusValeNoMes, agendaNota,
-  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261217120619';
-import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261217120619';
-import { mensagemDoContato } from '../cadencia.js?v=20261217120619';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261217120619';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261217120619';   // 09/12/2026: pedidos de explicação do coordenador
+  situacaoContato, diasPrimeiroContato } from '../professor-regras.js?v=20261217121946';
+import { normalizarTelefone, montarMensagem, linkWhatsApp } from '../regras.js?v=20261217121946';
+import { mensagemDoContato } from '../cadencia.js?v=20261217121946';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261217121946';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261217121946';   // 09/12/2026: pedidos de explicação do coordenador
 
 let escolhido = null;
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
@@ -128,7 +128,7 @@ async function renderPainel(el, ctx) {
 
   el.querySelector('#mes').onchange = (e) => { escolhido = e.target.value; render(el, ctx); };
   // 14/12/2026 (Kaique: "professor, todo mundo entra no ponto"): o Meu ponto do professor, igual ao do Meu dia (só para quem tem código)
-  import('./_meu-ponto.js?v=20261217120619').then((m) => m.montar(el.querySelector('#meu-ponto'))).catch((e) => console.error(e));
+  import('./_meu-ponto.js?v=20261217121946').then((m) => m.montar(el.querySelector('#meu-ponto'))).catch((e) => console.error(e));
   el.querySelectorAll('[data-mes]').forEach((b) => b.addEventListener('click', () => { escolhido = b.dataset.mes; render(el, ctx); }));
   el.querySelectorAll('.num-lista[data-lista]').forEach((b) => b.addEventListener('click', () => {
     const nome = b.dataset.lista;

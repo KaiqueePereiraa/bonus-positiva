@@ -2,9 +2,9 @@
 // #/ia-sem-dona/<unidades>. A coordenadora do Club clicou no aviso, caiu no Kanban da Central e não achou onde estavam as pessoas:
 // elas estão na WasFit, em Funil de vendas. Aqui: o passo a passo, quem são (nome, telefone para procurar, cadastro, dias sem dona,
 // unidade) e, se houver, os nomes de etiqueta que ainda não são de ninguém. O telefone vem da EVO na hora (só gestor e coordenador).
-import * as dados from '../dados.js?v=20261217120619';
-import { esc, carregando, vazio, toast, plural } from '../ui.js?v=20261217120619';
-import { unidadesDoLink, linhasSemDona, PASSOS, avisoEtiquetas } from '../ia-sem-dona-regras.js?v=20261217120619';
+import * as dados from '../dados.js?v=20261217121946';
+import { esc, carregando, vazio, toast, plural } from '../ui.js?v=20261217121946';
+import { unidadesDoLink, linhasSemDona, PASSOS, avisoEtiquetas, DEPOIS } from '../ia-sem-dona-regras.js?v=20261217121946';
 
 export async function render(el, ctx, params = []) {
   const hoje = ctx.hoje();
@@ -18,7 +18,7 @@ export async function render(el, ctx, params = []) {
       <p class="dica">Estas pessoas foram cadastradas pela IA neste mês e ainda não têm dona: não contam na carteira de nenhuma consultora.
         Elas não ficam aqui na Central: estão na WasFit.</p>
       <ol style="margin:10px 0 0 20px;line-height:1.7">${PASSOS.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
-      <p class="dica" style="margin-top:10px">Quando a etiqueta da consultora é marcada, ela vira a dona e a pessoa sai desta lista na próxima leitura da EVO.</p>
+      <p class="dica" style="margin-top:10px">${esc(DEPOIS)}</p>
     </div>
     <div id="sd-etiquetas"></div>
     <div class="cartao"><h2>Quem são${un.length ? ` — ${esc(un.map(nomeU).join(' + '))}` : ''}</h2><div id="sd-lista">${carregando('Buscando os cadastros na EVO…', 'medio')}</div></div>`;
