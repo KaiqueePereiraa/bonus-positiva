@@ -58,6 +58,8 @@ export const ROTAS = {
   vendas: { titulo: 'Vendas', modulo: 'vendas', icone: 'alvo', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Assinatura do contrato (todo dia útil) e ex-alunos que saíram há uns 3 ou 6 meses (toda segunda).' },
   'nao-fechou': { titulo: 'Por que não fechou?', modulo: 'nao-fechou', icone: 'nf', quem: 'todos', grupo: 'vendas', lista: true, frase: 'Interessados parados há 5 dias (sem experimental ou fez e não fechou), todo dia útil. Fale com cada um e escolha o motivo.' },
   kanban: { titulo: 'Kanban da WasFit', modulo: 'kanban', icone: 'kanban', quem: 'todos', grupo: 'vendas', frase: 'Os contatos do kanban da WasFit pelo tempo sem nenhuma ação: normal, atrasado e crítico.' },
+  // (495, 17/12/2026) aberta pelo aviso "Cadastros da IA estão sem dona" (#/ia-sem-dona/<unidades>): quem são e onde trocar na WasFit
+  'ia-sem-dona': { titulo: 'Cadastros da IA sem dona', modulo: 'ia-sem-dona', icone: 'kanban', quem: 'admin', grupo: null, menu: 'kanban', frase: 'Quem a IA cadastrou neste mês e ainda não tem dona: onde achar na WasFit e o que fazer.' },
   comercial: { titulo: 'Conversão da equipe', modulo: 'comercial', icone: 'funil', quem: 'todos', grupo: 'vendas', frase: 'Conversão da carteira de cada consultora (o que ela cadastrou + o que assumiu da IA), comparada entre elas e com o mês anterior; e o funil da IA.' },
   risco: { titulo: 'Risco de abandono', modulo: 'risco', icone: 'risco', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Alunos que pararam de vir. Pergunte o motivo e convide para voltar.' },
   renovacao: { titulo: 'Renovação', modulo: 'renovacao', icone: 'renov', quem: 'todos', grupo: 'retencao', lista: true, frase: 'Contratos vencendo ou vencidos. Ofereça a renovação ou registre o motivo.' },

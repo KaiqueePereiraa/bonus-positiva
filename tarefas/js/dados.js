@@ -1,7 +1,7 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261216181942';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261216181942';
+import { sb } from '../../shared/sessao.js?v=20261217120619';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261217120619';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -374,6 +374,9 @@ export const marcarResumoVisto = async (uid, chaves) => {
 export const minhaFilaEspera = () => rpc('minha_fila_espera', { p_como: comoId || null });   // fila "Em espera" no Meu dia (27/11/2026)
 export const kanbanSalvarRegras = (regras) => rpc('kanban_salvar_regras', { p_regras: regras });
 export const kanbanLigarUsuario = (usuario, profile) => rpc('kanban_ligar_usuario', { p_usuario: usuario, p_profile: profile || null });
+// (495, 17/12/2026) o nome do fim da etiqueta ("… - Sol") → a pessoa: a dona do contato é a consultora da etiqueta
+export const kanbanEtiquetasPessoas = () => rpc('kanban_etiquetas_pessoas');
+export const kanbanEtiquetaLigar = (nome, profile) => rpc('kanban_etiqueta_ligar', { p_nome: nome, p_profile: profile || null });
 export const desempenhoProfessores = (mes) => rpc('desempenho_professores', { p_mes: mes });
 export async function minhaMetaSemana() {
   const m = await (comoId ? rpc('minha_meta_semana_como', { p_user: comoId }) : rpc('minha_meta_semana', {}));

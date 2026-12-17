@@ -3,10 +3,11 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261216181942';
-import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261216181942';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261216181942';
-import { semFormula } from '../planilha-segura.js?v=20261216181942';
+import * as dados from '../dados.js?v=20261217120619';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261217120619';
+import { texto as regraTexto } from '../kanban-regras.js?v=20261217120619';
+import { semFormula } from '../planilha-segura.js?v=20261217120619';
+import { comoLigado } from '../ia-sem-dona-regras.js?v=20261217120619';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -31,8 +32,8 @@ export async function render(el, ctx) {
   const n = r.niveis || {};
   const pe = porEtapa(r);
   el.innerHTML = `
-    <div class="cartao"><p class="dica">Espelho do kanban da WasFit: cada etiqueta marcada ou desmarcada chega aqui na hora. A dona do contato é quem mexeu
-      nas etiquetas dele por último. "Ação" = mudança de etiqueta — conversar sem mover o contato no kanban conta como sem ação.
+    <div class="cartao"><p class="dica">Espelho do kanban da WasFit: cada etiqueta marcada ou desmarcada chega aqui na hora. A dona do contato é a consultora
+      do nome no fim da etiqueta da coluna dele ("Novo lead - Ana" → Ana); se a etiqueta não tem nome de pessoa, quem mexeu nele por último. "Ação" = mudança de etiqueta — conversar sem mover o contato no kanban conta como sem ação.
       ${r.eventos_7d === 1 ? '1 movimento' : `${r.eventos_7d} movimentos`} nos últimos 7 dias.</p></div>
     ${!r.contatos ? `<div class="cartao">${vazio('Ainda não chegou nenhum contato com etiqueta do kanban. Confira se as etiquetas da WasFit têm o webhook desta plataforma, com "Disparar ao marcar" e "ao desmarcar" ligados.')}</div>` : `
     <div class="numeros" style="margin:0 0 14px">
@@ -59,10 +60,15 @@ export async function render(el, ctx) {
 
 // "Quem é quem" e os webhooks são configuração: moraram aqui até 26/11 e foram para Configurações → Comercial e kanban
 // (revisão de design: endereços secretos não ficam numa aba de análise). Montados e ligados por lá com esta função.
-export function configWasfit(r, ganchos) {
-  return `${quadroUsuarios(r)}${quadroWebhooks(ganchos)}`;
+export function configWasfit(r, ganchos, etiquetas = null) {
+  return `${quadroEtiquetas(etiquetas)}${quadroUsuarios(r)}${quadroWebhooks(ganchos)}`;
 }
 export function ligarConfigWasfit(el, ganchos, recarregar) {
+  // (495) o nome do fim da etiqueta → a pessoa ("__nao__" = não é uma pessoa)
+  el.querySelectorAll('[data-etiqueta]').forEach((s) => s.addEventListener('change', async () => {
+    if (!s.value) return;
+    try { await dados.kanbanEtiquetaLigar(s.dataset.etiqueta, s.value === '__nao__' ? null : s.value); toast('Ligação salva.'); recarregar(); } catch (e) { erro(e); }
+  }));
   el.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(ganchos[+b.dataset.copiar].url); toast('Endereço copiado.'); } catch (e) { erro(e); }
   }));
@@ -161,6 +167,28 @@ function resumoRegras(r) {
 }
 
 // Quem é quem: usuário da WasFit → pessoa da Central (para a consultora ver os contatos dela)
+// (495, 17/12/2026) a dona do cadastro da IA é a consultora do nome no fim da etiqueta (quem distribui não vira dona). A Central liga
+// sozinha pelo nome ou pelo usuário da WasFit; nome de código (ex.: "Sol") pelos movimentos ou aqui. Sem pessoa primeiro.
+function quadroEtiquetas(r) {
+  if (!r?.etiquetas?.length) return '';
+  const opcoes = (e) => {
+    const lista = [...(r.equipe || [])];
+    if (e.profile_id && !lista.some((p) => p.id === e.profile_id)) lista.push({ id: e.profile_id, nome: `${e.pessoa || '—'} (inativa)` });
+    return `${e.como === 'sem' ? '<option value="" selected disabled>— escolha a pessoa —</option>' : ''}
+      ${lista.map((p) => `<option value="${esc(p.id)}" ${p.id === e.profile_id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}
+      <option value="__nao__" ${e.como === 'ninguem' ? 'selected' : ''}>Não é uma pessoa</option>`;
+  };
+  return `<div class="cartao"><h2>Nome nas etiquetas → consultora</h2>
+    <p class="dica">Desde 17/12/2026 a dona do cadastro da IA é a consultora do nome no fim da etiqueta ("Novo lead - Ana" → Ana), e não quem
+      marcou: quem distribui os contatos não vira dona. A Central liga sozinha pelo nome ou pelo usuário da WasFit; nome de código
+      (ex.: "Sol") liga pelos movimentos ou aqui. Etiqueta sem pessoa ligada: vale quem marcou.${r.pode_mudar ? '' : ' Só o gestor geral muda.'}</p>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Nome no fim da etiqueta</th><th>Movimentos (90 dias)</th><th>Pessoa</th><th>Como foi ligado</th></tr></thead><tbody>
+    ${r.etiquetas.map((e) => `<tr><td class="nome">${esc(e.nome)}</td><td>${e.movimentos ?? 0}</td>
+      <td><select class="ctrl" data-etiqueta="${esc(e.nome)}" ${r.pode_mudar ? '' : 'disabled'}>${opcoes(e)}</select></td>
+      <td>${e.como === 'sem' ? `<b style="color:var(--texto-perigo)">${esc(comoLigado(e))}</b>` : esc(comoLigado(e))}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+
 function quadroUsuarios(r) {
   if (!r.usuarios?.length) return '';
   return `<div class="cartao"><h2>Quem é quem na WasFit</h2>
