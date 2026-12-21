@@ -16,7 +16,7 @@ var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261217121946">
+<link rel="stylesheet" href="../shared/marca.css?v=20261221144205">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -674,7 +674,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261217121946';
+import * as motor from '../shared/bonus-motor.js?v=20261221144205';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -722,6 +722,11 @@ if (EMBUTIDO && typeof window.addEventListener === 'function') window.addEventLi
 // que quem está logado é coordenador da Central; se não for, destrava e mostra a página da própria pessoa).
 const VER_COMO_ID = (() => { if (!EMBUTIDO) return null; try { return sessionStorage.getItem('central_ver_como') || null; } catch (e) { return null; } })();
 let SO_OLHAR = !!VER_COMO_ID;
+// (21/12/2026, 498) comparação entre as consultoras na unidade da consultora (Central → Configurações → Unidades e grupos).
+// Desligada: sem a aba Ranking e, em "Comparar meses", só o bônus dela. O coordenador vê tudo.
+let COMPARACAO_LIGADA = true;
+function rankingVisivel() { return session.role === 'coordinator' || COMPARACAO_LIGADA !== false; }
+const ehEuNoBonus = (nomeCurto) => nomeCurto === shortName(session.name);
 const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo.';
 const LEITURAS_RPC = ['bonus_config_ler', 'bonus_regua', 'bonus_central', 'minha_conta', 'tem_bonus'];   // funções do banco que só leem
 function escritaBloqueada(url, metodo) {
@@ -748,6 +753,7 @@ function sessaoDoPerfil(p, email) {
     name: p.nome_bonus || p.nome,
     role: p.papel_bonus === 'coordinator' ? 'coordinator' : 'consultant',
     super: !!p.super_admin,
+    unidade: p.unidade || null,
   };
 }
 
@@ -1473,12 +1479,13 @@ function buildSectionNav() {
   if (!showSales && activeSection === 'sales') {
     activeSection = 'overview';
   }
+  if (!rankingVisivel() && activeSection === 'ranking') activeSection = 'overview';   // (498) comparação desligada na unidade dela
 
   const sections = [
     {id:'overview',  label:'Visão Geral'},
     {id:'weekly',    label:'Semanal'},
     ...(showSales ? [{id:'sales', label:'Vendas'}] : []),
-    {id:'ranking',   label:'Ranking'},
+    ...(rankingVisivel() ? [{id:'ranking',   label:'Ranking'}] : []),
     {id:'disputes',  label:'Disputas'},
   ];
   if (ALL_MONTHS.length > 1) {
@@ -2277,6 +2284,7 @@ function computeTeamBonus(sales, unit, month) {
 function sectionAllowed(id) {
   const isCoord = session.role === 'coordinator';
   if (id === 'admin') return isCoord;
+  if (id === 'ranking') return rankingVisivel();   // (498) desligada na unidade dela: o ranking das colegas não abre
   // (01/12/2026) a mesma regra do menu e da contestação: dia 1º–10 no mês que fechou, ou a exceção ligada. Antes olhava só a
   // exceção — desligada nas duas academias, a consultora via a aba "Vendas" e abria "não disponível" na janela de contestar.
   if (id === 'sales')  return isCoord || contestacaoAberta(MONTH);
@@ -4047,7 +4055,9 @@ function updateCompare() {
   }
 
   // All consultants union
-  const allConsultants = [...new Set([...stA.ranked.map(r=>r.name), ...stB.ranked.map(r=>r.name)])];
+  // (498) comparação desligada na unidade dela: só ela no gráfico e na tabela (os totais da equipe ficam)
+  const allConsultants = [...new Set([...stA.ranked.map(r=>r.name), ...stB.ranked.map(r=>r.name)])].filter(n => rankingVisivel() || ehEuNoBonus(n));
+  const soEu = !rankingVisivel();
 
   const body = document.getElementById('compare-body');
   body.innerHTML = `
@@ -4073,7 +4083,7 @@ function updateCompare() {
     <!-- Charts -->
     <div class="charts-grid" style="margin-bottom:20px">
       <div class="chart-card">
-        <h3>Bônus por Consultor — ${mA} vs ${mB}</h3>
+        <h3>${soEu ? 'Seu bônus' : 'Bônus por Consultor'} — ${mA} vs ${mB}</h3>
         <canvas id="chart-cmp1"></canvas>
       </div>
       <div class="chart-card">
@@ -4084,7 +4094,7 @@ function updateCompare() {
 
     <!-- Consultant detail table -->
     <div class="table-card">
-      <h3 style="margin-bottom:16px">Desempenho por Consultor</h3>
+      <h3 style="margin-bottom:16px">${soEu ? 'Seu desempenho' : 'Desempenho por Consultor'}</h3>
       <table class="data-table">
         <thead><tr>
           <th>Consultor</th>
@@ -4184,7 +4194,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261217121946'),
+      import('../shared/bonus-config-editor.js?v=20261221144205'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
     ]);
     if (!document.body.contains(alvo)) return;
@@ -4879,6 +4889,12 @@ function destroyCharts() {
   }
   session = sessaoDoPerfil(p, s.user.email);   // o nome precisa ser igual ao nome nas vendas
   if (session.role === 'coordinator' && !p.super_admin) UNIDADES_PERMITIDAS = p.unidades_coord || [];
+  if (session.role !== 'coordinator' && session.unidade) {   // (498) a chave da unidade dela; sem resposta, fica o padrão (ligada)
+    try {
+      const { data: un } = await db.from('unidades').select('id, comparacao_consultoras').eq('id', session.unidade).maybeSingle();
+      COMPARACAO_LIGADA = un?.comparacao_consultoras !== false;
+    } catch (_) { /* segue ligada */ }
+  }
   CONTA_ATUAL = ((real.master_admin || real.papel_wasfit) && real.conta_ativa) || real.conta_id || real.conta_ativa || null;   // como _minha_conta() (de quem está logado; equipe WasFit 09/12)
   // Bônus desligado na academia: diz isso (antes a página dizia "nenhum mês publicado")
   try { const { data: ligado } = await db.rpc('tem_bonus'); if (ligado === false) { avisar('<strong style="display:block;margin-bottom:6px">O Bônus está desligado nesta academia.</strong>Quem liga é o gestor, em Configurações → Bônus.'); return; } } catch (e) { /* segue */ }

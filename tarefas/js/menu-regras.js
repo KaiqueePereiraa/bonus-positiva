@@ -68,7 +68,8 @@ export const ROTAS = {
   treinos: { titulo: 'Treinos dos alunos', modulo: 'treinos', icone: 'halter', quem: 'admin', grupo: 'retencao', soComTreinos: true, frase: 'Quem está esperando o 1º treino, treino vencido, aluno sem professor e prazo longo. Comece pelo que pede atenção.' },
   feedbacks: { titulo: 'Feedbacks dos alunos', modulo: 'feedbacks', icone: 'balao', quem: 'admin', grupo: 'retencao', frase: 'O que os alunos contaram às consultoras. Guarde ou peça explicação a alguém da equipe; a resposta aprovada volta ao aluno pelo WhatsApp da unidade.' },
   inadimplencia: { titulo: 'Inadimplência', modulo: 'inadimplencia', icone: 'inad', quem: 'todos', grupo: 'cobranca', lista: true, frase: 'Quem está com a mensalidade atrasada. Mande a mensagem pelo botão do WhatsApp.' },
-  desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.' },
+  desempenho: { titulo: 'Contatos da equipe', modulo: 'desempenho', icone: 'equipe', quem: 'todos', grupo: 'equipe', frase: 'Quem cumpriu o mínimo de contatos, quanto deu resultado e como cada uma está comparada com a equipe.',
+    fraseSemComparacao: 'O seu mínimo de contatos e o que deu resultado, comparados com você mesma no período anterior.' },
   bonus: { titulo: 'Bônus recepção', modulo: 'bonus', icone: 'medalha', quem: 'todos', grupo: 'equipe', area: 'bonus', frase: 'Seu bônus do mês: vendas, semanas, contestações e ranking.' },
   'bonus-professores': { titulo: 'Bônus professores', modulo: 'bonus-professores', icone: 'taca', quem: 'admin', grupo: 'equipe', frase: 'Quanto cada professor recebe por compra no dia da aula experimental, e o que espera sua decisão (Vale ou Não vale).' },
   // EM PREPARAÇÃO (pedido do usuário, 16/11/2026): só o admin vê a Escala até ele dizer que está 100% pronta.

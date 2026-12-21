@@ -1,20 +1,20 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261217121946';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261217121946';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261217121946';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261217121946';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261217121946';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261217121946';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261217121946';
-import { cartaoChaves } from './_evo-chave.js?v=20261217121946';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261217121946';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261217121946';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261217121946';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261217121946';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261217121946';
-import { montarBonusProfessores } from './_professores-config.js?v=20261217121946';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261217121946';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261217121946';
+import * as dados from '../dados.js?v=20261221144205';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261221144205';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261221144205';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261221144205';
+import { nomeForaDaEvo } from '../nomes-evo.js?v=20261221144205';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261221144205';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261221144205';
+import { cartaoChaves } from './_evo-chave.js?v=20261221144205';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261221144205';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261221144205';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261221144205';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261221144205';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261221144205';
+import { montarBonusProfessores } from './_professores-config.js?v=20261221144205';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261221144205';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261221144205';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -133,7 +133,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261217121946').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261221144205').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -235,7 +235,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261217121946');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261221144205');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);
@@ -455,7 +455,29 @@ async function rodizio(el, ctx) {
     </tbody></table></div>
     <p class="dica" style="margin-top:10px"><b>Divide as listas:</b> unidades no mesmo grupo juntam as consultoras e dividem todas as listas por igual.
       Para criar um grupo, escolha o mesmo número de grupo nas unidades que vão juntar e salve cada uma. Cada consultora recebe primeiro os alunos da própria unidade;
-      o que sobrar de uma unidade completa as da outra, numa lista separada que aparece depois. Vale para as listas que chegarem a partir de agora.</p>`;
+      o que sobrar de uma unidade completa as da outra, numa lista separada que aparece depois. Vale para as listas que chegarem a partir de agora.</p>
+    <div class="cartao" style="margin:18px 0 0"><h3 style="margin-top:0">Comparação entre as consultoras</h3>
+      <p class="dica" style="margin-bottom:12px">Ligada, as consultoras veem o ranking e os destaques da equipe (Contatos da equipe, Resumo da semana e a aba Ranking do Bônus).
+        Desligada, cada uma vê só os próprios números, comparados com ela mesma no período anterior; as palmas da equipe continuam.
+        Desligue se a comparação estiver gerando constrangimento. Você continua vendo tudo, e o Histórico guarda quem mudou.</p>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>As consultoras veem a comparação</th></tr></thead><tbody>
+      ${unidades.map((u) => `<tr><td class="nome">${esc(u.nome)}</td>
+        <td><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-comparacao="${esc(u.id)}" ${u.comparacao_consultoras !== false ? 'checked' : ''}>
+          <span>${u.comparacao_consultoras !== false ? 'Ligada' : 'Desligada'}</span></label></td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  // (21/12/2026, 498) chave da comparação: salva na hora; o banco confere se a pessoa coordena a unidade
+  el.onchange = async (e) => {
+    const cb = e.target.closest('[data-comparacao]');
+    if (!cb) return;
+    const id = cb.dataset.comparacao, ligar = cb.checked;
+    cb.disabled = true;
+    try {
+      await dados.salvarComparacao(id, ligar);
+      for (const lista of [unidades, ctx.unidades]) { const u = lista.find((x) => x.id === id); if (u) u.comparacao_consultoras = ligar; }
+      cb.nextElementSibling.textContent = ligar ? 'Ligada' : 'Desligada';
+      toast(ligar ? 'Ligada: as consultoras desta unidade voltam a ver o ranking e os destaques.' : 'Desligada: as consultoras desta unidade veem só os próprios números.');
+    } catch (err) { cb.checked = !ligar; erro(err); } finally { cb.disabled = false; }
+  };
   el.onclick = async (e) => {
     const b = e.target.closest('[data-acao="salvar"]');
     if (!b) return;

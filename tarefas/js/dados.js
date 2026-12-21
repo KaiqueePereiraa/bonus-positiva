@@ -1,7 +1,7 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261217121946';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261217121946';
+import { sb } from '../../shared/sessao.js?v=20261221144205';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261221144205';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -38,6 +38,8 @@ export const historico = (de, ate, unidade) => rpc('historico', { p_de: de, p_at
 export const controles = async () => (await rpc('controles_da_conta')) || [];
 export const unidades = async () => ok(await sb.from('unidades').select('*').order('ordem'));
 export const salvarUnidade = async (id, campos) => ok(await sb.from('unidades').update(campos).eq('id', id));
+// (21/12/2026, 498) comparação entre as consultoras ligada/desligada na unidade (o banco confere se a pessoa coordena a unidade)
+export const salvarComparacao = (unidade, ligada) => rpc('unidade_comparacao_salvar', { p_unidade: unidade, p_ligada: ligada });
 export const motivos = async () => ok(await sb.from('motivos').select('*').order('ordem'));
 export const feriados = async () => ok(await sb.from('feriados').select('*').order('data'));
 

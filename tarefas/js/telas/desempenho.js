@@ -1,12 +1,14 @@
 // Desempenho — ranking aberto (todas veem todas): mínimo cumprido, dias com a meta batida, contatos e resultados.
+// (21/12/2026, 498) o coordenador pode desligar a comparação na unidade: aí a consultora vê só "Você contra você mesma".
 // O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o quadro esforço × resultado
 // dos últimos 30 dias (cada consultora comparada com a mediana da equipe).
-import * as dados from '../dados.js?v=20261217121946';
-import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261217121946';
-import { somarDias, semanaDe } from '../regras.js?v=20261217121946';
-import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261217121946';
-import { destaques, voceVsVoce } from '../jogo.js?v=20261217121946';
-import { animar } from '../jogo-visual.js?v=20261217121946';
+import * as dados from '../dados.js?v=20261221144205';
+import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261221144205';
+import { somarDias, semanaDe } from '../regras.js?v=20261221144205';
+import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261221144205';
+import { destaques, voceVsVoce } from '../jogo.js?v=20261221144205';
+import { animar } from '../jogo-visual.js?v=20261221144205';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261221144205';
 
 let periodo = 'semana_passada';
 
@@ -25,21 +27,23 @@ export async function render(el, ctx) {
   const unidade = ctx.ehAdmin ? ctx.unidade : ctx.perfil.unidade;
   const lista = unidade ? todas.filter((c) => c.unidade === unidade) : todas;
   const diag = ctx.ehAdmin ? diagnostico(lista) : null;
+  const compara = consultoraVeComparacao(ctx);   // desligada: sem Destaques e sem Ranking (o banco já manda só a linha dela)
 
   el.innerHTML = `
     <div class="cartao"><div class="linha-acoes">${Object.entries(PERIODOS).map(([k, [r]]) => `<button class="btn ${k === periodo ? '' : 'sec'} peq" data-p="${k}">${r}</button>`).join('')}</div>
       <p class="dica" style="margin-top:8px">${rotulo}: ${dataCurta(de)} a ${dataCurta(ate)}. Mínimo cumprido = contatos feitos ÷ mínimo dos dias trabalhados. Dias de folga, falta ou atestado não contam.</p></div>
     ${diag ? `<div class="faixa ${diag.cor === 'vermelho' ? 'urgente' : ''}" style="display:block"><b>${esc(diag.titulo)}</b>${esc(diag.texto)}</div>` : ''}
-    ${quadroDestaques(lista, antes, ctx)}
+    ${compara ? quadroDestaques(lista, antes, ctx) : ''}
     ${ctx.ehAdmin ? '' : quadroVoce(lista.find((c) => c.id === ctx.perfil.id), antes.find((c) => c.id === ctx.perfil.id), deAnt, ateAnt)}
-    <div class="cartao"><h2>Ranking</h2>
+    ${compara ? `<div class="cartao"><h2>Ranking</h2>
       ${lista.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Consultora</th><th>Mínimo cumprido</th><th>Dias com meta batida</th><th>Contatos</th><th>Deu resultado</th></tr></thead><tbody>
       ${lista.map((c, i) => `<tr class="${c.id === ctx.perfil.id ? 'eu' : ''}"><td>${i + 1}º</td><td class="nome">${esc(c.nome)}<span class="sub">${esc(ctx.nomeUnidade(c.unidade))}</span></td>
         <td>${c.pct == null ? '<span class="dica">—</span>' : `<b>${c.pct}%</b>`}</td>
         <td>${c.dias ? `${c.dias_bateu} de ${c.dias}` : '—'}</td><td>${c.contatos}</td><td>${c.resultados}</td></tr>
         ${ctx.ehAdmin && c.justificativas?.length ? `<tr><td></td><td colspan="5" class="dica">${c.justificativas.map((j) => { const a = resumoAtividade(j.atividade, NOMES_CONTROLE); return `<div style="margin-bottom:8px">📝 ${dataCurta(j.data)} (${j.feitos}/${j.minimo} do mínimo${j.trabalhou ? '' : ', não trabalhou'}): "${esc(j.texto)}"
           ${j.atividade ? `<div style="margin-left:22px">🔎 O que fez nesse dia: ${esc(a.texto)}${a.alerta ? `<div style="color:var(--texto-perigo);font-weight:700">⚠️ ${esc(a.alerta)}</div>` : ''}</div>` : ''}</div>`; }).join('')}</td></tr>` : ''}`).join('')}
-      </tbody></table></div>` : vazio('Ainda não há dias fechados neste período. O fechamento acontece todo dia útil às 23h55.')}</div>
+      </tbody></table></div>` : vazio('Ainda não há dias fechados neste período. O fechamento acontece todo dia útil às 23h55.')}</div>`
+      : `<p class="dica" style="margin:4px 2px 16px">Nesta unidade, cada uma acompanha os próprios números: o período comparado com o anterior.</p>`}
     ${painel ? quadroEsforco(painel, unidade) : ''}`;
   animar(el);
   el.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { periodo = b.dataset.p; render(el, ctx); }));

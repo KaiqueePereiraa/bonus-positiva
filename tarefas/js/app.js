@@ -1,14 +1,15 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261217121946';
-import * as dados from './dados.js?v=20261217121946';
-import { seloLicenca } from './conta-regras.js?v=20261217121946';
-import { hojeSP } from './regras.js?v=20261217121946';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261217121946';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261217121946';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261217121946';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261217121946';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261217121946';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261217121946';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261221144205';
+import * as dados from './dados.js?v=20261221144205';
+import { seloLicenca } from './conta-regras.js?v=20261221144205';
+import { hojeSP } from './regras.js?v=20261221144205';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261221144205';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261221144205';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261221144205';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261221144205';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261221144205';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261221144205';
+import { consultoraVeComparacao } from './comparacao.js?v=20261221144205';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -283,14 +284,15 @@ async function navegar() {
   document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === rota || a.dataset.rota === def.menu));
   document.body.dataset.rota = rota;   // o placar do topo some no Meu dia (lá o placar é grande)
   $('titulo').textContent = titulo;
-  $('subtitulo').textContent = def.frase || '';
+  // (21/12/2026, 498) comparação desligada na unidade da consultora: a frase da tela não promete comparação com a equipe
+  $('subtitulo').textContent = (def.fraseSemComparacao && !consultoraVeComparacao(ctx) ? def.fraseSemComparacao : def.frase) || '';
   document.title = `${titulo} — Wasfit gestão`;
   const el = $('conteudo');
   el.innerHTML = carregando();
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261217121946`);
+    const tela = await import(`./telas/${modulo}.js?v=20261221144205`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -390,7 +392,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261217121946`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261221144205`).catch(() => {});
 }
 try {
   await carregarBase();
