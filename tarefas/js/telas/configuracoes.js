@@ -1,20 +1,20 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261221144205';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261221144205';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261221144205';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261221144205';
-import { nomeForaDaEvo } from '../nomes-evo.js?v=20261221144205';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261221144205';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261221144205';
-import { cartaoChaves } from './_evo-chave.js?v=20261221144205';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261221144205';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261221144205';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261221144205';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261221144205';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261221144205';
-import { montarBonusProfessores } from './_professores-config.js?v=20261221144205';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261221144205';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261221144205';
+import * as dados from '../dados.js?v=20261221195135';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261221195135';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261221195135';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261221195135';
+import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261221195135';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261221195135';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261221195135';
+import { cartaoChaves } from './_evo-chave.js?v=20261221195135';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261221195135';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261221195135';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261221195135';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261221195135';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261221195135';
+import { montarBonusProfessores } from './_professores-config.js?v=20261221195135';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261221195135';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261221195135';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -47,9 +47,9 @@ async function bonus(el, ctx) {
   blocoLigarBonus(el.querySelector('#cfg-bonus-ligar'), { ligado, temRegras: !!c?.tem_regras_bonus, aoMudar: () => bonus(el, ctx) });
   // (revisão final, 02/12/2026) o editor fica aqui também com o Bônus ligado: antes da 1ª publicação o Bônus → Configurações
   // não abre, e o gestor que ligou sem regra para o mês (ou com unidade fora das equipes) precisa de onde corrigir
-  const versoes = await dados.bonusConfigLer(true).catch(() => []);
+  const [versoes, planosEvo] = await Promise.all([dados.bonusConfigLer(true).catch(() => []), dados.bonusPlanosEvo().catch(() => [])]);
   montarEditorBonus(el.querySelector('#cfg-bonus-regras'), {
-    versoes, unidades: ctx.unidades || [], hoje: ctx.hoje(), podeSalvar: true,
+    versoes, unidades: ctx.unidades || [], hoje: ctx.hoje(), podeSalvar: true, planosEvo,
     salvar: (mes, regras) => dados.bonusConfigSalvar(mes, regras),
     aoSalvar: async () => { toast(ligado ? 'Regras do Bônus salvas.' : 'Regras do Bônus salvas. Agora você pode ligar o Bônus.'); await bonus(el, ctx); },
   });
@@ -133,7 +133,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261221144205').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261221195135').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -235,7 +235,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261221144205');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261221195135');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);
@@ -291,7 +291,7 @@ const formPerfil = (p = {}, ctx, { comEmail = false, comHorario = false } = {}) 
   ${comEmail ? '<label class="campo">E-mail da pessoa<input id="email" type="email" placeholder="nome@exemplo.com"></label>' : ''}
   <label class="campo">Nome<input id="nome" value="${esc(p.nome || '')}"></label>
   <label class="campo">Unidade<select id="unidade">${ctx.ehSuper ? '<option value="">—</option>' : ''}${ctx.unidades.map((u) => `<option value="${u.id}" ${u.id === p.unidade ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}</select></label>
-  <label class="campo" data-nao="professor">Nome no EVO (igual ao relatório)<input id="nome_evo" list="nomes-evo" value="${esc(p.nome_evo || '')}" placeholder="ADRIELLY SANTANA SABINO"></label>
+  <label class="campo" data-nao="professor">Nome no EVO (igual ao relatório)<input id="nome_evo" list="nomes-evo" value="${esc(p.nome_evo || '')}" placeholder="NOME COMPLETO COMO ESTÁ NA EVO"></label>
   <label class="campo">WhatsApp (com DDD)<input id="whatsapp" value="${esc(p.whatsapp || '')}" placeholder="27 99999-9999"></label>
   <label class="campo">Central de Tarefas<select id="papel_tarefas"><option value="">Sem acesso</option><option value="consultora" ${p.papel_tarefas === 'consultora' ? 'selected' : ''}>Consultora</option><option value="professor" ${p.papel_tarefas === 'professor' ? 'selected' : ''}>Professor</option>${ctx.ehSuper ? `<option value="admin" ${p.papel_tarefas === 'admin' ? 'selected' : ''}>Coordenador (administrador)</option>` : ''}</select></label>
   <label class="campo" data-so="professor">Professor na agenda da EVO (como aparece nas aulas)<select id="professor_evo"><option value="">— escolha —</option>${opcoesProfessor(p)}</select>
@@ -307,6 +307,7 @@ const formPerfil = (p = {}, ctx, { comEmail = false, comHorario = false } = {}) 
 
 // Campos do formulário → colunas de profiles (null quando vazio). Devolve null se o WhatsApp for inválido.
 function camposPerfil(c, ctx) {
+  c = completarNomeBonus(c);
   const tel = c.whatsapp.trim() ? normalizarTelefone(c.whatsapp) : null;
   if (c.whatsapp.trim() && !tel) { toast('WhatsApp inválido. Use DDD + número.', 'erro'); return null; }
   if (c.papel_tarefas === 'consultora' && !c.unidade) { toast('Escolha a unidade da consultora.', 'erro'); return null; }
@@ -317,6 +318,9 @@ function camposPerfil(c, ctx) {
       ordem_rodizio: null, acesso_bonus: false, papel_bonus: null, nome_bonus: null, ativo: c.ativo,
       ...(ctx.ehSuper && ctx.unidades.some((u) => `coord_${u.id}` in c) ? { unidades_coord: [] } : {}) };
   }
+  // 21/12/2026: consultora sem o nome da EVO não tinha cadastros nem vendas no Bônus (vale para toda academia)
+  const falta = faltaNomeNaEvo({ papel_tarefas: c.papel_tarefas, nome_evo: c.nome_evo, papel_bonus: c.papel_bonus, nome_bonus: c.nome_bonus });
+  if (falta) { toast(falta, 'erro'); return null; }
   return {
     nome: c.nome.trim(), unidade: c.unidade || null, nome_evo: c.nome_evo.trim().toUpperCase() || null, whatsapp: tel,
     acesso_tarefas: !!c.papel_tarefas, papel_tarefas: c.papel_tarefas || null,
@@ -386,7 +390,7 @@ async function usuarios(el, ctx) {
     if (!b) return;
     if (b.dataset.acao === 'convidar') {
       const aberta = modal('Convidar pessoa', formPerfil({}, ctx, { comEmail: true, comHorario: !!horarioDe }),
-        { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Enviar convite', valor: 'ok' }] });
+        { ler: true, validar: (c) => camposPerfil(c, ctx) !== null, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Enviar convite', valor: 'ok' }] });
       ligarPapel();
       const r = await aberta;
       if (r?.valor !== 'ok') return;
@@ -415,7 +419,7 @@ async function usuarios(el, ctx) {
       return;
     }
     const aberta = modal(`Editar ${p.nome || p.email}`, formPerfil({ ...p, horario: horarioDe?.[p.id] }, ctx, { comHorario: !!horarioDe }),
-      { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
+      { ler: true, validar: (c) => camposPerfil(c, ctx) !== null, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: null }, { rotulo: 'Salvar', valor: 'ok' }] });
     ligarPapel();
     const r = await aberta;
     if (r?.valor !== 'ok') return;
@@ -737,7 +741,7 @@ async function evo(el, ctx) {
 
     <h2 style="font-size:14px;margin:26px 0 10px">6. Últimas execuções</h2>
     ${execs.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Rotina</th><th>Unidade</th><th>Origem</th><th>Resultado</th></tr></thead><tbody>
-      ${execs.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo === 'filiais' ? 'Buscar filiais' : e.tipo === 'bonus' ? 'Bônus automático (vendas do mês)' : e.tipo === 'limpeza' ? 'Limpeza trimestral (arquivos e registros técnicos)' : e.tipo === 'ia_classificar' ? 'IA: classificar o "Outro motivo"' : e.tipo === 'ia_analise_mes' ? 'IA: leitura do mês' : e.tipo === 'treinos' ? 'Treinos dos professores (EVO)' : e.tipo === 'primeira_vinda' ? 'Treinos: 1ª vinda do aluno novo (EVO)' : (ROTINAS_EVO.find((r) => r.id === e.tipo)?.titulo || e.tipo))}${e.simulacao ? ' <span class="etiqueta">simulação</span>' : ''}</td>
+      ${execs.map((e) => `<tr><td>${dataHora(e.criado_em)}</td><td>${esc(e.tipo === 'filiais' ? 'Buscar filiais' : e.tipo === 'catalogo_pedido' ? 'Planos da EVO (pedido nos primeiros passos)' : e.tipo === 'bonus' ? 'Bônus automático (vendas do mês)' : e.tipo === 'limpeza' ? 'Limpeza trimestral (arquivos e registros técnicos)' : e.tipo === 'ia_classificar' ? 'IA: classificar o "Outro motivo"' : e.tipo === 'ia_analise_mes' ? 'IA: leitura do mês' : e.tipo === 'treinos' ? 'Treinos dos professores (EVO)' : e.tipo === 'primeira_vinda' ? 'Treinos: 1ª vinda do aluno novo (EVO)' : (ROTINAS_EVO.find((r) => r.id === e.tipo)?.titulo || e.tipo))}${e.simulacao ? ' <span class="etiqueta">simulação</span>' : ''}</td>
         <td>${e.unidade ? esc(nomeUni(e.unidade)) : '—'}</td><td>${esc(e.origem)}</td>
         <td><span class="selo ${SELO_EXEC[e.status] || 'cinza'}">${esc(e.status)}</span><span class="sub">${esc(e.erro || e.resumo?.mensagem || (e.tipo === 'ia_classificar' && e.resumo ? `${e.resumo.classificados ?? 0} classificados, ${e.resumo.motivo_novo ?? 0} com sugestão de motivo novo` : ''))}</span></td></tr>`).join('')}</tbody></table></div>`
       : vazio('Nenhuma execução ainda.')}`;

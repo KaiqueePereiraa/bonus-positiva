@@ -72,7 +72,9 @@ export function erro(e) {
 // ── Janela modal simples ──
 // Com { ler: true } resolve { valor, campos } — campos = valores dos inputs/selects pelo id.
 // travado: não fecha com Esc nem clicando fora (só pelos botões) — usado na justificativa obrigatória
-export function modal(titulo, corpoHtml, { acoes = [], ler = false, travado = false } = {}) {
+// validar(campos, valor): chamado antes de fechar por um botão de valor verdadeiro; se devolver false a janela fica aberta com o que
+// foi digitado (21/12/2026: o cadastro recusado não apaga o formulário; a checagem já mostra o aviso)
+export function modal(titulo, corpoHtml, { acoes = [], ler = false, travado = false, validar = null } = {}) {
   return new Promise((resolve) => {
     const fundo = document.createElement('div');
     fundo.className = 'modal-fundo';
@@ -81,9 +83,11 @@ export function modal(titulo, corpoHtml, { acoes = [], ler = false, travado = fa
       <div class="modal-corpo">${corpoHtml}</div>
       <div class="modal-acoes">${acoes.map((a, i) => `<button class="btn ${a.classe || ''}" data-i="${i}">${esc(a.rotulo)}</button>`).join('')}</div>
     </div>`;
+    const lerCampos = () => Object.fromEntries([...fundo.querySelectorAll('[id]')].filter((c) => 'value' in c)
+      .map((c) => [c.id, c.type === 'checkbox' ? c.checked : c.value]));
     const fechar = (valor) => {
-      const campos = Object.fromEntries([...fundo.querySelectorAll('[id]')].filter((c) => 'value' in c)
-        .map((c) => [c.id, c.type === 'checkbox' ? c.checked : c.value]));
+      const campos = lerCampos();
+      if (validar && valor && validar(campos, valor) === false) return;
       fundo.remove(); document.removeEventListener('keydown', tecla);
       resolve(ler ? { valor, campos } : valor);
     };

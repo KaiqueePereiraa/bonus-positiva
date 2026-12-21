@@ -1,7 +1,7 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261221144205';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261221144205';
+import { sb } from '../../shared/sessao.js?v=20261221195135';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261221195135';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -16,7 +16,7 @@ let comoProf = globalThis.__centralVerComoProf || null;
 export const verComoProfessor = (nome) => { comoProf = nome || null; globalThis.__centralVerComoProf = comoProf; };
 export const vendoComoProfessor = () => comoProf;
 export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo nada é salvo e as contestações não são enviadas.';
-const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_pendencias',
+const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_planos_evo', 'bonus_pendencias',
   'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
   'meu_painel_professor', 'minha_conta', 'minha_lista_professor',   // 312/314: painel e lista de 15 dias do professor (ver como professor)
   'professor_o_que_fazer',   // 470: o "O que fazer agora" do professor (a mesma lista do aviso das 7h)
@@ -473,6 +473,15 @@ export const contaLigarBonus = (ligar) => rpc('conta_ligar_bonus', { p_ligar: !!
 export const trilhaEstado = () => rpc('trilha_estado', {});
 export const trilhaSalvar = (passo, d = {}, feito = true) => rpc('trilha_salvar', { p_passo: passo, p_dados: d, p_feito: feito });
 export const trilhaAcademia = (nome, logoClaro, logoEscuro) => rpc('trilha_academia', { p_nome: nome, p_logo_claro: logoClaro || null, p_logo_escuro: logoEscuro || null });
+// 499 (21/12/2026): planos do catálogo da EVO (para escolher o nome do plano no Bônus) e o pedido do catálogo na hora (trilha)
+export const bonusPlanosEvo = () => rpc('bonus_planos_evo', {});
+export const trilhaBuscarPlanos = () => rpc('trilha_buscar_planos', {});
+// logo da academia por arquivo (pasta pública "logos", só o administrador geral grava na pasta da academia dele): devolve o endereço https
+export async function subirLogo(caminho, arquivo) {
+  travar();
+  ok(await sb.storage.from('logos').upload(caminho, arquivo, { upsert: false, contentType: arquivo.type }));
+  return sb.storage.from('logos').getPublicUrl(caminho).data.publicUrl;
+}
 export const trilhaUnidadeSalvar = (id, nome, grupo) => rpc('trilha_unidade_salvar', { p_id: id || null, p_nome: nome, p_grupo: grupo || null });
 export const trilhaUnidadeRemover = (id) => rpc('trilha_unidade_remover', { p_id: id });
 export const trilhaAtivar = () => rpc('trilha_ativar', {});
