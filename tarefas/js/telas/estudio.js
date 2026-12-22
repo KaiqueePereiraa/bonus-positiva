@@ -1,10 +1,11 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222171025';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222171025';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo } from '../estudio-regras.js?v=20261222171025';
+import * as dados from '../dados.js?v=20261222194033';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222194033';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo } from '../estudio-regras.js?v=20261222194033';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
+const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
 let relogio = null;
 
 export async function render(el, ctx, params = []) {
@@ -27,6 +28,7 @@ function lista(el, ctx, e, aviso) {
         <div class="linha-acoes"><a class="btn" href="#/estudio/identidade">Preencher identidade</a>${e.previa ? '<a class="btn sec" href="#/estudio/novo">Ver a tela de pedido</a>' : ''}</div></div>`
     : `<div class="cartao"><h2>Peça um vídeo ou uma imagem</h2>
         <p style="margin:8px 0 14px">Mande os arquivos e conte a ideia. ${PROMESSA}</p>
+        <p style="margin:0 0 14px"><b>Atenção:</b> ${GUARDA}</p>
         <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a></div>
         <p class="dica" style="margin-top:10px">${acabou ? `Os ${e.limite_mes} pedidos deste mês já foram usados. Ajustes não contam.` : `${plural(e.limite_mes - e.usados_mes, 'pedido disponível', 'pedidos disponíveis')} neste mês.`}</p></div>`;
   el.innerHTML = `${aviso}${topo}<div id="est-lista">${pedidos.length ? pedidos.map((p) => cartao(p, e)).join('') : e.marca ? `<div class="cartao">${vazio('Nenhum pedido ainda.')}</div>` : ''}</div>`;
@@ -49,7 +51,7 @@ function lista(el, ctx, e, aviso) {
         await dados.estudioAjustar(p.id, r.campos['est-ajuste']); toast('Ajuste pedido.');
       }
       if (b.dataset.acao === 'cancelar') {
-        if (!await confirmar(p.ajustes ? 'Desistir do ajuste?' : 'Cancelar o pedido?', p.ajustes ? 'A versão que já estava pronta continua disponível.' : 'Os arquivos enviados são apagados em 7 dias.', p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido')) return;
+        if (!await confirmar(p.ajustes ? 'Desistir do ajuste?' : 'Cancelar o pedido?', p.ajustes ? 'A versão que já estava pronta volta e fica disponível por mais 2 dias.' : 'Os arquivos enviados são apagados em 2 dias.', p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido')) return;
         await dados.estudioCancelar(p.id); toast(p.ajustes ? 'Ajuste cancelado.' : 'Pedido cancelado.');
       }
       recarregar();
@@ -73,9 +75,9 @@ function cartao(p) {
     <p class="dica" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.texto.length > 220 ? `${p.texto.slice(0, 217)}…` : p.texto)}</p>
     ${p.mensagens.map((m) => `<p style="margin-top:8px;overflow-wrap:anywhere"><b>${QUEM[m.tipo] || ''}:</b> ${esc(m.texto)}</p>`).join('')}
     ${p.situacao === 'aguardando_resposta' ? `<label class="campo" style="margin-top:12px">Sua resposta<textarea class="ctrl" rows="3" maxlength="2000"></textarea></label>` : ''}
-    ${entregues.length ? `<div class="linha-acoes" style="margin-top:12px">${entregues.map((a) => (a.apagado ? `<span class="dica">${esc(a.nome)}: saiu do ar depois de 90 dias</span>`
+    ${entregues.length ? `<div class="linha-acoes" style="margin-top:12px">${entregues.map((a) => (a.apagado ? `<span class="dica">${esc(a.nome)}: apagado 2 dias depois da entrega</span>`
       : `<button class="btn ${a.versao === p.versao ? 'verde' : 'sec'}" type="button" data-acao="baixar" data-arquivo="${esc(a.id)}">Baixar ${entregues.filter((x) => x.versao === a.versao).length > 1 ? esc(a.nome) : ''}${p.versao > 1 ? ` versão ${a.versao}` : ''} (${tamanho(a.tamanho)})</button>`)).join('')}</div>
-      ${p.situacao === 'pronto' ? '<p class="dica" style="margin-top:6px">Fica disponível por 90 dias. Baixe e guarde.</p>' : ''}` : ''}
+      ${p.situacao === 'pronto' && entregues.some((a) => !a.apagado) ? `<p style="margin-top:8px"><b>${avisoDeApagar(p.apaga_em)}</b></p>` : ''}` : ''}
     <div class="linha-acoes" style="margin-top:12px">
       ${p.situacao === 'aguardando_resposta' ? '<button class="btn" type="button" data-acao="responder">Enviar resposta</button>' : ''}
       ${p.pode_ajustar ? '<button class="btn sec" type="button" data-acao="ajustar">Pedir ajuste</button>' : ''}
@@ -98,7 +100,7 @@ function novo(el, ctx, e, aviso) {
     <label class="campo">O que você quer?<textarea id="est-texto" rows="6" minlength="10" maxlength="4000" required placeholder="Conte a ideia: para quem é, o que mostrar, qual a novidade"></textarea></label>
     <label class="campo">Texto que não pode faltar (opcional)<textarea id="est-obr" rows="2" maxlength="1000" placeholder="Data, preço, endereço"></textarea></label>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="est-aut" required style="margin-top:4px"><span>Tenho autorização das pessoas que aparecem, e dos responsáveis no caso de crianças.</span></label>
-    <div><p>Entrega prevista: <b>até ${esc(diaDoPrazo(e.prazo_novo))}</b>.</p><p class="dica" style="margin-top:4px">${PROMESSA}</p></div>
+    <div><p>Entrega prevista: <b>até ${esc(diaDoPrazo(e.prazo_novo))}</b>.</p><p class="dica" style="margin-top:4px">${PROMESSA}</p><p style="margin-top:8px"><b>Atenção:</b> ${GUARDA} Guarde também os originais que você enviar.</p></div>
     <div class="linha-acoes"><button class="btn" type="submit" ${e.previa ? 'disabled' : ''}>Enviar para produção</button><a class="btn sec" href="#/estudio">Voltar</a></div>
     <p id="est-anda" role="status"></p></form>`;
   const $ = (id) => el.querySelector(`#${id}`);

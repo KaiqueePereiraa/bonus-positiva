@@ -47,6 +47,14 @@ export function nomesUnicos(nomes) {
   });
 }
 
+// 503: 2 dias depois da entrega os arquivos saem; a tela diz o dia e a hora
+export function avisoDeApagar(apagaEm, agora = Date.now()) {
+  if (!apagaEm) return '';
+  const d = new Date(apagaEm), sp = (o) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', ...o });
+  if (d <= agora) return 'O prazo para baixar terminou. Os arquivos estão sendo apagados.';
+  return `Baixe até ${diaDoPrazo(apagaEm)}, às ${sp({ hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}. Depois disso os arquivos são apagados.`;
+}
+
 // frase embaixo da situação: o que está acontecendo e até quando
 export function explicar(p) {
   const ate = p.prazo ? `até ${diaDoPrazo(p.prazo)}` : '';
@@ -54,7 +62,7 @@ export function explicar(p) {
   if (p.situacao === 'em_producao') return `Sendo feito agora. Entrega ${ate}.`;
   if (p.situacao === 'aguardando_resposta') return 'Responda abaixo para continuar. O prazo fica parado enquanto espera.';
   if (p.situacao === 'com_a_equipe') return 'Este precisou de um cuidado a mais. A nossa equipe já foi avisada e está vendo.';
-  if (p.situacao === 'pronto') return p.pode_ajustar ? `Dá para pedir ${2 - p.ajustes === 1 ? 'mais 1 ajuste' : 'até 2 ajustes'} em 7 dias.` : '';
+  if (p.situacao === 'pronto') return p.pode_ajustar ? `Dá para pedir ${2 - p.ajustes === 1 ? 'mais 1 ajuste' : 'até 2 ajustes'} nos 2 dias depois da entrega.` : '';
   return '';
 }
 // quem precisa da pessoa vem primeiro; depois o que está andando; por fim o resto, do mais novo para o mais antigo

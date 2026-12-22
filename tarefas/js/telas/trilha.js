@@ -5,20 +5,20 @@
 // 21/12/2026 (Kaique: "pode corrigir"): pergunta se usa o app da WasFit (sem ele, WhatsApp e Kanban saem), logo por arquivo,
 // nome da EVO obrigatório para consultora, convites guardados até ativar, mensagem pronta para o suporte da EVO, planos da EVO
 // no Bônus (499) e o que mais dá para configurar na Revisão. Regras em ../trilha-regras.js.
-import * as dados from '../dados.js?v=20261222171025';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261222171025';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261222171025';
-import { cartaoChaves } from './_evo-chave.js?v=20261222171025';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261222171025';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261222171025';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261222171025';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261222171025';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261222171025';
-import { montarBonusProfessores } from './_professores-config.js?v=20261222171025';
-import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261222171025';
+import * as dados from '../dados.js?v=20261222194033';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261222194033';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261222194033';
+import { cartaoChaves } from './_evo-chave.js?v=20261222194033';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261222194033';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261222194033';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261222194033';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261222194033';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261222194033';
+import { montarBonusProfessores } from './_professores-config.js?v=20261222194033';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261222194033';
 import { usaWasfit, passosVisiveis, passosPendentes, perfilDoConvite, juntarPendente, tirarPendente, enviarPendentes, mensagemSuporteEvo,
-  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261222171025';
-import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261222171025';
+  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261222194033';
+import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261222194033';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },

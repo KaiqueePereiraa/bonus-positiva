@@ -1,7 +1,7 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
-import { esc } from './ui.js?v=20261222171025';
-import { semFormula } from './planilha-segura.js?v=20261222171025';
-import { carregarExcel } from './bibliotecas.js?v=20261222171025';   // 09/12/2026: baixada só na hora de gerar o Excel
+import { esc } from './ui.js?v=20261222194033';
+import { semFormula } from './planilha-segura.js?v=20261222194033';
+import { carregarExcel } from './bibliotecas.js?v=20261222194033';   // 09/12/2026: baixada só na hora de gerar o Excel
 
 function baixar(blob, nome) {
   const a = document.createElement('a');
