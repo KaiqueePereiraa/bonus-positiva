@@ -5,9 +5,9 @@
 //    não fechou; mês fechado guarda a configuração que usou;
 //  • "Contato pelo professor" (lista de 15 dias): separado do bônus, começa desligado.
 //  • (14/12/2026, 471; 476) "Aviso da noite no WhatsApp do professor": separado, começa desligado; só o gestor geral liga e escolhe o horário (18h–23h, padrão 21h).
-import * as dados from '../dados.js?v=20261221195135';
-import { esc, toast, erro, carregando } from '../ui.js?v=20261221195135';
-import { brl, mesNome, textoCicloAviso, HORAS_AVISO, horaAviso } from '../professor-regras.js?v=20261221195135';
+import * as dados from '../dados.js?v=20261222171025';
+import { esc, toast, erro, carregando } from '../ui.js?v=20261222171025';
+import { brl, mesNome, textoCicloAviso, HORAS_AVISO, horaAviso } from '../professor-regras.js?v=20261222171025';
 
 // a lista de 15 dias do professor (seção 11, migração 314): no ar desde 07/12/2026; começa desligada em toda academia
 const CONTATO_PRONTO = true;

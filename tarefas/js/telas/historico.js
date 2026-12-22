@@ -1,7 +1,7 @@
 // Histórico — tudo o que as pessoas fizeram na plataforma (Central e Bônus): quem, quando, o quê e em qual unidade.
 // O banco já devolve só as unidades que o coordenador pode ver; o administrador geral vê tudo.
-import * as dados from '../dados.js?v=20261221195135';
-import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261221195135';
+import * as dados from '../dados.js?v=20261222171025';
+import { esc, dataHora, vazio, NOMES_CONTROLE } from '../ui.js?v=20261222171025';
 
 const TABELAS = {
   profiles: 'Cadastro', config_central: 'Configuração', controles: 'Configuração das listas', motivos: 'Motivo',
@@ -9,6 +9,7 @@ const TABELAS = {
   dias_consultora: 'Dia da consultora', ausencias: 'Folga/atestado', palmas: 'Palmas', evo_unidades: 'Conexão EVO', evo_chaves: 'Chave da EVO', escala: 'Escala',
   disputes: 'Bônus · contestação', deductions: 'Bônus · desconto', manual_sales: 'Bônus · venda manual',
   unassigned_sales: 'Bônus · venda sem dono', app_settings: 'Bônus · configuração',
+  estudio_contas: 'Estúdio', estudio_marcas: 'Estúdio · identidade', estudio_pedidos: 'Estúdio · pedido',
 };
 const BONUS = ['disputes', 'deductions', 'manual_sales', 'unassigned_sales', 'app_settings'];
 const ACOES_ITEM = {
@@ -22,6 +23,7 @@ const ACOES = {
   substituir_nome: 'Trocou um nome na escala', convidar: 'Convidou uma pessoa', tirado_recorrente: 'Saiu da renovação (contrato recorrente)', criar: 'Criou', editar: 'Alterou', apagar: 'Apagou',
   evo_chave_instalar: 'Salvou a chave da EVO', evo_chave_remover: 'Removeu a chave da EVO',
   ligar_bonus: 'Ligou o Bônus', desligar_bonus: 'Desligou o Bônus',
+  estudio_liberar: 'Liberou o Estúdio', estudio_bloquear: 'Bloqueou o Estúdio', estudio_pedir: 'Pediu ao Estúdio', estudio_tentar: 'Mandou refazer', estudio_perguntar: 'Perguntou à academia', estudio_aprovar: 'Aprovou a entrega', estudio_cancelar: 'Cancelou o pedido',
 };
 // campos que mudam sozinhos ou não dizem nada para quem lê (automacao_desde: a data muda sozinha quando as rotinas são ligadas)
 const IGNORAR = new Set(['inserted_at', 'updated_at', 'criado_em', 'criada_em', 'atualizado_em', 'em', 'id', 'local_id', 'automacao_desde']);

@@ -1,18 +1,19 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261221195135';
-import * as dados from './dados.js?v=20261221195135';
-import { seloLicenca } from './conta-regras.js?v=20261221195135';
-import { hojeSP } from './regras.js?v=20261221195135';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261221195135';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261221195135';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261221195135';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261221195135';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261221195135';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261221195135';
-import { consultoraVeComparacao } from './comparacao.js?v=20261221195135';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261222171025';
+import * as dados from './dados.js?v=20261222171025';
+import { seloLicenca } from './conta-regras.js?v=20261222171025';
+import { hojeSP } from './regras.js?v=20261222171025';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261222171025';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261222171025';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261222171025';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261222171025';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261222171025';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261222171025';
+import { consultoraVeComparacao } from './comparacao.js?v=20261222171025';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
+let temEstudio = false;     // 22/12/2026: Estúdio liberado nesta academia (ou o dono da WasFit olhando a prévia)
 let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
 // Bônus no menu: quem está logado tem o Bônus; no "Ver como consultora", ela também (senão o item some, como na tela dela) (07/12/2026)
 // e a academia está com o Bônus ligado (academia nova começa desligada: o item só aparece quando o gestor liga; antes o login escondia)
@@ -181,7 +182,7 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: temBonus(), trilha: trilhaNoMenu, temTreinos, ehProfessor: modoProfessor }).map((i) => {
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: temBonus(), trilha: trilhaNoMenu, temTreinos, temEstudio, ehProfessor: modoProfessor }).map((i) => {
     const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
     grupoAtual = i.grupo;
     return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
@@ -292,7 +293,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261221195135`);
+    const tela = await import(`./telas/${modulo}.js?v=20261222171025`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -388,11 +389,12 @@ const pGarantir = ehAdmin ? dados.garantirInadimplencia().catch(() => {}) : null
 const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
 // Bônus ligado nesta academia? (sem resposta, mantém o item: o próprio Bônus explica se estiver desligado)
 const pBonus = areasDoPerfil(perfilReal).bonus ? dados.temBonusAcademia().catch(() => true) : false;
+const pEstudio = ehAdmin ? dados.estudioEstado().then((e) => e.liberado || e.previa).catch(() => false) : false;
 const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : null;
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261221195135`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261222171025`).catch(() => {});
 }
 try {
   await carregarBase();
@@ -477,6 +479,7 @@ if (ehAdmin && souSuper) {
 }
 temTreinos = ctx.temTreinos = (await pTreinos) === true;
 bonusDaAcademia = (await pBonus) !== false;
+temEstudio = (await pEstudio) === true;
 montarMenu();
 window.addEventListener('hashchange', navegar);
 if (!modoProfessor) {

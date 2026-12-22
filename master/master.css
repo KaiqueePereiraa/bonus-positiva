@@ -119,3 +119,9 @@ dialog .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .tabela.hist td.neg,.tabela.hist .sub.neg{color:var(--texto-perigo)}
 .barra-receita{height:6px;border-radius:999px;background:var(--muted);max-width:160px;margin-bottom:6px;overflow:hidden}
 .barra-receita span{display:block;height:100%;background:var(--primaria);border-radius:inherit}
+
+/* Estúdio (22/12/2026), só o dono vê */
+#estudio .tabela-wrap{margin-top:14px}
+.est-aviso{margin-top:12px;padding:10px 14px;border-radius:10px;background:color-mix(in oklch,var(--warning) 18%,transparent);color:var(--texto-aviso);font-size:14px}
+.est-num{font:inherit;width:76px;padding:7px 10px;border-radius:10px;border:1px solid var(--borda);background:var(--superficie);color:var(--texto)}
+.est-config{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;font-size:14px}

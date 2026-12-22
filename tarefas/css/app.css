@@ -313,3 +313,14 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
   .tabela.responsiva td.acoes .btn{flex:1 1 auto;min-height:40px}
   .tabela.responsiva td.acoes .btn.wa{flex-basis:100%;font-size:14px}
 }
+/* Estúdio (22/12/2026) */
+.est-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.est-tipo{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;cursor:pointer}
+.est-tipo input{position:absolute;opacity:0}
+.est-tipo:has(input:checked){border-color:var(--navy);background:var(--bg)}
+.est-tipo:has(input:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
+.est-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.est-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#est-lista .cartao{margin-top:14px}
+#est-lista h2{margin:0}
+#est-lista .selo:not(.verde):not(.laranja):not(.vermelho){background:var(--bg);color:var(--mid)}

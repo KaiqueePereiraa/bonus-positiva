@@ -38,6 +38,7 @@ export const ICONES = {
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
   balao: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',   // 09/12/2026: Feedbacks dos alunos
   prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
+  claquete: '<path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4z"/><path d="M4 11L3 7l16-4 1 4L4 11zM8.5 5.6l2.5 3.6M13.5 4.4L16 8"/>',   // 22/12/2026: Estúdio
   cracha: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8M10 3v2h4V3"/>',   // 11/12/2026: ponto da equipe (crachá)
 };
 
@@ -82,6 +83,8 @@ export const ROTAS = {
   indicadores: { titulo: 'O que cada lista trouxe', modulo: 'indicadores', icone: 'ind', quem: 'admin', grupo: 'resultados', frase: 'O que cada lista trouxe de verdade, os motivos e o que os números dizem.' },
   relatorios: { titulo: 'Relatórios', modulo: 'relatorios', icone: 'rel', quem: 'admin', grupo: 'resultados', frase: 'Escolha o período e baixe em PDF, Excel ou CSV.' },
   'lista-fazer': { titulo: 'Lista a fazer', modulo: 'lista-fazer', icone: 'lista', quem: 'todos', grupo: 'extras', lista: true, frase: 'Listas extras montadas pelo gestor.' },
+  // 22/12/2026 (Kaique): pedidos de vídeo e imagem feitos no Mac dele; no menu só na academia que o dono liberou (soComEstudio)
+  estudio: { titulo: 'Estúdio', modulo: 'estudio', icone: 'claquete', quem: 'admin', grupo: 'extras', soComEstudio: true, frase: 'Peça vídeos e imagens para o Instagram com a cara da academia e receba pronto aqui.' },
   historico: { titulo: 'Histórico', modulo: 'historico', icone: 'hist', quem: 'admin', grupo: 'ajustes', frase: 'Tudo o que foi feito na plataforma: quem fez, quando e o quê.' },
   configuracoes: { titulo: 'Configurações', modulo: 'configuracoes', icone: 'conf', quem: 'admin', grupo: 'ajustes', frase: 'Equipe, unidades e grupos, mensagens, WhatsApp e a conexão com a EVO.' },
 };
@@ -97,10 +100,10 @@ export function podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor } = {}) {
 
 // Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos"). temTreinos: a academia
 // tem treinos lidos da EVO (mostra "Treinos dos alunos").
-export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false, ehProfessor = false } = {}) {
+export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false, temEstudio = false, ehProfessor = false } = {}) {
   const ordem = Object.keys(GRUPOS);
   return Object.entries(ROTAS)
-    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos))
+    .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos) && (!r.soComEstudio || temEstudio))
     .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
     .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
 }

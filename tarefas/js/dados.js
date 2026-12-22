@@ -1,7 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261221195135';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261221195135';
+import { sb } from '../../shared/sessao.js?v=20261222171025';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222171025';
+import { nomesUnicos } from './estudio-regras.js?v=20261222171025';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -589,3 +590,43 @@ export const pontoJustificativaConfigSalvar = (ligado) => rpc('ponto_justificati
 export const meuPontoJustificativas = () => rpc('meu_ponto_justificativas', { p_como: comoId || null });
 SO_LEITURA.add('meu_ponto_justificativas');
 export const meuPontoJustificar = (id) => rpc('meu_ponto_justificar', { p_id: id });
+// ── Estúdio (500–502, 22/12/2026) ── os arquivos dos pedidos vão direto para o Cloudflare por endereços temporários da função "estudio"
+export const estudioEstado = () => rpc('estudio_estado', {});
+SO_LEITURA.add('estudio_estado');
+export const estudioSalvarMarca = (p) => rpc('estudio_salvar_marca', { p });
+export const estudioResponder = (id, texto) => rpc('estudio_responder', { p_id: id, p_texto: texto });
+export const estudioAjustar = (id, texto) => rpc('estudio_ajustar', { p_id: id, p_texto: texto });
+export const estudioCancelar = (id) => rpc('estudio_cancelar', { p_id: id });
+export async function estudioSubirLogo(conta, arquivo) {
+  travar();
+  const caminho = `${conta}/${crypto.randomUUID()}.${{ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[arquivo.type]}`;
+  ok(await sb.storage.from('estudio-marca').upload(caminho, arquivo, { upsert: false, contentType: arquivo.type }));
+  return caminho;
+}
+export const estudioLogoUrl = async (caminho) => ok(await sb.storage.from('estudio-marca').createSignedUrl(caminho, 600)).signedUrl;
+async function estudioFuncao(body) {
+  const { data, error } = await sb.functions.invoke('estudio', { body });
+  if (error || data?.erro) throw new Error(data?.erro || (await error?.context?.json?.().catch(() => null))?.erro || 'Não foi possível falar com o lugar dos arquivos. Tente de novo.');
+  return data;
+}
+export const estudioBaixar = async (arquivo) => (await estudioFuncao({ acao: 'baixar', arquivo })).url;
+// cria o rascunho, sobe cada arquivo e só então entra na fila; andamento recebe de 0 a 1
+export async function estudioPedir(p, arquivos, andamento = () => {}) {
+  const nomes = nomesUnicos(arquivos.map((a) => a.name));
+  const { id, arquivos: vagas } = await rpc('estudio_criar', { p: { ...p, arquivos: arquivos.map((a, i) => ({ nome: nomes[i], tamanho: a.size })) } });
+  const total = arquivos.reduce((s, a) => s + a.size, 0) || 1;
+  let feito = 0;
+  for (const [i, a] of arquivos.entries()) {
+    const vaga = vagas.find((v) => v.nome === nomes[i]);
+    const { url } = await estudioFuncao({ acao: 'enviar', arquivo: vaga.id });
+    await new Promise((certo, falhou) => {
+      const x = new XMLHttpRequest(); x.open('PUT', url);
+      x.upload.onprogress = (ev) => andamento((feito + ev.loaded) / total);
+      x.onload = () => (x.status < 300 ? certo() : falhou(new Error('O envio de um arquivo não terminou. Tente de novo.')));
+      x.onerror = () => falhou(new Error('A internet caiu no meio do envio. Tente de novo.')); x.send(a);
+    });
+    await estudioFuncao({ acao: 'recebido', arquivo: vaga.id });
+    feito += a.size;
+  }
+  return rpc('estudio_enviar', { p_id: id });
+}

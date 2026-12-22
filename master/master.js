@@ -2,11 +2,12 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261221195135';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261221195135';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261221195135';
-import { podeVer } from './equipe-regras.js?v=20261221195135';
-import { montarEquipe } from './equipe.js?v=20261221195135';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261222171025';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261222171025';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261222171025';
+import { podeVer } from './equipe-regras.js?v=20261222171025';
+import { montarEquipe } from './equipe.js?v=20261222171025';
+import { montarEstudio } from './estudio.js?v=20261222171025';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -102,6 +103,7 @@ async function carregar() {
   $('atualizado').textContent = `Atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${n(contas.length, 'academia', 'academias')} no sistema`;
   $('conteudo').setAttribute('aria-busy', 'false');
   if (pode.editar) historico();
+  montarEstudio($('estudio'), sb).catch((e) => { $('msg').textContent = e?.message || 'Não foi possível carregar o Estúdio.'; });   // só o dono recebe dados
   if (pode.equipe && !equipeMontada) { equipeMontada = true; montarEquipe($('equipe'), sb).catch((e) => { $('msg').textContent = e?.message || 'Não foi possível carregar a equipe.'; }); }
 }
 
