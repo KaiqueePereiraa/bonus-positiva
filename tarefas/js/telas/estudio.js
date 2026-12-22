@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222194033';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222194033';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo } from '../estudio-regras.js?v=20261222194033';
+import * as dados from '../dados.js?v=20261222200106';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222200106';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo } from '../estudio-regras.js?v=20261222200106';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
@@ -39,6 +39,10 @@ function lista(el, ctx, e, aviso) {
     const p = de(b);
     try {
       if (b.dataset.acao === 'baixar') { b.disabled = true; location.href = await dados.estudioBaixar(b.dataset.arquivo); b.disabled = false; return; }
+      if (b.dataset.acao === 'copiar') {
+        try { await navigator.clipboard.writeText(p.legendas[b.dataset.legenda]); toast('Legenda copiada: cole na publicação.'); } catch { toast('Não deu para copiar. Selecione o texto e copie.', 'erro'); }
+        return;
+      }
       if (b.dataset.acao === 'responder') {
         const c = b.closest('[data-pedido]').querySelector('textarea');
         if (!c.value.trim()) { toast('Escreva a resposta.', 'erro'); c.focus(); return; }
@@ -78,6 +82,7 @@ function cartao(p) {
     ${entregues.length ? `<div class="linha-acoes" style="margin-top:12px">${entregues.map((a) => (a.apagado ? `<span class="dica">${esc(a.nome)}: apagado 2 dias depois da entrega</span>`
       : `<button class="btn ${a.versao === p.versao ? 'verde' : 'sec'}" type="button" data-acao="baixar" data-arquivo="${esc(a.id)}">Baixar ${entregues.filter((x) => x.versao === a.versao).length > 1 ? esc(a.nome) : ''}${p.versao > 1 ? ` versão ${a.versao}` : ''} (${tamanho(a.tamanho)})</button>`)).join('')}</div>
       ${p.situacao === 'pronto' && entregues.some((a) => !a.apagado) ? `<p style="margin-top:8px"><b>${avisoDeApagar(p.apaga_em)}</b></p>` : ''}` : ''}
+    ${p.legendas ? [['curta', 'Legenda curta'], ['normal', 'Legenda normal']].map(([k, nome2]) => `<div style="margin-top:14px"><div class="linha-acoes" style="justify-content:space-between"><b>${nome2}</b><button class="btn sec peq" type="button" data-acao="copiar" data-legenda="${k}" aria-label="Copiar ${nome2.toLowerCase()}">Copiar</button></div><p style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.legendas[k])}</p></div>`).join('') : ''}
     <div class="linha-acoes" style="margin-top:12px">
       ${p.situacao === 'aguardando_resposta' ? '<button class="btn" type="button" data-acao="responder">Enviar resposta</button>' : ''}
       ${p.pode_ajustar ? '<button class="btn sec" type="button" data-acao="ajustar">Pedir ajuste</button>' : ''}

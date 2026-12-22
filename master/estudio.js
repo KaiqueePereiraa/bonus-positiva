@@ -1,5 +1,5 @@
 // Estúdio no painel master (22/12/2026): só o dono. estudio_painel devolve nulo para os outros e a seção continua escondida; o banco recusa as ações.
-import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222194033';
+import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222200106';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ha = (ts) => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
 
@@ -26,7 +26,7 @@ export async function montarEstudio(el, sb) {
     ${problemas(p).map((x) => `<p class="est-aviso">${esc(x.texto)}</p>`).join('')}
     ${p.pedidos.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pedido</th><th>Situação</th><th>Prazo</th><th></th></tr></thead><tbody>${p.pedidos.map((x) => `<tr data-id="${esc(x.id)}">
       <td><b>${esc(x.conta)}</b><span class="sub">${esc(TIPOS[x.tipo]?.nome)} · ${esc(x.texto.slice(0, 80))}</span></td>
-      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}</td>
+      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}${x.situacao === 'conferir' && x.legendas ? `<details><summary>Legendas</summary><p class="sub" style="white-space:pre-wrap"><b>Curta:</b> ${esc(x.legendas.curta)}\n\n<b>Normal:</b> ${esc(x.legendas.normal)}</p></details>` : ''}</td>
       <td>${esc(diaDoPrazo(x.prazo))}${x.atrasado ? '<span class="sub">atrasado</span>' : ''}</td>
       <td class="acoes">${x.situacao === 'conferir' ? x.arquivos.filter((a) => a.papel === 'entregue').map((a) => `<button class="btn sec" type="button" data-est="ver" data-arquivo="${esc(a.id)}">Ver</button>`).join('') : ''}${acoes(x).map(([a, r]) => `<button class="btn sec" type="button" data-est="agir" data-acao="${a}">${r}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Academia</th><th>Estúdio</th><th>Neste mês</th><th>Limite por mês</th><th></th></tr></thead><tbody>${p.contas.map((k) => `<tr data-conta="${esc(k.id)}">
