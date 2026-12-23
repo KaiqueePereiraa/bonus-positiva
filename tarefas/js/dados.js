@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261222212117';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222212117';
-import { nomesUnicos } from './estudio-regras.js?v=20261222212117';
+import { sb } from '../../shared/sessao.js?v=20261222213656';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222213656';
+import { nomesUnicos } from './estudio-regras.js?v=20261222213656';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -602,6 +602,11 @@ export async function estudioSubirLogo(conta, arquivo) {
   const caminho = `${conta}/${crypto.randomUUID()}.${{ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[arquivo.type]}`;
   ok(await sb.storage.from('estudio-marca').upload(caminho, arquivo, { upsert: false, contentType: arquivo.type }));
   return caminho;
+}
+// prints dos posts, para a análise da identidade: mesmo lugar das logos
+export async function estudioPedirAnalise(conta, arquivos) {
+  const caminhos = []; for (const f of arquivos) caminhos.push(await estudioSubirLogo(conta, f));
+  return rpc('estudio_pedir_analise', { p_prints: caminhos });
 }
 export const estudioLogoUrl = async (caminho) => ok(await sb.storage.from('estudio-marca').createSignedUrl(caminho, 600)).signedUrl;
 async function estudioFuncao(body) {

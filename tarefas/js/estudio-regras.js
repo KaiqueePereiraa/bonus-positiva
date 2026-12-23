@@ -69,6 +69,18 @@ export function explicar(p) {
 const PESO = { aguardando_resposta: 0, em_producao: 2, na_fila: 2, com_a_equipe: 2 };
 export const ordenar = (lista) => [...lista].sort((a, b) => (PESO[a.situacao] ?? 3) - (PESO[b.situacao] ?? 3) || (PESO[a.situacao] === 2 ? (a.lugar || 0) - (b.lugar || 0) : 0) || String(b.enviado_em).localeCompare(String(a.enviado_em)));
 
+// prints dos posts para a análise da identidade; devolve o problema ou ''
+export function problemaDosPrints(arquivos) {
+  if (arquivos.length < 3 || arquivos.length > 6) return 'Escolha de 3 a 6 prints.';
+  if (arquivos.some((f) => !/^image\/(png|jpeg|webp)$/.test(f.type))) return 'Mande os prints em PNG, JPG ou WEBP.';
+  return arquivos.some((f) => f.size > 5242880) ? 'Cada print pode ter até 5 MB.' : '';
+}
+// das cores vistas, só as que são mesmo diferentes das que já estão na identidade (dois azuis quase iguais contam como um)
+export function coresNovas(tem, vistas) {
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), longe = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) > 45;
+  return vistas.reduce((l, c) => ([...tem, ...l].every((x) => longe(x, c)) ? [...l, c] : l), []);
+}
+export const CAMINHOS = { manter: ['Manter o padrão', 'As próximas artes seguem o jeito de hoje.'], melhorar: ['Melhorar o padrão', 'Continua reconhecível, com mais acabamento.'], zero: ['Criar um do zero', 'Uma direção nova com a logo e as cores de vocês.'] };
 export const MAIS_CORES = 8;   // igual ao limite do banco (506)
 
 // Cores que mais aparecem na logo (pixels RGBA): sugestão de principal e apoio. Ignora transparente, branco e cinza claro.

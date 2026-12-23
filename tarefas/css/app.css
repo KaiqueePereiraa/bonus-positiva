@@ -325,6 +325,13 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-cor{display:inline-flex;align-items:center;gap:6px}
 .est-cor input{width:56px;height:44px;padding:4px}
 #est-lista .cartao{margin-top:14px}
+.est-analise{display:grid;gap:14px;padding:18px;border-radius:12px;background:var(--bg)}
+.est-analise h3{font-size:16px;font-weight:700}.est-analise p,.est-analise li{line-height:1.5}
+.est-analise ul{margin:6px 0 0;padding-left:18px}.est-analise fieldset{border:none;padding:0;margin:0;min-width:0}.est-analise legend{font-weight:700;padding:0;margin-bottom:8px}
+.est-analise .est-tipo{background:var(--white)}
+.est-prints{position:relative;cursor:pointer}.est-prints input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.est-prints:focus-within{outline:3px solid var(--navy);outline-offset:2px}
+.est-amostras{display:inline-flex;gap:4px}.est-amostras i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .est-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px}
 .est-topo>div:first-child{flex:1 1 380px;max-width:640px}.est-topo h2{margin:0 0 6px}.est-topo .dica{margin-top:4px}
 #est-lista h2{margin:0}

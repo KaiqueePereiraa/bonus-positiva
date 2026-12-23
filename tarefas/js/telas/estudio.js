@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222212117';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222212117';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES } from '../estudio-regras.js?v=20261222212117';
+import * as dados from '../dados.js?v=20261222213656';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222213656';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas } from '../estudio-regras.js?v=20261222213656';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
@@ -185,7 +185,8 @@ async function identidade(el, ctx, e, aviso) {
     <label class="campo">@ do Instagram<input id="est-ig" required maxlength="80" value="${esc(m.instagram || '')}" placeholder="@suaacademia"></label>
     <label class="campo">Jeito de falar<select id="est-jeito" required><option value="">Escolha…</option>${Object.entries(JEITOS).map(([k, t]) => `<option value="${k}" ${m.jeito === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="campo">Letra (fonte) da marca (opcional)<input id="est-fonte" maxlength="120" value="${esc(m.fonte || '')}" placeholder="Ex.: Avenir Black nos títulos"></label>
-    <label class="campo">Como são as artes de vocês (opcional)<textarea id="est-estilo" rows="4" maxlength="800" placeholder="Ex.: fundo em degradê azul, faixa colorida no alto, títulos grandes em itálico">${esc(m.estilo || '')}</textarea></label>
+    <div id="est-analise"></div>
+    <label class="campo">Como são as artes de vocês (opcional)<textarea id="est-estilo" rows="7" maxlength="800" placeholder="Ex.: fundo em degradê azul, faixa colorida no alto, títulos grandes em itálico">${esc(m.estilo || '')}</textarea></label>
     <label class="campo">O que nunca usar (opcional)<textarea id="est-nunca" rows="2" maxlength="500" placeholder="Palavra, cor ou imagem que não combina">${esc(m.nunca_usar || '')}</textarea></label>
     <div class="linha-acoes"><button class="btn" type="submit" ${e.previa ? 'disabled' : ''}>Salvar identidade</button><a class="btn sec" href="#/estudio">Voltar</a></div></form>`;
   const $ = (id) => el.querySelector(`#${id}`);
@@ -197,6 +198,9 @@ async function identidade(el, ctx, e, aviso) {
     if (t) { mais.splice(+t.dataset.tiraCor, 1); desenharMais(); } else if (ev.target.closest('#est-mais-add')) { mais.push('#0296D1'); desenharMais(); el.querySelector(`[data-mais="${mais.length - 1}"]`).focus(); }
   };
   $('est-mais').oninput = (ev) => { if (ev.target.dataset.mais) mais[+ev.target.dataset.mais] = ev.target.value; };
+  analise(el, ctx, e, (cores) => {   // cores vistas nos prints: só entram as que ainda não estão na identidade
+    const novasCores = coresNovas([$('est-c1').value, $('est-c2').value, $('est-c3').value, ...mais], cores).slice(0, MAIS_CORES - mais.length); mais.push(...novasCores); desenharMais(); return novasCores.length;
+  });
   const mostrar = (k, url) => { el.querySelector(`[data-ver="${k}"]`).innerHTML = `<img src="${esc(url)}" alt="Logo" style="max-width:220px;max-height:90px;object-fit:contain">`; };
   for (const k of Object.keys(logos)) if (logos[k]) dados.estudioLogoUrl(logos[k]).then((u) => mostrar(k, u)).catch(() => {});
   $('est-marca').onchange = async (ev) => {
@@ -222,5 +226,50 @@ async function identidade(el, ctx, e, aviso) {
       await dados.estudioSalvarMarca({ ...logos, cor_principal: $('est-c1').value, cor_apoio: $('est-c2').value, cor_texto: $('est-c3').value, instagram: $('est-ig').value, jeito: $('est-jeito').value, fonte: $('est-fonte').value, nunca_usar: $('est-nunca').value, cores_extras: mais, estilo: $('est-estilo').value });
       toast('Identidade salva.'); location.hash = '#/estudio';
     } catch (x) { b.disabled = false; erro(x); }
+  };
+}
+
+// ── "olhamos as artes de vocês": a pessoa manda prints, o Mac analisa e ela escolhe manter, melhorar ou criar do zero ──
+function analise(el, ctx, e, usarCores) {
+  const caixa = el.querySelector('#est-analise'), estilo = el.querySelector('#est-estilo'), versao = ctx.versaoTela;
+  let a = e.analise, outra = false;
+  const pedir = (texto) => `<p>${texto}</p><div class="linha-acoes"><label class="btn sec est-prints">Escolher prints<input type="file" id="est-prints" accept="image/png,image/jpeg,image/webp" multiple ${e.previa ? 'disabled' : ''}></label>${outra ? '<button class="btn sec" type="button" data-an="voltar">Voltar para a análise</button>' : ''}</div><p class="dica">De 3 a 6 prints de posts que representem bem a academia. Depois da análise, eles são apagados.</p>`;
+  const lista = (titulo, l) => (l?.length ? `<div><b>${titulo}</b><ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
+  function desenhar() {
+    clearTimeout(relogio);
+    if (a && ['na_fila', 'analisando'].includes(a.situacao)) {
+      caixa.innerHTML = `<div class="est-analise">${carregando('Estamos olhando as artes de vocês', 'medio')}<p class="dica">Costuma levar alguns minutos; se houver um vídeo em produção, pode demorar mais. Avisamos no WhatsApp. Você pode salvar o resto e voltar depois.</p></div>`;
+      relogio = setTimeout(async () => {
+        if (ctx.versaoTela !== versao || !caixa.isConnected) return;
+        try { a = (await dados.estudioEstado()).analise; } catch { /* tenta de novo na próxima */ }
+        if (ctx.versaoTela === versao && caixa.isConnected) desenhar();
+      }, 20000);
+      return;
+    }
+    if (a?.situacao === 'pronta' && !outra) {
+      const r = a.resultado, atual = estilo.value.trim();
+      caixa.innerHTML = `<div class="est-analise"><h3>O que vimos nas artes de vocês</h3><p>${esc(r.resumo)}</p>
+        ${r.forte?.length || r.fraco?.length ? `<div class="est-dupla">${lista('Funciona bem', r.forte)}${lista('Dá para melhorar', r.fraco)}</div>` : ''}
+        <fieldset><legend>${r.tem_padrao ? 'Como quer as próximas artes?' : 'Que caminho vocês preferem?'}</legend><div class="est-tipos">${Object.entries(CAMINHOS).map(([k, [n, d]]) => `<label class="est-tipo"><input type="radio" name="est-caminho" value="${k}" ${atual === r[k] ? 'checked' : ''}><b>${k === 'manter' && !r.tem_padrao ? 'Deixar como está' : n}</b><span class="dica">${d}</span></label>`).join('')}</div></fieldset>
+        <div class="linha-acoes">${r.cores?.length ? `<button class="btn sec peq" type="button" data-an="cores">Adicionar as cores que vimos</button><span class="est-amostras">${r.cores.map((c) => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('')}</span>` : ''}<button class="btn sec peq" type="button" data-an="outra">Enviar outros prints</button></div></div>`;
+      return;
+    }
+    caixa.innerHTML = `<div class="est-analise"><h3>Quer que a gente olhe as artes de vocês?</h3>${a?.situacao === 'nao_deu' && !outra ? `<p><b>${esc(a.motivo)}</b></p>` : ''}${pedir('Mande prints dos posts do Instagram. Dizemos se existe um padrão, e você escolhe manter, melhorar ou criar um do zero. Se preferir, pule e só escreva abaixo.')}</div>`;
+  }
+  desenhar();
+  caixa.onclick = (ev) => {
+    const o = ev.target.closest('[data-an]')?.dataset.an; if (!o) return;
+    if (o === 'cores') { const n = usarCores(a.resultado.cores); toast(n ? `${plural(n, 'cor adicionada', 'cores adicionadas')}. Salve a identidade para valer.` : 'Essas cores já estão na identidade.'); return; }
+    outra = o === 'outra'; desenhar();
+  };
+  caixa.onchange = async (ev) => {
+    ev.stopPropagation();
+    if (ev.target.name === 'est-caminho') { estilo.value = a.resultado[ev.target.value]; toast('Escrevemos o caminho no campo abaixo. Mude o que quiser e salve.'); return; }
+    if (ev.target.id !== 'est-prints') return;
+    const fs = [...ev.target.files]; ev.target.value = ''; if (!fs.length) return;
+    const p = problemaDosPrints(fs); if (p) { toast(p, 'erro'); return; }
+    caixa.innerHTML = `<div class="est-analise">${carregando('Enviando os prints…', 'medio')}</div>`;
+    try { await dados.estudioPedirAnalise(e.conta, fs); a = { situacao: 'na_fila' }; outra = false; } catch (x) { erro(x); }
+    desenhar();
   };
 }
