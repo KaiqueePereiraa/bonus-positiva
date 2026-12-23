@@ -3,9 +3,9 @@
 // tela — depois de salvo, a linha mostra só quando e por quem. Unidade sem número próprio usa o número geral da academia.
 // Com a chave "número oficial da WasFit" ligada (só a equipe WasFit liga, no painel master), a equipe recebe pelo número da
 // WasFit e o cartão mostra o aviso; os alunos continuam recebendo pelo número da academia.
-import { sb } from '../../../shared/sessao.js?v=20261222225000';
-import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261222225000';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261222225000';
+import { sb } from '../../../shared/sessao.js?v=20261222232231';
+import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261222232231';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261222232231';
 
 const chamar = async (nome, args) => {
   const { data, error } = await sb.rpc(nome, args);
@@ -22,7 +22,7 @@ const gravar = (nome, args) => {
 export const whatsappEstado = () => chamar('whatsapp_envios_estado');
 export const AVISO_OFICIAL = 'As mensagens da equipe saem pelo número da WasFit (definido pela equipe WasFit).';
 
-import { resumoEnvio, textoTirar } from '../whatsapp-regras.js?v=20261222225000';
+import { resumoEnvio, textoTirar } from '../whatsapp-regras.js?v=20261222232231';
 export { resumoEnvio };   // resumo de uma linha (Revisão da trilha)
 
 const COMO = `No app da WasFit, em <b>Webhooks</b>, crie um webhook de envio no canal de WhatsApp da academia (ou da unidade), com

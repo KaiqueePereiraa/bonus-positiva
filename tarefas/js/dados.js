@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261222225000';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222225000';
-import { nomesUnicos } from './estudio-regras.js?v=20261222225000';
+import { sb } from '../../shared/sessao.js?v=20261222232231';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222232231';
+import { nomesUnicos } from './estudio-regras.js?v=20261222232231';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -596,6 +596,9 @@ SO_LEITURA.add('estudio_estado');
 export const estudioSalvarMarca = (p) => rpc('estudio_salvar_marca', { p });
 export const estudioAjustar = (id, texto) => rpc('estudio_ajustar', { p_id: id, p_texto: texto });
 export const estudioCancelar = (id) => rpc('estudio_cancelar', { p_id: id });
+export const estudioApagar = (id) => rpc('estudio_apagar', { p_id: id });
+export const estudioHistorico = (antes = null, busca = null, unidade = null) => rpc('estudio_historico', { p_antes: antes, p_busca: busca, p_unidade: unidade });
+SO_LEITURA.add('estudio_historico');
 export async function estudioSubirLogo(conta, arquivo) {
   travar();
   const caminho = `${conta}/${crypto.randomUUID()}.${{ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[arquivo.type]}`;
@@ -614,6 +617,7 @@ async function estudioFuncao(body) {
   return data;
 }
 export const estudioBaixar = async (arquivo) => (await estudioFuncao({ acao: 'baixar', arquivo })).url;
+export const estudioMinis = async (pedidos) => (pedidos.length ? (await estudioFuncao({ acao: 'minis', pedidos })).urls : {});
 // cria o rascunho, sobe cada arquivo e só então entra na fila; andamento recebe de 0 a 1
 export async function estudioPedir(p, arquivos, andamento) {
   const nomes = nomesUnicos(arquivos.map((a) => a.name));

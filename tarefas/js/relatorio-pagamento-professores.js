@@ -8,8 +8,8 @@
 // (professores_bonus_lista) e o relatório avisa que os nomes não vieram. Vale para todas as academias.
 // Sem dados.js aqui (ele não carrega no node): quem chama passa as funções de busca. Testado em
 // tests/relatorio-pagamento-professores.test.js.
-import { esc, carregando, unidadeCurta } from './ui.js?v=20261222225000';
-import { linhasGestor, mesNome } from './professor-regras.js?v=20261222225000';
+import { esc, carregando, unidadeCurta } from './ui.js?v=20261222232231';
+import { linhasGestor, mesNome } from './professor-regras.js?v=20261222232231';
 
 const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(num(v) * 100) / 100;

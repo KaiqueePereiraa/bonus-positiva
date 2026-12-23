@@ -1,5 +1,5 @@
 // Estúdio no painel master (22/12/2026): só o dono. estudio_painel devolve nulo para os outros e a seção continua escondida; o banco recusa as ações.
-import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222225000';
+import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222232231';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ha = (ts) => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
 
@@ -30,7 +30,7 @@ export function telaDoPedido(x) {
       <p class="est-rot">Arquivos enviados</p>${arqs('enviado').length ? `<div class="est-enviados">${arqs('enviado').map(caixa).join('')}</div>` : '<p class="dica">Nenhum arquivo.</p>'}</section>
     ${arqs('entregue').length ? `<section><h3>O que ficou pronto</h3>${arqs('entregue').map(caixa).join('')}
       ${x.legendas ? `<p class="est-rot">Legenda curta</p><p class="est-texto">${esc(x.legendas.curta)}</p><p class="est-rot">Legenda normal</p><p class="est-texto">${esc(x.legendas.normal)}</p>` : ''}</section>` : ''}</div>
-    ${conferir ? `<label class="campo">O que deve mudar? Para refazer, conte o que não ficou bom. Para cancelar, escreva o motivo que a academia vai ler.<textarea id="est-dlg-texto" rows="3" maxlength="2000"></textarea></label>
+    ${conferir ? `<label class="campo">O que deve mudar? Para refazer, conte o que não ficou bom (só a produção lê). Para cancelar, escreva o motivo que a academia vai ler.<textarea id="est-dlg-texto" rows="3" maxlength="2000"></textarea></label>
       <p class="msg" role="alert"></p><div class="acoes"><button class="btn sec" type="button" data-dlg="cancelar">Cancelar pedido</button><button class="btn sec" type="button" data-dlg="tentar">Refazer</button><button class="btn" type="button" data-dlg="aprovar">Aprovar e entregar</button></div>` : '<p class="msg" role="alert"></p>'}`;
 }
 function abrirPedido(x, sb, chamar, recarregar) {
@@ -90,7 +90,7 @@ export async function montarEstudio(el, sb) {
       if (!confirm(`Liberar o Estúdio para ${k.nome}?\n\nConfirme só se esta academia é sua. Academia de outra empresa não pode usar o seu Claude.`)) return;
       return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: true, p_nossa: true, p_limite: limite(tr) }));
     }
-    if (o === 'bloquear') { if (confirm(`Bloquear o Estúdio para ${k.nome}? Os pedidos que já existem terminam e continuam disponíveis.`)) return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: false, p_nossa: k.nossa, p_limite: limite(tr), p_pagamento: k.pagamento })); return; }
+    if (o === 'bloquear') { if (confirm(`Bloquear o Estúdio para ${k.nome}? Os pedidos que já estão na fila terminam, mas a academia deixa de ver o Estúdio e só volta a ver quando você liberar de novo.`)) return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: false, p_nossa: k.nossa, p_limite: limite(tr), p_pagamento: k.pagamento })); return; }
     if (o === 'abrir') return abrirPedido(p.pedidos.find((x) => x.id === tr.dataset.id), sb, chamar, () => montarEstudio(el, sb));
     const a = b.dataset.acao;
     let texto = null;

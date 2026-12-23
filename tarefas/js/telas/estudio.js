@@ -1,20 +1,22 @@
-// Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
+// Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade · #/estudio/historico
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222225000';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222225000';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho } from '../estudio-regras.js?v=20261222225000';
+import * as dados from '../dados.js?v=20261222232231';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222232231';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho } from '../estudio-regras.js?v=20261222232231';
 
-const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
-const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
+const PROMESSA = 'Seu pedido vai para produção e costuma voltar em até 2 dias úteis; com a fila cheia, pode levar mais. A data prevista aparece antes de você enviar. Avisamos no WhatsApp quando estiver pronto.';
+const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar. O registro escrito e uma miniatura ficam no histórico.';
 let relogio = null;
 
 export async function render(el, ctx, params = []) {
   clearTimeout(relogio);
-  const e = await dados.estudioEstado();
+  const versaoTela = ctx.versaoTela, e = await dados.estudioEstado();
+  if (ctx.versaoTela !== versaoTela) return;   // a pessoa já foi para outra tela
   if (!e.liberado && !e.previa) { el.innerHTML = `<div class="cartao">${vazio('O Estúdio ainda não está ligado nesta academia.')}</div>`; return; }
   const aviso = e.previa ? '<div class="cartao"><p><b>Prévia.</b> Só você vê esta tela. Para a academia usar, libere no Painel master, em Estúdio.</p></div>' : '';
   if (params[0] === 'identidade') return identidade(el, ctx, e, aviso);
   if (params[0] === 'novo' && (e.marca || e.previa)) return novo(el, ctx, e, aviso);
+  if (params[0] === 'historico' && e.liberado) return historico(el, ctx, e);
   return lista(el, ctx, e, aviso);
 }
 
@@ -29,10 +31,11 @@ function lista(el, ctx, e, aviso) {
     : `<div class="cartao est-topo"><div><h2>Peça um vídeo ou uma imagem</h2>
         <p>${PROMESSA}</p>
         <p class="dica">${acabou ? `Os ${e.limite_mes} pedidos deste mês já foram usados. Ajustes não contam.` : `${plural(e.limite_mes - e.usados_mes, 'pedido disponível', 'pedidos disponíveis')} neste mês.`} Depois da entrega, os arquivos ficam aqui por 2 dias.</p></div>
-        <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a></div></div>`;
-  el.innerHTML = `${aviso}${topo}<div id="est-lista">${pedidos.length ? pedidos.map((p) => cartao(p, e)).join('') : e.marca ? `<div class="cartao">${vazio('Nenhum pedido ainda.')}</div>` : ''}</div>`;
+        <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a>${e.liberado ? '<a class="btn sec" href="#/estudio/historico">Histórico</a>' : ''}</div></div>`;
+  el.innerHTML = `${aviso}${topo}<div id="est-lista">${pedidos.length ? pedidos.map((p) => cartao(p, e)).join('') : e.marca ? `<div class="cartao">${vazio(e.liberado ? 'Nenhum pedido em andamento. Os anteriores estão no histórico.' : 'Nenhum pedido ainda.')}</div>` : ''}</div>`;
   const de = (b) => pedidos.find((p) => p.id === b.closest('[data-pedido]').dataset.pedido);
   const recarregar = () => render(el, ctx, []);
+  let enviando = false;
   mostrarPecas(el);
   el.querySelector('#est-lista').addEventListener('toggle', (ev) => { if (ev.target.isConnected && ev.target.matches('.est-pedido')) visto(de(ev.target)).aberto = ev.target.open; }, true);
   el.querySelector('#est-lista').onclick = async (ev) => {
@@ -53,14 +56,17 @@ function lista(el, ctx, e, aviso) {
       if (b.dataset.acao === 'responder') {
         const c = b.closest('[data-pedido]').querySelector('textarea'), fs = visto(p).arquivos || [];
         if (!c.value.trim() && !fs.length) { toast('Escreva a resposta ou envie o arquivo.', 'erro'); c.focus(); return; }
-        b.disabled = true; await dados.estudioResponder(p.id, c.value.trim(), fs, (x) => { b.textContent = `Enviando… ${Math.round(x * 100)}%`; }); visto(p).arquivos = []; toast('Resposta enviada. O pedido voltou para a fila.');
+        b.disabled = true; enviando = true;
+        try { await dados.estudioResponder(p.id, c.value.trim(), fs, (x) => { b.textContent = `Enviando… ${Math.round(x * 100)}%`; }); } finally { enviando = false; }
+        visto(p).arquivos = []; toast('Resposta enviada. O pedido voltou para a fila.');
       }
       if (b.dataset.acao === 'ajustar') {
-        const r = await modal('Pedir ajuste', `<label class="campo">O que você quer mudar?<textarea class="ctrl" id="est-ajuste" rows="5" maxlength="2000" placeholder="Ex.: deixar a logo maior e trocar a segunda foto"></textarea></label><p class="dica" style="margin-top:8px">O ajuste volta em até 2 dias úteis. A versão atual continua disponível.</p>`,
+        const r = await modal('Pedir ajuste', `<label class="campo">O que você quer mudar?<textarea class="ctrl" id="est-ajuste" rows="5" maxlength="2000" placeholder="Ex.: deixar a logo maior e trocar a segunda foto"></textarea></label><p class="dica" style="margin-top:8px">A nova data prevista aparece no pedido. A versão atual continua disponível.</p>`,
           { ler: true, acoes: [{ rotulo: 'Voltar', classe: 'sec', valor: false }, { rotulo: 'Pedir ajuste', valor: true }], validar: (c) => { if (c['est-ajuste'].trim().length < 5) { toast('Conte o que você quer mudar.', 'erro'); return false; } return true; } });
         if (!r?.valor) return;
         await dados.estudioAjustar(p.id, r.campos['est-ajuste']); toast('Ajuste pedido.');
       }
+      if (b.dataset.acao === 'apagar') { if (!await apagar(p)) return; }
       if (b.dataset.acao === 'cancelar') {
         if (!await confirmar(p.ajustes ? 'Desistir do ajuste?' : 'Cancelar o pedido?', p.ajustes ? 'A versão que já estava pronta volta e fica disponível por mais 2 dias.' : 'Os arquivos enviados são apagados em 2 dias.', p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido')) return;
         await dados.estudioCancelar(p.id); toast(p.ajustes ? 'Ajuste cancelado.' : 'Pedido cancelado.');
@@ -77,8 +83,68 @@ function lista(el, ctx, e, aviso) {
   // atualiza sozinho enquanto algo anda, sem apagar o que a pessoa está digitando
   if (pedidos.some((p) => ['na_fila', 'em_producao', 'com_a_equipe'].includes(p.situacao))) {
     const versao = ctx.versaoTela;
-    relogio = setTimeout(() => { if (ctx.versaoTela === versao && el.querySelector('#est-lista') && ![...el.querySelectorAll('textarea')].some((t) => t.value) && !document.querySelector('.modal-fundo')) recarregar().catch(() => {}); }, 60000);
+    const daqui = () => {
+      relogio = setTimeout(() => {
+        if (ctx.versaoTela !== versao || !el.querySelector('#est-lista')) return;
+        if (enviando || [...el.querySelectorAll('textarea')].some((t) => t.value) || document.querySelector('.modal-fundo')) return daqui();   // ocupada: tenta no próximo minuto
+        recarregar().catch(daqui);
+      }, 60000);
+    };
+    daqui();
   }
+}
+
+async function apagar(p) {
+  if (!await confirmar('Apagar os arquivos agora?', 'A peça e tudo o que foi enviado neste pedido são apagados e não voltam. Baixe antes o que for usar. O texto do pedido, as legendas e uma miniatura continuam no histórico.', 'Apagar arquivos')) return false;
+  await dados.estudioApagar(p.id); toast('Arquivos apagados. O registro escrito continua no histórico.'); return true;
+}
+
+// ── histórico: tudo o que já foi pedido, mesmo depois de os arquivos saírem ──
+async function historico(el, ctx) {
+  let pedidos = [], temMais = false, busca = '', vez = 0;
+  el.innerHTML = `<div class="cartao est-topo"><div><h2>Histórico de pedidos</h2><p>Tudo o que a academia já pediu, com o texto, os recados e as legendas. Fica guardado mesmo depois de os arquivos serem apagados.</p></div>
+    <div class="linha-acoes"><a class="btn sec" href="#/estudio">Voltar</a></div></div>
+    <div class="cartao" style="margin-top:14px"><label class="campo">Procurar no histórico<input type="search" id="est-busca" maxlength="100" placeholder="Ex.: natação infantil"></label><div id="est-hist" aria-live="polite"></div></div>`;
+  const alvo = el.querySelector('#est-hist');
+  const linha = (p) => {
+    const [nome, cor] = SITUACOES[p.situacao] || [p.situacao, ''];
+    return `<details class="est-hist" data-pedido="${esc(p.id)}"><summary>${p.tem_mini ? `<span class="est-mini" data-mini="${esc(p.id)}"></span>` : ''}<span class="est-hist-texto"><b>${esc(TIPOS[p.tipo]?.nome || p.tipo)}</b> <span class="selo ${cor}">${esc(nome)}</span><span class="est-hist-frase">${esc(p.texto)}</span><span class="dica">${esc([p.unidade_nome, p.autor, dataHora(p.enviado_em)].filter(Boolean).join(' · '))}</span></span></summary>
+      <div class="est-hist-corpo"><p><b>Pedido</b><br>${esc(p.texto)}</p>${p.texto_obrigatorio ? `<p><b>Texto obrigatório</b><br>${esc(p.texto_obrigatorio)}</p>` : ''}
+      ${p.mensagens.map((m) => `<p><b>${QUEM[m.tipo] || ''}${m.quem ? `, ${esc(m.quem)}` : ''}</b> <span class="dica">${esc(dataHora(m.em))}</span><br>${esc(m.texto)}</p>`).join('')}
+      ${p.legendas ? `<p><b>Legenda curta</b><br>${esc(p.legendas.curta)}</p><p><b>Legenda normal</b><br>${esc(p.legendas.normal)}</p>` : ''}
+      ${p.entregue_em ? `<p class="dica">Entregue em ${esc(dataHora(p.entregue_em))}.${p.arquivos.some((a) => !a.apagado) ? '' : ' Os arquivos já foram apagados.'}</p>` : ''}
+      ${p.pode_apagar ? '<div class="linha-acoes"><button class="btn sec peq" type="button" data-apagar>Apagar arquivos agora</button></div>' : ''}</div></details>`;
+  };
+  const mostrar = (novos, mais) => {   // os mais antigos entram embaixo, sem fechar o que está aberto
+    alvo.querySelector('[data-pe]')?.remove();
+    const corpo = novos.map(linha).join('') || (mais ? '' : vazio(busca ? 'Nada encontrado com essas palavras.' : 'Nenhum pedido por aqui.'));
+    const pe = temMais ? '<div class="linha-acoes" style="margin-top:14px" data-pe><button class="btn sec" type="button" data-mais>Ver mais antigos</button></div>' : '';
+    if (mais) alvo.insertAdjacentHTML('beforeend', corpo + pe); else alvo.innerHTML = corpo + pe;
+    dados.estudioMinis(novos.filter((p) => p.tem_mini).map((p) => p.id)).then((urls) => {
+      for (const s of alvo.querySelectorAll('[data-mini]')) if (urls[s.dataset.mini]) { const i = new Image(); i.alt = 'Miniatura da peça'; i.src = urls[s.dataset.mini]; s.replaceChildren(i); }
+    }).catch(() => {});
+  };
+  const buscar = async (mais) => {
+    const n = ++vez; if (!mais) alvo.innerHTML = carregando('Abrindo o histórico…', 'medio');
+    let r;
+    try { r = await dados.estudioHistorico(mais ? pedidos.at(-1).criado_em : null, busca || null, ctx.unidade || null); } catch (x) {
+      if (n === vez && !mais) alvo.innerHTML = `${vazio('Não consegui abrir o histórico agora.')}<div class="linha-acoes"><button class="btn sec" type="button" data-denovo>Tentar de novo</button></div>`;
+      throw x;
+    }
+    if (n !== vez || !alvo.isConnected) return;   // a pessoa já digitou outra coisa
+    pedidos = mais ? [...pedidos, ...r.pedidos] : r.pedidos; temMais = r.tem_mais; mostrar(r.pedidos, mais);
+  };
+  let espera; el.querySelector('#est-busca').oninput = (ev) => { clearTimeout(espera); espera = setTimeout(() => { busca = ev.target.value.trim(); buscar().catch(erro); }, 400); };
+  alvo.onclick = async (ev) => {
+    const b = ev.target.closest('[data-mais],[data-apagar],[data-denovo]'); if (!b) return;
+    b.disabled = true;
+    try {
+      if (b.dataset.mais !== undefined) await buscar(true); else if (b.dataset.denovo !== undefined) await buscar();
+      else if (await apagar(pedidos.find((p) => p.id === b.closest('[data-pedido]').dataset.pedido))) await buscar();
+      else b.disabled = false;
+    } catch (x) { b.disabled = false; erro(x); }
+  };
+  await buscar().catch(erro);
 }
 
 const QUEM = { pergunta: 'Pergunta', resposta: 'Resposta', ajuste: 'Ajuste pedido', entrega: 'Recado da produção', motivo: 'Motivo' };
@@ -115,6 +181,7 @@ function cartao(p) {
     ...atuais.map((a, i) => baixar(a, pronto ? '' : 'sec', atuais.length > 1 ? `Baixar ${i + 1}` : 'Baixar')),
     ...(p.pode_ajustar ? ['<button class="btn sec" type="button" data-acao="ajustar">Pedir ajuste</button>'] : []),
     ...(['na_fila', 'aguardando_resposta'].includes(p.situacao) ? [`<button class="btn sec" type="button" data-acao="cancelar">${p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido'}</button>`] : []),
+    ...(p.pode_apagar ? ['<button class="btn sec" type="button" data-acao="apagar">Apagar agora</button>'] : []),
   ];
   return `<section class="cartao est-pedido-cartao${atuais.length ? ' com-peca' : ''}" data-pedido="${esc(p.id)}">
     ${atuais.length ? `<div class="est-pecas">${atuais.map((a) => `<div class="est-peca" data-peca="${esc(a.id)}"${ehVideo(a.nome) ? ' data-video="1"' : ''}>${carregando('Abrindo a peça…', 'medio')}</div>`).join('')}</div>` : ''}
@@ -124,7 +191,7 @@ function cartao(p) {
       ${destaque ? `<p class="est-destaque">${esc(destaque.texto)}</p>` : ''}
       ${p.situacao === 'aguardando_resposta' ? '<label class="campo">Sua resposta<textarea class="ctrl" rows="3" maxlength="2000"></textarea></label><div class="linha-acoes"><label class="btn sec est-prints">Escolher arquivos<input type="file" data-anexo multiple accept="' + EXTENSOES.map((x) => `.${x}`).join(',') + '"></label><span class="dica" data-anexos style="overflow-wrap:anywhere">' + esc((v.arquivos || []).map((f) => f.name).join(', ')) + '</span></div>' : ''}
       ${acoes.length ? `<div class="linha-acoes">${acoes.join('')}</div>` : ''}
-      ${pronto ? `<p class="dica">${vivos.length ? `${avisoDeApagar(p.apaga_em)} ${explicar(p)}` : 'Os arquivos foram apagados 2 dias depois da entrega.'}</p>` : ''}
+      ${pronto ? `<p class="dica">${vivos.length ? `${avisoDeApagar(p.apaga_em)} ${explicar(p)}` : 'Os arquivos já foram apagados. O registro escrito continua no histórico.'}</p>` : ''}
       ${p.legendas ? `<div class="est-legenda"><div class="est-legenda-topo"><b>Legenda</b><div class="est-troca" role="group" aria-label="Tamanho da legenda">${[['curta', 'Curta'], ['normal', 'Normal']].map(([k, n]) => `<button type="button" data-acao="legenda" data-legenda="${k}" class="${v.legenda === k ? 'ativo' : ''}" aria-pressed="${v.legenda === k}">${n}</button>`).join('')}</div><button class="btn sec peq" type="button" data-acao="copiar">Copiar</button></div><p>${esc(p.legendas[v.legenda])}</p></div>` : ''}
       <details class="est-pedido"${aberto ? ' open' : ''}><summary>Ver o pedido${conversa.length ? ' e os recados' : ''}</summary>
         <p>${esc(p.texto)}</p>

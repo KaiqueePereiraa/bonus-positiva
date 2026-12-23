@@ -340,6 +340,13 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px}
 .est-topo>div:first-child{flex:1 1 380px;max-width:640px}.est-topo h2{margin:0 0 6px}.est-topo .dica{margin-top:4px}
 #est-lista h2{margin:0}
+.est-hist{border-top:1px solid var(--line)}.est-hist:first-child{margin-top:14px}
+.est-hist>summary{display:flex;gap:14px;align-items:center;padding:14px 0;cursor:pointer;list-style:none}.est-hist>summary::-webkit-details-marker{display:none}
+.est-hist-texto{display:block;min-width:0;flex:1}.est-hist-texto .dica{display:block}
+.est-hist-frase{display:block;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-mini{width:56px;height:70px;flex:none;border-radius:8px;overflow:hidden;background:var(--bg)}.est-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.est-hist-corpo{display:grid;gap:12px;padding:0 0 18px;max-width:680px}.est-hist-corpo p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.est-hist .selo:not(.verde):not(.laranja):not(.vermelho){background:var(--bg);color:var(--mid)}
 .est-pedido-cartao.com-peca{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:28px;align-items:start}
 .est-pecas{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
 .est-peca{flex:0 0 100%;scroll-snap-align:start;min-height:200px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:var(--bg)}
