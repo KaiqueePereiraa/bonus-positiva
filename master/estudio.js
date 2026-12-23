@@ -1,5 +1,5 @@
 // Estúdio no painel master (22/12/2026): só o dono. estudio_painel devolve nulo para os outros e a seção continua escondida; o banco recusa as ações.
-import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222211931';
+import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222212117';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ha = (ts) => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
 

@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222211931';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222211931';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES } from '../estudio-regras.js?v=20261222211931';
+import * as dados from '../dados.js?v=20261222212117';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222212117';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES } from '../estudio-regras.js?v=20261222212117';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
@@ -26,21 +26,28 @@ function lista(el, ctx, e, aviso) {
     ? `<div class="cartao"><h2>Comece pela identidade da academia</h2>
         <p style="margin:8px 0 14px">Precisamos da logo, das cores e do @ para tudo sair com a cara de vocês. É só uma vez.</p>
         <div class="linha-acoes"><a class="btn" href="#/estudio/identidade">Preencher identidade</a>${e.previa ? '<a class="btn sec" href="#/estudio/novo">Ver a tela de pedido</a>' : ''}</div></div>`
-    : `<div class="cartao"><h2>Peça um vídeo ou uma imagem</h2>
-        <p style="margin:8px 0 14px">Mande os arquivos e conte a ideia. ${PROMESSA}</p>
-        <p style="margin:0 0 14px"><b>Atenção:</b> ${GUARDA}</p>
-        <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a></div>
-        <p class="dica" style="margin-top:10px">${acabou ? `Os ${e.limite_mes} pedidos deste mês já foram usados. Ajustes não contam.` : `${plural(e.limite_mes - e.usados_mes, 'pedido disponível', 'pedidos disponíveis')} neste mês.`}</p></div>`;
+    : `<div class="cartao est-topo"><div><h2>Peça um vídeo ou uma imagem</h2>
+        <p>${PROMESSA}</p>
+        <p class="dica">${acabou ? `Os ${e.limite_mes} pedidos deste mês já foram usados. Ajustes não contam.` : `${plural(e.limite_mes - e.usados_mes, 'pedido disponível', 'pedidos disponíveis')} neste mês.`} Depois da entrega, os arquivos ficam aqui por 2 dias.</p></div>
+        <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a></div></div>`;
   el.innerHTML = `${aviso}${topo}<div id="est-lista">${pedidos.length ? pedidos.map((p) => cartao(p, e)).join('') : e.marca ? `<div class="cartao">${vazio('Nenhum pedido ainda.')}</div>` : ''}</div>`;
   const de = (b) => pedidos.find((p) => p.id === b.closest('[data-pedido]').dataset.pedido);
   const recarregar = () => render(el, ctx, []);
+  mostrarPecas(el);
+  el.querySelector('#est-lista').addEventListener('toggle', (ev) => { if (ev.target.isConnected && ev.target.matches('.est-pedido')) visto(de(ev.target)).aberto = ev.target.open; }, true);
   el.querySelector('#est-lista').onclick = async (ev) => {
     const b = ev.target.closest('[data-acao]'); if (!b) return;
     const p = de(b);
     try {
       if (b.dataset.acao === 'baixar') { b.disabled = true; location.href = await dados.estudioBaixar(b.dataset.arquivo); b.disabled = false; return; }
+      if (b.dataset.acao === 'legenda') {
+        visto(p).legenda = b.dataset.legenda;
+        const c = b.closest('.est-legenda'); c.querySelector('p').textContent = p.legendas[b.dataset.legenda];
+        c.querySelectorAll('[data-legenda]').forEach((x) => { x.classList.toggle('ativo', x === b); x.setAttribute('aria-pressed', x === b); });
+        return;
+      }
       if (b.dataset.acao === 'copiar') {
-        try { await navigator.clipboard.writeText(p.legendas[b.dataset.legenda]); toast('Legenda copiada: cole na publicação.'); } catch { toast('Não deu para copiar. Selecione o texto e copie.', 'erro'); }
+        try { await navigator.clipboard.writeText(p.legendas[visto(p).legenda]); toast('Legenda copiada: cole na publicação.'); } catch { toast('Não deu para copiar. Selecione o texto e copie.', 'erro'); }
         return;
       }
       if (b.dataset.acao === 'responder') {
@@ -68,27 +75,56 @@ function lista(el, ctx, e, aviso) {
   }
 }
 
-const QUEM = { pergunta: 'Pergunta', resposta: 'Resposta', ajuste: 'Ajuste pedido', entrega: 'Recado', motivo: 'Motivo' };
+const QUEM = { pergunta: 'Pergunta', resposta: 'Resposta', ajuste: 'Ajuste pedido', entrega: 'Recado da produção', motivo: 'Motivo' };
+// o que a pessoa abriu continua aberto quando a tela se atualiza sozinha
+const vistos = new Map();
+const visto = (p) => vistos.get(p.id) || vistos.set(p.id, { legenda: 'curta', aberto: null }).get(p.id);
+// endereço da peça vale 10 min no servidor; guarda 8 para não baixar de novo a cada atualização
+const enderecos = new Map();
+async function endereco(id) {
+  const g = enderecos.get(id); if (g && Date.now() - g.em < 480000) return g.url;
+  const url = await dados.estudioBaixar(id); enderecos.set(id, { url, em: Date.now() }); return url;
+}
+const ehVideo = (nome) => /\.(mp4|mov)$/i.test(nome);
+function mostrarPecas(el) {
+  for (const f of el.querySelectorAll('[data-peca]')) endereco(f.dataset.peca).then((url) => {
+    const m = document.createElement(f.dataset.video ? 'video' : 'img');
+    if (f.dataset.video) Object.assign(m, { controls: true, playsInline: true, preload: 'metadata' }); else m.alt = 'Peça pronta';
+    m.src = url; f.replaceChildren(m);
+  }).catch(() => { f.innerHTML = '<p class="dica">Não consegui mostrar a peça aqui. Use o botão Baixar.</p>'; });
+}
+
 function cartao(p) {
-  const [nome, cor] = SITUACOES[p.situacao] || [p.situacao, ''];
-  const entregues = p.arquivos.filter((a) => a.papel === 'entregue');
-  const frase = explicar(p);
-  return `<section class="cartao" data-pedido="${esc(p.id)}">
-    <div class="linha-acoes" style="justify-content:space-between"><h2>${esc(TIPOS[p.tipo]?.nome || p.tipo)} <span class="dica">${esc(p.unidade_nome)}</span></h2><span class="selo ${cor}">${esc(nome)}</span></div>
-    ${frase ? `<p style="margin-top:6px">${esc(frase)}</p>` : ''}
-    <p class="dica" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.texto.length > 220 ? `${p.texto.slice(0, 217)}…` : p.texto)}</p>
-    ${p.mensagens.map((m) => `<p style="margin-top:8px;overflow-wrap:anywhere"><b>${QUEM[m.tipo] || ''}:</b> ${esc(m.texto)}</p>`).join('')}
-    ${p.situacao === 'aguardando_resposta' ? `<label class="campo" style="margin-top:12px">Sua resposta<textarea class="ctrl" rows="3" maxlength="2000"></textarea></label>` : ''}
-    ${entregues.length ? `<div class="linha-acoes" style="margin-top:12px">${entregues.map((a) => (a.apagado ? `<span class="dica">${esc(a.nome)}: apagado 2 dias depois da entrega</span>`
-      : `<button class="btn ${a.versao === p.versao ? 'verde' : 'sec'}" type="button" data-acao="baixar" data-arquivo="${esc(a.id)}">Baixar ${entregues.filter((x) => x.versao === a.versao).length > 1 ? esc(a.nome) : ''}${p.versao > 1 ? ` versão ${a.versao}` : ''} (${tamanho(a.tamanho)})</button>`)).join('')}</div>
-      ${p.situacao === 'pronto' && entregues.some((a) => !a.apagado) ? `<p style="margin-top:8px"><b>${avisoDeApagar(p.apaga_em)}</b></p>` : ''}` : ''}
-    ${p.legendas ? [['curta', 'Legenda curta'], ['normal', 'Legenda normal']].map(([k, nome2]) => `<div style="margin-top:14px"><div class="linha-acoes" style="justify-content:space-between"><b>${nome2}</b><button class="btn sec peq" type="button" data-acao="copiar" data-legenda="${k}" aria-label="Copiar ${nome2.toLowerCase()}">Copiar</button></div><p style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.legendas[k])}</p></div>`).join('') : ''}
-    <div class="linha-acoes" style="margin-top:12px">
-      ${p.situacao === 'aguardando_resposta' ? '<button class="btn" type="button" data-acao="responder">Enviar resposta</button>' : ''}
-      ${p.pode_ajustar ? '<button class="btn sec" type="button" data-acao="ajustar">Pedir ajuste</button>' : ''}
-      ${['na_fila', 'aguardando_resposta'].includes(p.situacao) ? `<button class="btn sec peq" type="button" data-acao="cancelar">${p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido'}</button>` : ''}
-      <span class="dica">${esc(p.autor || '')} · ${dataHora(p.enviado_em)}</span></div>
-  </section>`;
+  const [nome, cor] = SITUACOES[p.situacao] || [p.situacao, ''], v = visto(p);
+  const entregues = p.arquivos.filter((a) => a.papel === 'entregue'), vivos = entregues.filter((a) => !a.apagado);
+  const atuais = vivos.filter((a) => a.versao === p.versao), antigos = vivos.filter((a) => a.versao !== p.versao);
+  const pronto = p.situacao === 'pronto', frase = pronto ? '' : explicar(p);
+  // à vista, só o recado que muda o que a pessoa faz agora; o resto da conversa fica no detalhe
+  const ultima = p.mensagens.at(-1), agora = { aguardando_resposta: 'pergunta', cancelado: 'motivo', nao_da: 'motivo' }[p.situacao];
+  const destaque = agora && [...p.mensagens].reverse().find((m) => m.tipo === agora) || (['cancelado', 'nao_da'].includes(p.situacao) ? ultima : null);
+  const conversa = p.mensagens.filter((m) => m !== destaque), aberto = v.aberto ?? !entregues.length;
+  const baixar = (a, classe, rotulo) => `<button class="btn ${classe}" type="button" data-acao="baixar" data-arquivo="${esc(a.id)}">${esc(rotulo)} (${tamanho(a.tamanho)})</button>`;
+  const acoes = [
+    ...(p.situacao === 'aguardando_resposta' ? ['<button class="btn" type="button" data-acao="responder">Enviar resposta</button>'] : []),
+    ...atuais.map((a, i) => baixar(a, pronto ? '' : 'sec', atuais.length > 1 ? `Baixar ${i + 1}` : 'Baixar')),
+    ...(p.pode_ajustar ? ['<button class="btn sec" type="button" data-acao="ajustar">Pedir ajuste</button>'] : []),
+    ...(['na_fila', 'aguardando_resposta'].includes(p.situacao) ? [`<button class="btn sec" type="button" data-acao="cancelar">${p.ajustes ? 'Desistir do ajuste' : 'Cancelar pedido'}</button>`] : []),
+  ];
+  return `<section class="cartao est-pedido-cartao${atuais.length ? ' com-peca' : ''}" data-pedido="${esc(p.id)}">
+    ${atuais.length ? `<div class="est-pecas">${atuais.map((a) => `<div class="est-peca" data-peca="${esc(a.id)}"${ehVideo(a.nome) ? ' data-video="1"' : ''}>${carregando('Abrindo a peça…', 'medio')}</div>`).join('')}</div>` : ''}
+    <div class="est-corpo">
+      <header><div><h2>${esc(TIPOS[p.tipo]?.nome || p.tipo)}</h2><p class="dica">${esc([p.unidade_nome, p.autor, dataHora(p.enviado_em)].filter(Boolean).join(' · '))}</p></div><span class="selo ${cor}">${esc(nome)}</span></header>
+      ${frase ? `<p>${esc(frase)}</p>` : ''}
+      ${destaque ? `<p class="est-destaque">${esc(destaque.texto)}</p>` : ''}
+      ${p.situacao === 'aguardando_resposta' ? '<label class="campo">Sua resposta<textarea class="ctrl" rows="3" maxlength="2000"></textarea></label>' : ''}
+      ${acoes.length ? `<div class="linha-acoes">${acoes.join('')}</div>` : ''}
+      ${pronto ? `<p class="dica">${vivos.length ? `${avisoDeApagar(p.apaga_em)} ${explicar(p)}` : 'Os arquivos foram apagados 2 dias depois da entrega.'}</p>` : ''}
+      ${p.legendas ? `<div class="est-legenda"><div class="est-legenda-topo"><b>Legenda</b><div class="est-troca" role="group" aria-label="Tamanho da legenda">${[['curta', 'Curta'], ['normal', 'Normal']].map(([k, n]) => `<button type="button" data-acao="legenda" data-legenda="${k}" class="${v.legenda === k ? 'ativo' : ''}" aria-pressed="${v.legenda === k}">${n}</button>`).join('')}</div><button class="btn sec peq" type="button" data-acao="copiar">Copiar</button></div><p>${esc(p.legendas[v.legenda])}</p></div>` : ''}
+      <details class="est-pedido"${aberto ? ' open' : ''}><summary>Ver o pedido${conversa.length ? ' e os recados' : ''}</summary>
+        <p>${esc(p.texto)}</p>
+        ${conversa.map((m) => `<p><b>${QUEM[m.tipo] || ''}</b><br>${esc(m.texto)}</p>`).join('')}
+        ${antigos.length ? `<div class="linha-acoes">${antigos.map((a) => baixar(a, 'sec peq', `Baixar versão ${a.versao}`)).join('')}</div>` : ''}</details>
+    </div></section>`;
 }
 
 // ── novo pedido ──

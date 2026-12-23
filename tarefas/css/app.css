@@ -325,5 +325,25 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-cor{display:inline-flex;align-items:center;gap:6px}
 .est-cor input{width:56px;height:44px;padding:4px}
 #est-lista .cartao{margin-top:14px}
+.est-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px}
+.est-topo>div:first-child{flex:1 1 380px;max-width:640px}.est-topo h2{margin:0 0 6px}.est-topo .dica{margin-top:4px}
 #est-lista h2{margin:0}
+.est-pedido-cartao.com-peca{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:28px;align-items:start}
+.est-pecas{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.est-peca{flex:0 0 100%;scroll-snap-align:start;min-height:200px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:var(--bg)}
+.est-peca img,.est-peca video{display:block;width:100%;max-height:560px;object-fit:contain}
+.est-corpo{display:flex;flex-direction:column;gap:16px;min-width:0}
+.est-corpo>p,.est-corpo>.campo,.est-pedido>p{max-width:680px}
+.est-corpo header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.est-corpo p{overflow-wrap:anywhere;line-height:1.5}
+.est-destaque{white-space:pre-wrap;padding:12px 14px;border-radius:10px;background:var(--bg)}
+.est-legenda{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.est-legenda-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px}.est-legenda-topo .btn{margin-left:auto}
+.est-legenda>p{white-space:pre-wrap;font-size:14px}
+.est-troca{display:inline-flex;padding:3px;border-radius:9px;background:var(--bg)}
+.est-troca button{border:none;background:none;color:var(--mid);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}
+.est-troca button.ativo{background:var(--white);color:var(--dark);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.est-pedido>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mid)}
+.est-pedido>p{margin-top:10px;font-size:14px;white-space:pre-wrap}.est-pedido>.linha-acoes{margin-top:12px}
+@media (max-width:760px){.est-pedido-cartao.com-peca{grid-template-columns:1fr;gap:18px}.est-topo .btn,.est-corpo>.linha-acoes .btn{flex:1 1 auto;min-height:44px}.est-troca button{min-height:36px}}
 #est-lista .selo:not(.verde):not(.laranja):not(.vermelho){background:var(--bg);color:var(--mid)}
