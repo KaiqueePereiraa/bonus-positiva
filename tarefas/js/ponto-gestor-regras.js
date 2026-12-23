@@ -1,8 +1,8 @@
 // Ponto — regras puras das telas do gestor (Equipe → Ponto; Configurações → Horários e ponto) e do Meu ponto (11/12/2026, plano
 // docs/superpowers/plans/2026-12-11-ponto-e-tempo-no-horario.md). Testado em tests/ponto-gestor.test.js. Os números vêm do banco
 // (ponto_hoje, ponto_espelho, ponto_resolver, meu_ponto); aqui só se escreve.
-import { TIPOS, textoTipo } from './ponto-regras.js?v=20261222213656';
-import { acoesJustificativa } from './ponto-justificativa-regras.js?v=20261222213656';
+import { TIPOS, textoTipo } from './ponto-regras.js?v=20261222220844';
+import { acoesJustificativa } from './ponto-justificativa-regras.js?v=20261222220844';
 
 export { TIPOS, textoTipo };
 

@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261222213656';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222213656';
-import { nomesUnicos } from './estudio-regras.js?v=20261222213656';
+import { sb } from '../../shared/sessao.js?v=20261222220844';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222220844';
+import { nomesUnicos } from './estudio-regras.js?v=20261222220844';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -594,7 +594,6 @@ export const meuPontoJustificar = (id) => rpc('meu_ponto_justificar', { p_id: id
 export const estudioEstado = () => rpc('estudio_estado', {});
 SO_LEITURA.add('estudio_estado');
 export const estudioSalvarMarca = (p) => rpc('estudio_salvar_marca', { p });
-export const estudioResponder = (id, texto) => rpc('estudio_responder', { p_id: id, p_texto: texto });
 export const estudioAjustar = (id, texto) => rpc('estudio_ajustar', { p_id: id, p_texto: texto });
 export const estudioCancelar = (id) => rpc('estudio_cancelar', { p_id: id });
 export async function estudioSubirLogo(conta, arquivo) {
@@ -616,9 +615,21 @@ async function estudioFuncao(body) {
 }
 export const estudioBaixar = async (arquivo) => (await estudioFuncao({ acao: 'baixar', arquivo })).url;
 // cria o rascunho, sobe cada arquivo e só então entra na fila; andamento recebe de 0 a 1
-export async function estudioPedir(p, arquivos, andamento = () => {}) {
+export async function estudioPedir(p, arquivos, andamento) {
   const nomes = nomesUnicos(arquivos.map((a) => a.name));
   const { id, arquivos: vagas } = await rpc('estudio_criar', { p: { ...p, arquivos: arquivos.map((a, i) => ({ nome: nomes[i], tamanho: a.size })) } });
+  await subirVagas(vagas, nomes, arquivos, andamento);
+  return rpc('estudio_enviar', { p_id: id });
+}
+// responde à pergunta da produção; os arquivos que ela pediu sobem antes
+export async function estudioResponder(id, texto, arquivos = [], andamento) {
+  if (arquivos.length) {
+    const nomes = nomesUnicos(arquivos.map((a) => a.name));
+    await subirVagas(await rpc('estudio_anexar', { p_id: id, p_arquivos: arquivos.map((a, i) => ({ nome: nomes[i], tamanho: a.size })) }), nomes, arquivos, andamento);
+  }
+  return rpc('estudio_responder', { p_id: id, p_texto: texto || 'Enviei os arquivos.' });
+}
+async function subirVagas(vagas, nomes, arquivos, andamento = () => {}) {
   const total = arquivos.reduce((s, a) => s + a.size, 0) || 1;
   let feito = 0;
   for (const [i, a] of arquivos.entries()) {
@@ -633,5 +644,4 @@ export async function estudioPedir(p, arquivos, andamento = () => {}) {
     await estudioFuncao({ acao: 'recebido', arquivo: vaga.id });
     feito += a.size;
   }
-  return rpc('estudio_enviar', { p_id: id });
 }

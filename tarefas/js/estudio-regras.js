@@ -81,6 +81,15 @@ export function coresNovas(tem, vistas) {
   return vistas.reduce((l, c) => ([...tem, ...l].every((x) => longe(x, c)) ? [...l, c] : l), []);
 }
 export const CAMINHOS = { manter: ['Manter o padrão', 'As próximas artes seguem o jeito de hoje.'], melhorar: ['Melhorar o padrão', 'Continua reconhecível, com mais acabamento.'], zero: ['Criar um do zero', 'Uma direção nova com a logo e as cores de vocês.'] };
+export const MAX_DESENHOS = 12;
+// o que a análise pediu e ainda não chegou ("Bichinhos 2" conta como recebido para "Bichinhos")
+export const faltando = (pedir, desenhos) => (pedir || []).filter((p) => !desenhos.some((d) => d.nome.trim().toLowerCase().startsWith(p.nome.trim().toLowerCase())));
+// nome livre para o próximo desenho: Bichinhos, Bichinhos 2, Bichinhos 3…
+export function nomeDoDesenho(base, desenhos) {
+  const tem = new Set(desenhos.map((d) => d.nome.trim().toLowerCase())), b = base.trim().slice(0, 54) || 'Desenho'; let n = b, i = 1;
+  while (tem.has(n.toLowerCase())) n = `${b} ${++i}`;
+  return n;
+}
 export const MAIS_CORES = 8;   // igual ao limite do banco (506)
 
 // Cores que mais aparecem na logo (pixels RGBA): sugestão de principal e apoio. Ignora transparente, branco e cinza claro.
