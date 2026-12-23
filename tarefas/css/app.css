@@ -321,6 +321,9 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-tipo:has(input:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
 .est-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .est-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.est-cores{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.est-cor{display:inline-flex;align-items:center;gap:6px}
+.est-cor input{width:56px;height:44px;padding:4px}
 #est-lista .cartao{margin-top:14px}
 #est-lista h2{margin:0}
 #est-lista .selo:not(.verde):not(.laranja):not(.vermelho){background:var(--bg);color:var(--mid)}

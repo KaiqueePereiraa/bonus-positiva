@@ -69,6 +69,8 @@ export function explicar(p) {
 const PESO = { aguardando_resposta: 0, em_producao: 2, na_fila: 2, com_a_equipe: 2 };
 export const ordenar = (lista) => [...lista].sort((a, b) => (PESO[a.situacao] ?? 3) - (PESO[b.situacao] ?? 3) || (PESO[a.situacao] === 2 ? (a.lugar || 0) - (b.lugar || 0) : 0) || String(b.enviado_em).localeCompare(String(a.enviado_em)));
 
+export const MAIS_CORES = 8;   // igual ao limite do banco (506)
+
 // Cores que mais aparecem na logo (pixels RGBA): sugestão de principal e apoio. Ignora transparente, branco e cinza claro.
 export function coresDaLogo(px) {
   const conta = new Map();

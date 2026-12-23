@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222200106';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222200106';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo } from '../estudio-regras.js?v=20261222200106';
+import * as dados from '../dados.js?v=20261222211507';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural } from '../ui.js?v=20261222211507';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES } from '../estudio-regras.js?v=20261222211507';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
@@ -144,12 +144,23 @@ async function identidade(el, ctx, e, aviso) {
     <p class="dica" style="margin-top:-10px">Mande pelo menos uma. O melhor é PNG com fundo transparente.</p>
     <div class="est-tres">${cor('est-c1', 'Cor principal', m.cor_principal, '#212B37')}${cor('est-c2', 'Cor de apoio', m.cor_apoio, '#BEF575')}${cor('est-c3', 'Cor do texto', m.cor_texto, '#FFFFFF')}</div>
     <p class="dica" id="est-sug" style="margin-top:-10px">Ao mandar a logo, sugerimos as cores a partir dela.</p>
+    <div><span class="campo" style="margin-bottom:5px">Outras cores da marca (opcional)</span>
+      <div class="est-cores" id="est-mais"></div><p class="dica" style="margin-top:6px">Até ${MAIS_CORES}. Coloque todas as que aparecem nos seus posts.</p></div>
     <label class="campo">@ do Instagram<input id="est-ig" required maxlength="80" value="${esc(m.instagram || '')}" placeholder="@suaacademia"></label>
     <label class="campo">Jeito de falar<select id="est-jeito" required><option value="">Escolha…</option>${Object.entries(JEITOS).map(([k, t]) => `<option value="${k}" ${m.jeito === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="campo">Letra (fonte) da marca (opcional)<input id="est-fonte" maxlength="120" value="${esc(m.fonte || '')}" placeholder="Ex.: Avenir Black nos títulos"></label>
+    <label class="campo">Como são as artes de vocês (opcional)<textarea id="est-estilo" rows="4" maxlength="800" placeholder="Ex.: fundo em degradê azul, faixa colorida no alto, títulos grandes em itálico">${esc(m.estilo || '')}</textarea></label>
     <label class="campo">O que nunca usar (opcional)<textarea id="est-nunca" rows="2" maxlength="500" placeholder="Palavra, cor ou imagem que não combina">${esc(m.nunca_usar || '')}</textarea></label>
     <div class="linha-acoes"><button class="btn" type="submit" ${e.previa ? 'disabled' : ''}>Salvar identidade</button><a class="btn sec" href="#/estudio">Voltar</a></div></form>`;
   const $ = (id) => el.querySelector(`#${id}`);
+  let mais = [...(m.cores_extras || [])];
+  const desenharMais = () => { $('est-mais').innerHTML = `${mais.map((c, i) => `<span class="est-cor"><input type="color" data-mais="${i}" value="${esc(c)}" aria-label="Outra cor ${i + 1}"><button type="button" class="btn sec peq" data-tira-cor="${i}" aria-label="Tirar a cor ${i + 1}">Tirar</button></span>`).join('')}${mais.length < MAIS_CORES ? '<button type="button" class="btn sec" id="est-mais-add">Adicionar cor</button>' : ''}`; };
+  desenharMais();
+  $('est-mais').onclick = (ev) => {
+    const t = ev.target.closest('[data-tira-cor]');
+    if (t) { mais.splice(+t.dataset.tiraCor, 1); desenharMais(); } else if (ev.target.closest('#est-mais-add')) { mais.push('#0296D1'); desenharMais(); el.querySelector(`[data-mais="${mais.length - 1}"]`).focus(); }
+  };
+  $('est-mais').oninput = (ev) => { if (ev.target.dataset.mais) mais[+ev.target.dataset.mais] = ev.target.value; };
   const mostrar = (k, url) => { el.querySelector(`[data-ver="${k}"]`).innerHTML = `<img src="${esc(url)}" alt="Logo" style="max-width:220px;max-height:90px;object-fit:contain">`; };
   for (const k of Object.keys(logos)) if (logos[k]) dados.estudioLogoUrl(logos[k]).then((u) => mostrar(k, u)).catch(() => {});
   $('est-marca').onchange = async (ev) => {
@@ -172,7 +183,7 @@ async function identidade(el, ctx, e, aviso) {
     const b = el.querySelector('[type=submit]'); b.disabled = true;
     try {
       for (const [k, f] of Object.entries(novas)) { logos[k] = await dados.estudioSubirLogo(e.conta, f); delete novas[k]; }
-      await dados.estudioSalvarMarca({ ...logos, cor_principal: $('est-c1').value, cor_apoio: $('est-c2').value, cor_texto: $('est-c3').value, instagram: $('est-ig').value, jeito: $('est-jeito').value, fonte: $('est-fonte').value, nunca_usar: $('est-nunca').value });
+      await dados.estudioSalvarMarca({ ...logos, cor_principal: $('est-c1').value, cor_apoio: $('est-c2').value, cor_texto: $('est-c3').value, instagram: $('est-ig').value, jeito: $('est-jeito').value, fonte: $('est-fonte').value, nunca_usar: $('est-nunca').value, cores_extras: mais, estilo: $('est-estilo').value });
       toast('Identidade salva.'); location.hash = '#/estudio';
     } catch (x) { b.disabled = false; erro(x); }
   };
