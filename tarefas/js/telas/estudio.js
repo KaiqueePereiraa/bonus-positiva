@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261222220844';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222220844';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho } from '../estudio-regras.js?v=20261222220844';
+import * as dados from '../dados.js?v=20261222225000';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261222225000';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho } from '../estudio-regras.js?v=20261222225000';
 
 const PROMESSA = 'Seu pedido vai para produção e volta em até 2 dias úteis. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar.';
@@ -177,13 +177,16 @@ function novo(el, ctx, e, aviso) {
 
 // ── identidade ──
 async function identidade(el, ctx, e, aviso) {
-  const m = e.marca || {}, logos = { logo_fundo_claro: m.logo_fundo_claro || '', logo_fundo_escuro: m.logo_fundo_escuro || '' }, novas = {};
-  const caixa = (k, rotulo, fundo) => `<div><span class="campo" style="margin-bottom:5px">${rotulo}</span><label class="upload" style="background:${fundo};min-height:120px;display:grid;place-items:center"><span data-ver="${k}"><span class="dica" style="background:#fff;padding:4px 8px;border-radius:6px">Escolher logo</span></span><input type="file" data-logo="${k}" accept="image/png,image/jpeg,image/webp"></label></div>`;
+  const m = e.marca || {}, logos = Object.fromEntries(['logo_fundo_claro', 'logo_fundo_escuro', 'logo_curta_claro', 'logo_curta_escuro'].map((k) => [k, m[k] || ''])), novas = {};
+  const vazia = '<span class="dica" style="background:#fff;padding:4px 8px;border-radius:6px">Escolher logo</span>';
+  const caixa = (k, nome, rotulo, fundo) => `<div><span class="dica" style="display:block;margin-bottom:5px">${rotulo}</span><label class="upload" style="background:${fundo};min-height:132px;display:grid;place-items:center"><span data-ver="${k}">${vazia}</span><input type="file" data-logo="${k}" aria-label="${nome}, ${rotulo.toLowerCase()}" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn sec peq" data-tira-logo="${k}" style="margin-top:6px;display:none" aria-label="Tirar a ${nome.toLowerCase()}, ${rotulo.toLowerCase()}">Tirar</button></div>`;
+  const grupo = (nome, ajuda, claro, escuro) => `<fieldset style="border:0;padding:0"><legend class="campo">${nome}</legend><p class="dica" style="margin:2px 0 8px">${ajuda}</p><div class="est-dupla">${caixa(claro, nome, 'Para fundo claro', '#F4F5F6')}${caixa(escuro, nome, 'Para fundo escuro', '#1F2630')}</div></fieldset>`;
   const cor = (id, rotulo, v, padrao) => `<label class="campo">${rotulo}<input type="color" id="${id}" value="${esc(v || padrao)}" style="height:46px;padding:4px;width:100%"></label>`;
   el.innerHTML = `${aviso}<form class="cartao" id="est-marca" style="display:grid;gap:18px;max-width:760px">
     <p>Vale para todos os pedidos da academia. Você pode mudar quando quiser.</p>
-    <div class="est-dupla">${caixa('logo_fundo_claro', 'Logo para fundo claro', '#F4F5F6')}${caixa('logo_fundo_escuro', 'Logo para fundo escuro', '#1F2630')}</div>
-    <p class="dica" style="margin-top:-10px">Mande pelo menos uma. O melhor é PNG com fundo transparente.</p>
+    ${grupo('Logo comprida', 'Com o nome inteiro da academia.', 'logo_fundo_claro', 'logo_fundo_escuro')}
+    ${grupo('Logo curta', 'A versão reduzida, para espaços pequenos.', 'logo_curta_claro', 'logo_curta_escuro')}
+    <p class="dica" style="margin-top:-10px">Mande pelo menos uma. O melhor é PNG grande, com fundo transparente.</p>
     <div class="est-tres">${cor('est-c1', 'Cor principal', m.cor_principal, '#212B37')}${cor('est-c2', 'Cor de apoio', m.cor_apoio, '#BEF575')}${cor('est-c3', 'Cor do texto', m.cor_texto, '#FFFFFF')}</div>
     <p class="dica" id="est-sug" style="margin-top:-10px">Ao mandar a logo, sugerimos as cores a partir dela.</p>
     <div><span class="campo" style="margin-bottom:5px">Outras cores da marca (opcional)</span>
@@ -237,8 +240,12 @@ async function identidade(el, ctx, e, aviso) {
   function usarCores(cores) {
     const novasCores = coresNovas([$('est-c1').value, $('est-c2').value, $('est-c3').value, ...mais], cores).slice(0, MAIS_CORES - mais.length); mais.push(...novasCores); desenharMais();
   }
-  const mostrar = (k, url) => { el.querySelector(`[data-ver="${k}"]`).innerHTML = `<img src="${esc(url)}" alt="Logo" style="max-width:220px;max-height:90px;object-fit:contain">`; };
-  for (const k of Object.keys(logos)) if (logos[k]) dados.estudioLogoUrl(logos[k]).then((u) => mostrar(k, u)).catch(() => {});
+  const mostrar = (k, url) => { el.querySelector(`[data-ver="${k}"]`).innerHTML = `<img src="${esc(url)}" alt="Logo" style="max-width:min(220px,100%);max-height:90px;object-fit:contain">`; el.querySelector(`[data-tira-logo="${k}"]`).style.display = ''; };
+  $('est-marca').addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-tira-logo]'); if (!t) return; const k = t.dataset.tiraLogo;
+    logos[k] = ''; delete novas[k]; el.querySelector(`[data-logo="${k}"]`).value = ''; el.querySelector(`[data-ver="${k}"]`).innerHTML = vazia; t.style.display = 'none';
+  });
+  for (const k of Object.keys(logos)) if (logos[k]) dados.estudioLogoUrl(logos[k]).then((u) => { if (logos[k] && !novas[k]) mostrar(k, u); }).catch(() => {});
   $('est-marca').onchange = async (ev) => {
     const k = ev.target.dataset.logo, f = ev.target.files?.[0]; if (!k || !f) return;
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5242880) { toast('Mande a logo em PNG, JPG ou WEBP, até 5 MB.', 'erro'); return; }
@@ -255,7 +262,7 @@ async function identidade(el, ctx, e, aviso) {
   };
   $('est-marca').onsubmit = async (ev) => {
     ev.preventDefault(); if (e.previa) return;
-    if (!Object.keys(novas).length && !logos.logo_fundo_claro && !logos.logo_fundo_escuro) { toast('Mande pelo menos uma logo.', 'erro'); return; }
+    if (!Object.keys(novas).length && !Object.values(logos).some(Boolean)) { toast('Mande pelo menos uma logo.', 'erro'); return; }
     if (desenhos.some((d) => !d.nome.trim())) { toast('Dê um nome a cada desenho da marca.', 'erro'); return; }
     const b = el.querySelector('[type=submit]'); b.disabled = true;
     try {
