@@ -124,4 +124,16 @@ dialog .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 #estudio .tabela-wrap{margin-top:14px}
 .est-aviso{margin-top:12px;padding:10px 14px;border-radius:10px;background:color-mix(in oklch,var(--warning) 18%,transparent);color:var(--texto-aviso);font-size:14px}
 .est-num{font:inherit;width:76px;padding:7px 10px;border-radius:10px;border:1px solid var(--borda);background:var(--superficie);color:var(--texto)}
+.est-dlg{width:min(1080px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.est-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.est-topo h2{margin:0}
+.est-lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:28px;margin-bottom:20px}
+.est-lados h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.est-texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+.est-rot{margin-top:16px;font-size:13px;font-weight:600;color:var(--suave)}
+.est-enviados{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:6px}
+.est-arq{margin:0}.est-arq img,.est-arq video{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:10px;background:var(--muted)}.est-arq audio{width:100%}
+.est-enviados .est-arq img,.est-enviados .est-arq video{max-height:220px}
+.est-arq figcaption{margin-top:6px;font-size:13px;color:var(--suave);overflow-wrap:anywhere}
+.est-arq a{color:var(--texto);font-weight:600}
+.est-dlg textarea{font:inherit;font-size:15px;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--borda);background:var(--superficie);color:var(--texto)}
 .est-config{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;font-size:14px}

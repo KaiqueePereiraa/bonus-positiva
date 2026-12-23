@@ -1,5 +1,5 @@
 // Estúdio no painel master (22/12/2026): só o dono. estudio_painel devolve nulo para os outros e a seção continua escondida; o banco recusa as ações.
-import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222211507';
+import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261222211931';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ha = (ts) => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
 
@@ -15,6 +15,46 @@ export function problemas(p) {
 const acoes = (x) => ({ com_a_equipe: [['tentar', 'Tentar de novo'], ['perguntar', 'Perguntar à academia'], ['cancelar', 'Cancelar']], conferir: [['aprovar', 'Aprovar e entregar'], ['tentar', 'Refazer'], ['cancelar', 'Cancelar']],
   na_fila: [['perguntar', 'Perguntar à academia'], ['cancelar', 'Cancelar']], aguardando_resposta: [['cancelar', 'Cancelar']] }[x.situacao] || []);
 
+const MSG = { pergunta: 'Pergunta', resposta: 'Resposta da academia', ajuste: 'Ajuste pedido', entrega: 'Recado da produção', motivo: 'Motivo' };
+const ext = (n) => String(n).split('.').pop().toLowerCase();
+// O pedido inteiro ao lado da peça: é aqui que o dono decide se ficou bom.
+export function telaDoPedido(x) {
+  const arqs = (papel) => x.arquivos.filter((a) => a.papel === papel), conferir = x.situacao === 'conferir';
+  const caixa = (a) => `<figure class="est-arq" data-arq="${esc(a.id)}" data-ext="${esc(ext(a.nome))}"><p class="dica">${a.apagado ? 'Arquivo já apagado' : 'Carregando…'}</p><figcaption>${esc(a.nome)}</figcaption></figure>`;
+  return `<div class="est-topo"><h2 id="est-dlg-t">${conferir ? 'Conferir a peça' : 'Pedido'}</h2><button class="btn sec" type="button" data-dlg="fechar">Fechar</button></div>
+    <div class="est-lados"><section><h3>O que a academia pediu</h3>
+      <p class="dica">${esc([x.conta, x.unidade_nome, TIPOS[x.tipo]?.nome, x.autor].filter(Boolean).join(' · '))}</p>
+      <p class="est-texto">${esc(x.texto)}</p>
+      ${x.texto_obrigatorio ? `<p class="est-rot">Texto que não pode faltar</p><p class="est-texto">${esc(x.texto_obrigatorio)}</p>` : ''}
+      ${x.mensagens.map((m) => `<p class="est-rot">${esc(MSG[m.tipo] || m.tipo)}</p><p class="est-texto">${esc(m.texto)}</p>`).join('')}
+      <p class="est-rot">Arquivos enviados</p>${arqs('enviado').length ? `<div class="est-enviados">${arqs('enviado').map(caixa).join('')}</div>` : '<p class="dica">Nenhum arquivo.</p>'}</section>
+    ${arqs('entregue').length ? `<section><h3>O que ficou pronto</h3>${arqs('entregue').map(caixa).join('')}
+      ${x.legendas ? `<p class="est-rot">Legenda curta</p><p class="est-texto">${esc(x.legendas.curta)}</p><p class="est-rot">Legenda normal</p><p class="est-texto">${esc(x.legendas.normal)}</p>` : ''}</section>` : ''}</div>
+    ${conferir ? `<label class="campo">O que deve mudar? Para refazer, conte o que não ficou bom. Para cancelar, escreva o motivo que a academia vai ler.<textarea id="est-dlg-texto" rows="3" maxlength="2000"></textarea></label>
+      <p class="msg" role="alert"></p><div class="acoes"><button class="btn sec" type="button" data-dlg="cancelar">Cancelar pedido</button><button class="btn sec" type="button" data-dlg="tentar">Refazer</button><button class="btn" type="button" data-dlg="aprovar">Aprovar e entregar</button></div>` : '<p class="msg" role="alert"></p>'}`;
+}
+function abrirPedido(x, sb, chamar, recarregar) {
+  const d = document.createElement('dialog'); d.className = 'est-dlg'; d.setAttribute('aria-labelledby', 'est-dlg-t'); d.innerHTML = telaDoPedido(x);
+  document.body.append(d); d.onclose = () => d.remove(); d.showModal();
+  for (const f of d.querySelectorAll('[data-arq]')) {
+    if (x.arquivos.find((a) => a.id === f.dataset.arq).apagado) continue;
+    sb.functions.invoke('estudio', { body: { acao: 'baixar', arquivo: f.dataset.arq } }).then(({ data, error }) => {
+      if (error || !data?.url) throw new Error();
+      const u = esc(data.url), e = f.dataset.ext, link = `<a href="${u}">Baixar</a>`, nome = f.querySelector('figcaption');
+      f.querySelector('p').outerHTML = ['png', 'jpg', 'jpeg', 'webp'].includes(e) ? `<img src="${u}" alt="">` : ['mp4', 'mov'].includes(e) ? `<video src="${u}" controls playsinline preload="metadata"></video>` : ['mp3', 'm4a', 'wav'].includes(e) ? `<audio src="${u}" controls></audio>` : '';
+      nome.innerHTML = `${esc(nome.textContent)} · ${link}`;
+    }).catch(() => { f.querySelector('p').textContent = 'Não consegui abrir este arquivo.'; });
+  }
+  d.onclick = async (ev) => {
+    const b = ev.target.closest('[data-dlg]'); if (!b) return;
+    const a = b.dataset.dlg; if (a === 'fechar') return d.close();
+    const campo = d.querySelector('#est-dlg-texto'), texto = campo.value.trim(), msg = d.querySelector('.msg');
+    if (a !== 'aprovar' && !texto) { msg.textContent = a === 'tentar' ? 'Conte o que deve mudar.' : 'Escreva o motivo do cancelamento.'; campo.focus(); return; }
+    b.disabled = true;
+    try { await chamar('estudio_dono_agir', { p_id: x.id, p_acao: a, p_texto: a === 'aprovar' ? null : texto }); d.close(); await recarregar(); } catch (e) { b.disabled = false; msg.textContent = e?.message || 'Não foi possível.'; }
+  };
+}
+
 export async function montarEstudio(el, sb) {
   const chamar = async (nome, args) => { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; };
   const p = await chamar('estudio_painel', {});
@@ -25,10 +65,10 @@ export async function montarEstudio(el, sb) {
     <p class="dica">Vídeos e imagens pedidos pelas academias e feitos no seu Mac, um por vez. Só você vê esta parte. Hoje: ${p.iniciados_hoje} de ${c.limite_dia}.</p>
     ${problemas(p).map((x) => `<p class="est-aviso">${esc(x.texto)}</p>`).join('')}
     ${p.pedidos.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pedido</th><th>Situação</th><th>Prazo</th><th></th></tr></thead><tbody>${p.pedidos.map((x) => `<tr data-id="${esc(x.id)}">
-      <td><b>${esc(x.conta)}</b><span class="sub">${esc(TIPOS[x.tipo]?.nome)} · ${esc(x.texto.slice(0, 80))}</span></td>
-      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}${x.situacao === 'conferir' && x.legendas ? `<details><summary>Legendas</summary><p class="sub" style="white-space:pre-wrap"><b>Curta:</b> ${esc(x.legendas.curta)}\n\n<b>Normal:</b> ${esc(x.legendas.normal)}</p></details>` : ''}</td>
+      <td><b>${esc(x.conta)}</b><span class="sub">${esc(TIPOS[x.tipo]?.nome)} · ${esc(x.texto.length > 80 ? `${x.texto.slice(0, 80).trimEnd()}…` : x.texto)}</span></td>
+      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}</td>
       <td>${esc(diaDoPrazo(x.prazo))}${x.atrasado ? '<span class="sub">atrasado</span>' : ''}</td>
-      <td class="acoes">${x.situacao === 'conferir' ? x.arquivos.filter((a) => a.papel === 'entregue').map((a) => `<button class="btn sec" type="button" data-est="ver" data-arquivo="${esc(a.id)}">Ver</button>`).join('') : ''}${acoes(x).map(([a, r]) => `<button class="btn sec" type="button" data-est="agir" data-acao="${a}">${r}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <td class="acoes"><button class="btn ${x.situacao === 'conferir' ? '' : 'sec'}" type="button" data-est="abrir">${x.situacao === 'conferir' ? 'Conferir' : 'Ver pedido'}</button>${x.situacao === 'conferir' ? '' : acoes(x).map(([a, r]) => `<button class="btn sec" type="button" data-est="agir" data-acao="${a}">${r}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Academia</th><th>Estúdio</th><th>Neste mês</th><th>Limite por mês</th><th></th></tr></thead><tbody>${p.contas.map((k) => `<tr data-conta="${esc(k.id)}">
       <td><b>${esc(k.nome)}</b>${k.liberada && !k.tem_marca ? '<span class="sub">ainda não preencheu a identidade</span>' : ''}${k.liberada && k.whatsapp_teste ? '<span class="sub">WhatsApp em modo teste: os avisos vão só para o gestor</span>' : ''}</td>
       <td><span class="saude ${k.liberada ? 'verde' : 'inativa'}">${k.liberada ? 'Liberado' : 'Bloqueado'}</span></td><td>${k.usados_mes}</td>
@@ -51,7 +91,7 @@ export async function montarEstudio(el, sb) {
       return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: true, p_nossa: true, p_limite: limite(tr) }));
     }
     if (o === 'bloquear') { if (confirm(`Bloquear o Estúdio para ${k.nome}? Os pedidos que já existem terminam e continuam disponíveis.`)) return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: false, p_nossa: k.nossa, p_limite: limite(tr), p_pagamento: k.pagamento })); return; }
-    if (o === 'ver') return agir(b, async () => { const { data, error } = await sb.functions.invoke('estudio', { body: { acao: 'baixar', arquivo: b.dataset.arquivo } }); if (error || !data?.url) throw new Error('Não consegui abrir o arquivo.'); location.href = data.url; });
+    if (o === 'abrir') return abrirPedido(p.pedidos.find((x) => x.id === tr.dataset.id), sb, chamar, () => montarEstudio(el, sb));
     const a = b.dataset.acao;
     let texto = null;
     if (a !== 'aprovar') { texto = prompt({ tentar: 'O que deve mudar? (opcional)', perguntar: 'Qual é a pergunta para a academia?', cancelar: 'Motivo do cancelamento (a academia vai ler):' }[a]); if (texto === null) return; }
