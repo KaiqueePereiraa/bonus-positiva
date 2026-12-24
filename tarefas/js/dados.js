@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261222232231';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261222232231';
-import { nomesUnicos } from './estudio-regras.js?v=20261222232231';
+import { sb } from '../../shared/sessao.js?v=20261224195231';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261224195231';
+import { nomesUnicos } from './estudio-regras.js?v=20261224195231';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -649,3 +649,8 @@ async function subirVagas(vagas, nomes, arquivos, andamento = () => {}) {
     feito += a.size;
   }
 }
+
+// ── Celulares com o resumo do dia (app WasFit Gestão, 24/12/2026, migração 514): Configurações → Usuários ──
+// O app e o widget não passam por aqui: falam só com a função "widget" (pela chave do celular).
+export const widgetAparelhos = () => rpc('widget_aparelhos_lista', {});
+export const widgetDesligar = (id) => rpc('widget_desligar', { p_aparelho: id });
