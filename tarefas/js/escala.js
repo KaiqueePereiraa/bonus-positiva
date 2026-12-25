@@ -1,6 +1,6 @@
 // Escala de fim de semana e feriados — funções puras (sem tela, sem banco): agrupam as linhas de
 // escala_periodo em blocos para exibir e montam as opções do pedido de troca.
-import { somarDias, semAcento } from './regras.js?v=20261225192044';
+import { somarDias, semAcento } from './regras.js?v=20261225193857';
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const dow = (d) => new Date(`${d}T12:00:00Z`).getUTCDay();   // 0 = domingo … 6 = sábado
@@ -72,16 +72,18 @@ export function lerOpcaoTroca(valor) {
 
 // ── Visual ──
 
-// Cor de cada pessoa, no mesmo estilo da planilha da escala (Maria amarela, Isa verde, Rayny vermelha,
-// Adrielly preta, Vitória branca, Ana azul). Quem não está na lista ganha uma cor fixa pelo nome.
+// Cor de cada pessoa, no mesmo estilo da planilha da escala da equipe (amarela, verde, vermelha, preta, branca, azul).
+// 25/12/2026 (auditoria ver mais #7): o código é público, então a tabela guarda um código de cada primeiro nome
+// (codigoDoNome), não o nome escrito. Quem não está na tabela ganha uma cor fixa pelo nome.
+const codigoDoNome = (s) => { let h = 0x811c9dc5; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 const FIXAS = {
-  maria: { bg: '#FFE74C', fg: '#3A3000', bd: '#E6CB1E' },
-  isa: { bg: '#6DAA45', fg: '#FFFFFF', bd: '#6DAA45' },
-  isabelly: { bg: '#6DAA45', fg: '#FFFFFF', bd: '#6DAA45' },
-  rayny: { bg: '#E5393C', fg: '#FFFFFF', bd: '#E5393C' },
-  adrielly: { bg: '#1A1F26', fg: '#FFFFFF', bd: '#1A1F26' },
-  vitoria: { bg: '#FFFFFF', fg: '#212B37', bd: '#212B37' },
-  ana: { bg: '#2F6DB5', fg: '#FFFFFF', bd: '#2F6DB5' },
+  '1moemzp': { bg: '#FFE74C', fg: '#3A3000', bd: '#E6CB1E' },
+  '15wohp8': { bg: '#6DAA45', fg: '#FFFFFF', bd: '#6DAA45' },
+  'bexuws': { bg: '#6DAA45', fg: '#FFFFFF', bd: '#6DAA45' },
+  '11h1xam': { bg: '#E5393C', fg: '#FFFFFF', bd: '#E5393C' },
+  'fpxf4z': { bg: '#1A1F26', fg: '#FFFFFF', bd: '#1A1F26' },
+  '15593iz': { bg: '#FFFFFF', fg: '#212B37', bd: '#212B37' },
+  '5lekxx': { bg: '#2F6DB5', fg: '#FFFFFF', bd: '#2F6DB5' },
 };
 const PALETA = [
   { bg: '#8E5BD6', fg: '#FFFFFF', bd: '#8E5BD6' }, { bg: '#E8833A', fg: '#FFFFFF', bd: '#E8833A' },
@@ -90,7 +92,8 @@ const PALETA = [
 ];
 export function corPessoa(nome) {
   const primeiro = semAcento(String(nome ?? '').trim().split(/\s+/)[0]).toLowerCase();
-  if (FIXAS[primeiro]) return FIXAS[primeiro];
+  const fixa = primeiro && FIXAS[codigoDoNome(primeiro)];
+  if (fixa) return fixa;
   let h = 0;
   for (const ch of primeiro) h = (h * 31 + ch.charCodeAt(0)) % 997;
   return PALETA[h % PALETA.length];

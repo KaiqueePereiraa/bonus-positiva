@@ -1,7 +1,8 @@
 // Sessão do Supabase Auth compartilhada entre login, bônus e Central de Tarefas.
 // 25/12/2026 (auditoria, item 4): a biblioteca vem do próprio site, não mais do jsDelivr (vendor/LEIA.txt).
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261225192044';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261225193857';
+import { apagarDadosDoBonus } from './limpar-ao-sair.js?v=20261225193857';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -36,6 +37,7 @@ export async function exigirArea(area) {
 }
 
 export async function sair() {
+  apagarDadosDoBonus();   // 25/12/2026 (auditoria ver mais #5): o que o Bônus guarda neste navegador não fica para quem usar depois
   await sb.auth.signOut();
   location.replace(raiz('index.html'));
 }

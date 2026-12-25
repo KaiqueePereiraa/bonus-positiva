@@ -66,7 +66,7 @@ export function unidadesDuas(lista) {
   for (const u of lista || []) modos.set(u.unidade, (modos.get(u.unidade) || new Set()).add(u.modo || 'carteira'));
   return new Set([...modos].filter(([, m]) => m.size > 1).map(([id]) => id));
 }
-// nome do professor para a tela ("HUGO COSTA REBELO" → "Hugo Costa Rebelo"; "da", "de", "e" em minúsculas)
+// nome do professor para a tela ("CRIS TESTE DA SILVA" → "Cris Teste da Silva"; "da", "de", "e" em minúsculas)
 export const nomeProfessor = (n) => (n === SEM_PROFESSOR ? 'Sem professor responsável'
   : String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, (m) => m.toLowerCase()));
 

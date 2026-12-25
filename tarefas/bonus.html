@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<script>/* 25/12/2026: aberto sem o cadeado (http://), pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
+<script>/* 25/12/2026: aberto sem o cadeado (http://) no wasfit.com.br, pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && /(^|\.)wasfit\.com\.br$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bônus — Wasfit gestão</title>
 <link rel="icon" href="../assets/wasfit/favicon-64.png">
@@ -14,10 +14,10 @@
 if(dentro){document.documentElement.classList.add('dentro');return}
 var q=new URLSearchParams(location.search),p=new URLSearchParams();['mes','aba'].forEach(function(k){if(q.get(k))p.set(k,q.get(k))});
 var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))})();</script>
-<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261225192044"></script>
-<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261225192044"></script>
+<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261225193857"></script>
+<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261225193857"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261225192044">
+<link rel="stylesheet" href="../shared/marca.css?v=20261225193857">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -675,7 +675,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261225192044';
+import * as motor from '../shared/bonus-motor.js?v=20261225193857';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -730,14 +730,28 @@ function rankingVisivel() { return session.role === 'coordinator' || COMPARACAO_
 const ehEuNoBonus = (nomeCurto) => nomeCurto === shortName(session.name);
 const MSG_SO_OLHAR = 'Você está vendo como consultora: neste modo nada é salvo.';
 const LEITURAS_RPC = ['bonus_config_ler', 'bonus_regua', 'bonus_central', 'minha_conta', 'tem_bonus'];   // funções do banco que só leem
-function escritaBloqueada(url, metodo) {
-  if (!SO_OLHAR) return false;
+function escritaBloqueada(url, metodo) { return SO_OLHAR && ehEscrita(url, metodo); }
+function ehEscrita(url, metodo) {
   const u = String(url || ''), m = String(metodo || 'GET').toUpperCase();
   if (/\/functions\/v1\//.test(u)) return true;          // funções (publicar, "minha venda não apareceu"...): todas gravam
   if (!/\/rest\/v1\//.test(u)) return false;             // login e renovação do acesso seguem
   if (m === 'GET' || m === 'HEAD') return false;         // leituras
   const rpc = /\/rest\/v1\/rpc\/([a-z0-9_]+)/i.exec(u);
   return !(rpc && m === 'POST' && LEITURAS_RPC.includes(rpc[1]));
+}
+// 25/12/2026 (auditoria ver mais #14, "Master com duas abas"): a academia ativa da equipe WasFit é uma só, no servidor; se o master
+// entrou em outra academia em outra aba, o que esta página gravasse cairia na outra (regras do Bônus, exceção do dia 10, saídas...).
+// Antes de cada gravação, a equipe WasFit confere se a academia ainda é a que a Central (moldura) abriu (__centralConta, dados.js);
+// se mudou, nada sai e a Central para a aba e explica. Quem é da academia não faz nenhuma leitura a mais. Regra: js/academia-da-aba.js.
+const MSG_OUTRA_ACADEMIA = 'Você entrou em outra academia em outra aba. Nada foi salvo aqui: abra esta aba de novo para ver a academia atual.';
+async function academiaDaAbaConfere() {
+  let daAba = null;
+  try { daAba = EMBUTIDO ? window.parent.__centralConta : null; } catch (e) { /* moldura de outro endereço */ }
+  if (!daAba || !daAba.equipe || !daAba.id) return true;
+  const { data } = await db.rpc('minha_conta');   // leitura: passa pelo fetchLimpo sem conferir de novo
+  if (!data || !data.id || String(data.id) === String(daAba.id)) return true;
+  try { const central = window.top; central.dispatchEvent(new central.Event('wasfit-outra-academia')); } catch (e) { /* a Central avisa na próxima gravação dela */ }
+  return false;
 }
 // "Minha venda não apareceu": a consultora só lê os avisos dela (o banco filtra); o coordenador lê os da unidade, então no "ver como"
 // a página filtra os da consultora escolhida
@@ -769,7 +783,9 @@ function limparDados(v) {
 }
 async function fetchLimpo(entrada, opcoes) {
   const url = typeof entrada === 'string' ? entrada : String((entrada && entrada.url) || entrada || '');
-  if (escritaBloqueada(url, (opcoes && opcoes.method) || (entrada && entrada.method))) throw new Error(MSG_SO_OLHAR);   // "ver como": nada sai
+  const metodo = (opcoes && opcoes.method) || (entrada && entrada.method);
+  if (escritaBloqueada(url, metodo)) throw new Error(MSG_SO_OLHAR);   // "ver como": nada sai
+  if (ehEscrita(url, metodo) && !(await academiaDaAbaConfere())) throw new Error(MSG_OUTRA_ACADEMIA);   // #14: academia trocada em outra aba
   const resp = await fetch(entrada, opcoes);
   if (!/\/(rest|functions)\/v1\//.test(url) || [204, 205, 304].includes(resp.status) || !/json/i.test(resp.headers.get('content-type') || '')) return resp;
   const texto = await resp.text();
@@ -850,8 +866,8 @@ async function syncFromSupabase() {
       unassigned: (dbU || []).filter(r => unidadePermitida(r.unit)).map(r => ({ id: r.sale_id, unit: r.unit })),
       added: (dbM || []).filter(r => unidadePermitida(r.unit)).map(dbRowToManual),
     };
-    localStorage.setItem(DISPUTES_KEY,  JSON.stringify(disputes));
-    localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+    saveDisputesLocal(disputes);
+    saveOverridesLocal(overrides);
   } catch(e) { console.warn('Supabase sync failed', e); }
 
   // (03/12/2026, Kaique: "eu como coordenador estou entrando nas abas de disputa e não estou vendo nenhuma") cada contestação fica no
@@ -886,7 +902,7 @@ async function syncFromSupabase() {
   try {
     const { data: dbDed } = await db.from('deductions').select('*').eq('month', MONTH);
     deductions = (dbDed || []).filter(r => unidadePermitida(r.unit)).map(dbRowToDeduction);
-    localStorage.setItem(DEDUCTIONS_KEY, JSON.stringify(deductions));
+    saveDeductionsLocal(deductions);
   } catch(e) { console.warn('Deductions sync failed (rode a migração deductions?)', e); }
 
   // Configuração de visibilidade — em try separado: se a tabela app_settings ainda não
@@ -1249,11 +1265,30 @@ const DISPUTES_KEY   = 'positiva_disputes';
 const DEDUCTIONS_KEY = 'positiva_deductions';
 let OVERRIDES_KEY = '';   // definido em carregarPublicacao()
 const SETTINGS_KEY  = 'positiva_settings'; // global, não é por mês
+// 25/12/2026 (auditoria ver mais #5, "Bônus no navegador: fica guardado no navegador depois de sair"): descontos (consultora, valor e
+// motivo), contestações e vendas mudadas do mês ficam só na memória desta página — antes iam para o localStorage, que fica no navegador
+// depois de "Sair" (no computador da recepção, quem usasse depois lia tudo). A página relê tudo do banco ao abrir. Só a chave da
+// exceção do dia 10 (SETTINGS_KEY: liga/desliga, sem pessoa) continua no navegador. O Sair apaga o resto (shared/limpar-ao-sair.js).
+const memoriaDaPagina = new Map();
+const guardaDaPagina = {
+  getItem: (k) => (memoriaDaPagina.has(k) ? memoriaDaPagina.get(k) : null),
+  setItem: (k, v) => { memoriaDaPagina.set(k, String(v)); },
+  removeItem: (k) => { memoriaDaPagina.delete(k); },
+};
+// o que versões antigas desta página deixaram no navegador (o início da página apaga)
+function apagarBonusAntigo() {
+  try {
+    const chaves = [];
+    for (let i = 0; i < (localStorage.length || 0); i++) chaves.push(localStorage.key(i));
+    chaves.filter(k => k === SESSION_KEY || k === USERS_KEY || k === 'positiva_users_ver' || k === DISPUTES_KEY || k === DEDUCTIONS_KEY
+      || String(k).startsWith('positiva_overrides_')).forEach(k => localStorage.removeItem(k));
+  } catch (e) { /* sem armazenamento */ }
+}
 
 // Usuários agora ficam no Supabase Auth (Central de Tarefas → Configurações).
 async function loadUsers() { return {}; }
 
-function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function saveUsers(u) { guardaDaPagina.setItem(USERS_KEY, JSON.stringify(u)); }
 
 // (03/12/2026, "as meninas não estão conseguindo fazer a defesa") Coordenadora de uma unidade que também vende em outra: vê as
 // contestações em que é parte (dona da venda ou quem contestou) mesmo fora das unidades dela, para poder se defender. Decidir e
@@ -1269,23 +1304,23 @@ function disputaPedeAtencao(d, outroMes = false) {
   return !outroMes || d.originalConsultant === eu || d.claimant === eu;
 }
 function loadDisputes() {
-  const saved = localStorage.getItem(DISPUTES_KEY);
+  const saved = guardaDaPagina.getItem(DISPUTES_KEY);
   return saved ? JSON.parse(saved).filter(disputaVisivel) : [];
 }
-function saveDisputesLocal(d) { localStorage.setItem(DISPUTES_KEY, JSON.stringify(d)); }
+function saveDisputesLocal(d) { guardaDaPagina.setItem(DISPUTES_KEY, JSON.stringify(d)); }
 
 function loadDeductions() {
-  const saved = localStorage.getItem(DEDUCTIONS_KEY);
+  const saved = guardaDaPagina.getItem(DEDUCTIONS_KEY);
   return saved ? JSON.parse(saved).filter(d => unidadePermitida(d.unit)) : [];
 }
-function saveDeductionsLocal(d) { localStorage.setItem(DEDUCTIONS_KEY, JSON.stringify(d)); }
+function saveDeductionsLocal(d) { guardaDaPagina.setItem(DEDUCTIONS_KEY, JSON.stringify(d)); }
 
 function loadOverrides() {
-  const saved = localStorage.getItem(OVERRIDES_KEY);
+  const saved = guardaDaPagina.getItem(OVERRIDES_KEY);
   const o = saved ? JSON.parse(saved) : { unassigned: [], added: [] };
   return { ...o, unassigned: (o.unassigned || []).filter(x => unidadePermitida(x.unit)), added: (o.added || []).filter(x => unidadePermitida(x.unit)) };
 }
-function saveOverridesLocal(o) { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(o)); }
+function saveOverridesLocal(o) { guardaDaPagina.setItem(OVERRIDES_KEY, JSON.stringify(o)); }
 
 function loadSettings() {
   const saved = localStorage.getItem(SETTINGS_KEY);
@@ -1325,6 +1360,8 @@ let chartCmp2 = null;
 //  AUTH
 // ══════════════════════════════════════════════
 async function doLogout() {
+  // 25/12/2026 (auditoria ver mais #5): apaga o que o Bônus guarda neste navegador antes de sair (o mesmo do Sair da Central)
+  try { (await import('../shared/limpar-ao-sair.js?v=20261225193857')).apagarDadosDoBonus(); } catch (e) { /* sai mesmo assim */ }
   await db.auth.signOut();
   sairDaPagina('../index.html');
 }
@@ -3525,6 +3562,7 @@ function validarFaltou({ aluno, nome, parte }) {
 }
 async function chamarFaltou(corpo) {
   if (escritaBloqueada(`${SB_URL}/functions/v1/bonus-faltou`, 'POST')) throw new Error(MSG_SO_OLHAR);   // "ver como": não sai do navegador
+  if (!(await academiaDaAbaConfere())) return { erro: MSG_OUTRA_ACADEMIA };   // #14: academia trocada em outra aba
   try {
     const { data: { session: s } } = await db.auth.getSession();
     const r = await fetch(`${SB_URL}/functions/v1/bonus-faltou`, { method: 'POST',
@@ -4195,7 +4233,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }, { data: planosEvo }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261225192044'),
+      import('../shared/bonus-config-editor.js?v=20261225193857'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_planos_evo').then((r) => r, () => ({ data: [] })),   // 499: nomes dos planos da EVO para escolher (falhar não segura o editor)
     ]);
@@ -4869,8 +4907,8 @@ function destroyCharts() {
 // ══════════════════════════════════════════════
 (async function init() {
   if (!EMBUTIDO) return;   // aberta direto: o script do <head> já está levando para a Central (07/12/2026)
-  // restos do login antigo
-  [SESSION_KEY, USERS_KEY, 'positiva_users_ver'].forEach(k => localStorage.removeItem(k));
+  // restos do login antigo e (25/12/2026, auditoria ver mais #5) descontos, contestações e vendas mudadas que versões antigas guardavam
+  apagarBonusAntigo();
   const { data: { session: s } } = await db.auth.getSession();
   if (!s) { sairDaPagina('../index.html'); return; }
   const { data: real } = await db.from('profiles').select('*').eq('id', s.user.id).maybeSingle();

@@ -3,21 +3,21 @@
 // No 1º acesso do mês (até o dia 7) a versão é a do mês anterior. Depois de visto não reaparece (nem em outro aparelho);
 // para rever, o link "📬 Resumo da semana". No "ver como consultora" só abre pelo link e não marca como visto.
 // Regras puras em ../resumo-regras.js; novidades em ../novidades.js.
-import * as dados from '../dados.js?v=20261225192044';
-import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261225192044';
-import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261225192044';
-import { celebrar } from '../jogo-visual.js?v=20261225192044';
-import { agruparVitorias } from './_vitorias.js?v=20261225192044';
-import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261225192044';
-import { tempoEspera } from '../fila-espera-regras.js?v=20261225192044';
-import { NOVIDADES } from '../novidades.js?v=20261225192044';
-import { somarDias, semanaDe } from '../regras.js?v=20261225192044';
-import { consultoraVeComparacao } from '../comparacao.js?v=20261225192044';
+import * as dados from '../dados.js?v=20261225193857';
+import { esc, erro, NOMES_CONTROLE } from '../ui.js?v=20261225193857';
+import { destaques, voceVsVoce, TIPOS_RESULTADO } from '../jogo.js?v=20261225193857';
+import { celebrar } from '../jogo-visual.js?v=20261225193857';
+import { agruparVitorias } from './_vitorias.js?v=20261225193857';
+import { periodoResumo, unidadesPeriodo, vitoriasPeriodo, vitoriasPorConsultora, novidadesPara, delta } from '../resumo-regras.js?v=20261225193857';
+import { tempoEspera } from '../fila-espera-regras.js?v=20261225193857';
+import { NOVIDADES } from '../novidades.js?v=20261225193857';
+import { somarDias, semanaDe } from '../regras.js?v=20261225193857';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261225193857';
 
 let aberto = false;
 const ESTREIA = '2026-11-30';   // abre sozinho a partir da 1ª segunda (antes disso, só pelo link 📬)
 const primeiro = (n) => String(n || '').trim().split(/\s+/)[0];
-// Primeiro nome; se outra pessoa da lista tem o mesmo primeiro nome, junta o sobrenome (ex.: "Maria Lopes" × "Maria Loussurdo")
+// Primeiro nome; se outra pessoa da lista tem o mesmo primeiro nome, junta o sobrenome (ex.: "Maria Exemplo" × "Maria Teste")
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '');
 // dia em que a academia foi criada (novidades de antes dela não aparecem; 01/12/2026, estrutura geral)
 async function contaCriadaEm() {

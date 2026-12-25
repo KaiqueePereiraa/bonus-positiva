@@ -1,16 +1,17 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261225192044';
-import * as dados from './dados.js?v=20261225192044';
-import { seloLicenca } from './conta-regras.js?v=20261225192044';
-import { hojeSP } from './regras.js?v=20261225192044';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261225192044';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261225192044';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261225192044';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261225192044';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261225192044';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261225192044';
-import { consultoraVeComparacao } from './comparacao.js?v=20261225192044';
-import { ligarAppCelular } from './app-celular.js?v=20261225192044';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261225193857';
+import * as dados from './dados.js?v=20261225193857';
+import { seloLicenca } from './conta-regras.js?v=20261225193857';
+import { hojeSP } from './regras.js?v=20261225193857';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261225193857';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261225193857';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261225193857';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261225193857';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261225193857';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261225193857';
+import { consultoraVeComparacao } from './comparacao.js?v=20261225193857';
+import { ligarAppCelular } from './app-celular.js?v=20261225193857';
+import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261225193857';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -274,6 +275,16 @@ async function mostrarConta() {
   } catch { /* sem conta: fica só a marca WasFit */ }
 }
 
+// 25/12/2026 (auditoria ver mais #14, "Master com duas abas"): a equipe WasFit entrou em outra academia em outra aba. dados.js não
+// gravou (cairia na outra academia); esta aba para e explica. Abrir de novo mostra a academia atual. O Bônus (moldura) avisa igual.
+window.addEventListener(EVENTO_OUTRA_ACADEMIA, () => {
+  document.body.innerHTML = `<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:var(--fonte)"><div class="cartao" style="max-width:440px;text-align:center">
+    <h2 style="margin-bottom:8px">Você entrou em outra academia</h2>
+    <p class="dica">Em outra aba, você entrou em outra academia. Para nada ir para a academia errada, esta aba parou aqui.</p>
+    <p style="margin-top:14px"><button class="btn" type="button" id="abrir-academia-atual">Abrir a academia atual</button></p></div></main>`;
+  document.getElementById('abrir-academia-atual')?.addEventListener('click', () => location.reload());
+}, { once: true });
+
 let renderAtual = 0;
 async function navegar() {
   let [rota = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
@@ -294,7 +305,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261225192044`);
+    const tela = await import(`./telas/${modulo}.js?v=20261225193857`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -395,7 +406,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261225192044`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261225193857`).catch(() => {});
 }
 try {
   await carregarBase();

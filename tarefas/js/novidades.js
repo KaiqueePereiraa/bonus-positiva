@@ -13,7 +13,7 @@ export const NOVIDADES = [
   { em: '2026-11-30', para: 'gestor', texto: 'Quando a EVO não responde, as listas do dia tentam de novo sozinhas às 10h, 12h, 15h e 18h, e a falha some do Painel assim que dá certo.' },
   { em: '2026-11-30', para: 'gestor', texto: 'Bônus → Visão geral voltou a contar as rematrículas de novembro (aparecia 0 com valor em R$).' },
   { em: '2026-11-30', para: 'gestor', texto: 'A meta da Acqua passa a usar as saídas dos 3 meses antes do mês passado (dezembro usa agosto, setembro e outubro): o mês que acabou de fechar ainda não teve os 15 dias para o aluno renovar.' },
-  { em: '2026-11-30', para: 'todos', texto: 'No Ranking do Bônus os nomes aparecem com nome e sobrenome (as duas Marias se distinguem) e as vendas sem dona da IA ficam num aviso à parte.' },
+  { em: '2026-11-30', para: 'todos', texto: 'No Ranking do Bônus os nomes aparecem com nome e sobrenome (duas pessoas com o mesmo primeiro nome se distinguem) e as vendas sem dona da IA ficam num aviso à parte.' },
   { em: '2026-11-30', para: 'todos', texto: 'Lista de outra unidade dividida com você agora avisa de qual WhatsApp enviar: selo "📱 WhatsApp da República" no Meu dia, aviso no topo da lista, no botão de cada contato e na mensagem das 8h30.' },
   { em: '2026-11-30', para: 'gestor', texto: 'Análises → Professores agora conta a aula experimental de quem virou aluno (antes ela sumia quando a pessoa comprava) e o Painel conta entradas e saídas de alunos como a EVO.' },
   { em: '2026-11-30', para: 'gestor', texto: 'A Positiva virou duas academias separadas: Positiva Acqua (Laranjeiras + República) e Positiva Club. Cada uma tem a sua equipe, configurações, histórico e Bônus, e quem é de uma não vê nada da outra.' },

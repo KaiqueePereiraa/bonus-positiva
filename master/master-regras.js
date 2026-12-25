@@ -1,6 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
+import { hojeSP } from '../tarefas/js/regras.js?v=20261225193857';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -99,4 +100,10 @@ export function linhasHistorico(lista) {
     };
   });
   return linhas.reverse();
+}
+
+// Mês que já vem marcado na "Nova cobrança": o mês de hoje em São Paulo.
+// 25/12/2026 (auditoria ver mais #9): antes vinha do relógio em UTC (toISOString) e, das 21h do último dia em diante, já vinha o mês seguinte.
+export function mesDaCobranca(agora = new Date()) {
+  return hojeSP(agora).slice(0, 7);
 }

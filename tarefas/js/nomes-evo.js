@@ -6,7 +6,7 @@ export function nomeForaDaEvo(p, nomes) {
   if (nomes.some((x) => normNome(x) === n)) return false;
   if (p.papel_bonus === 'consultant') return true;
   // coordenador nem sempre vende: só avisa se há venda com o nome dele mais completo (caso da Livia, QA 30/11/2026:
-  // "LIVIA OLIVEIRA" no cadastro × "LIVIA OLIVEIRA RODRIGUES DOS SANTOS" nas vendas)
+  // "ANA TESTE" no cadastro × "ANA TESTE DA SILVA SANTOS" nas vendas)
   return nomes.some((x) => normNome(x).startsWith(`${n} `));
 }
 

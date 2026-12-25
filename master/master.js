@@ -2,12 +2,12 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261225192044';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico } from './master-regras.js?v=20261225192044';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261225192044';
-import { podeVer } from './equipe-regras.js?v=20261225192044';
-import { montarEquipe } from './equipe.js?v=20261225192044';
-import { montarEstudio } from './estudio.js?v=20261225192044';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261225193857';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca } from './master-regras.js?v=20261225193857';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261225193857';
+import { podeVer } from './equipe-regras.js?v=20261225193857';
+import { montarEquipe } from './equipe.js?v=20261225193857';
+import { montarEstudio } from './estudio.js?v=20261225193857';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -256,7 +256,7 @@ async function cobrancaHtml(c) {
   box.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando cobranças…</span></span>';   // 09/12: logo da WasFit em todo carregando
   const { data: lista, error } = await sb.rpc('master_cobrancas', { p_conta: c.id });
   const dm = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-  const mesQue = (() => { const d = new Date(); d.setUTCDate(1); return d.toISOString().slice(0, 7); })();
+  const mesQue = mesDaCobranca();   // 25/12/2026 (auditoria ver mais #9): o mês de hoje em São Paulo (antes, em UTC, virava às 21h do último dia)
   box.innerHTML = `<h3 class="sub-titulo">Cobrança ${c.casa ? '<span class="dica">(sua academia não é cobrada nem bloqueada)</span>' : ''}</h3>
     <p class="dica">O Asaas ainda não está conectado: crie a cobrança aqui e marque como paga quando o dinheiro entrar. Paga = licença vai um mês adiante e a academia é desbloqueada.
       Vencida há mais que a tolerância = academia bloqueada (vê "Acesso suspenso").</p>

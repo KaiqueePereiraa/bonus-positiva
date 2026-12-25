@@ -1,9 +1,10 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261225192044';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225192044';
-import { nomesUnicos } from './estudio-regras.js?v=20261225192044';
-import { todasAsLinhas } from './paginas.js?v=20261225192044';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { sb } from '../../shared/sessao.js?v=20261225193857';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225193857';
+import { nomesUnicos } from './estudio-regras.js?v=20261225193857';
+import { todasAsLinhas } from './paginas.js?v=20261225193857';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261225193857';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -26,8 +27,22 @@ const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_
   'feedbacks_dos_itens', 'feedback_lista', 'feedback_pessoas', 'feedback_historico',   // 353: retornos dos alunos (leitura; a tela atualiza a situação dos envios)
   'tem_bonus']);   // 07/12: o Bônus está ligado nesta academia? (item Bônus do menu, também no "ver como")
 const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
+// (25/12/2026, auditoria ver mais #14, "Master com duas abas") a academia ativa da equipe WasFit é uma só, no servidor: entrar em outra
+// academia em outra aba muda a de todas. Antes de gravar, a aba da equipe confere se a academia ainda é a que ela abriu (minhaConta,
+// guardada na página como o "ver como"); se mudou, nada é gravado e a Central para a aba e explica (app.js). Quem é da academia não lê
+// nada a mais. Regra: academia-da-aba.js.
+let lendoConta = null;
+const contaAgora = () => (lendoConta ??= sb.rpc('minha_conta').then(ok).finally(() => { lendoConta = null; }));
+export async function conferirAcademiaDaAba() {
+  try { await conferirAcademia(globalThis.__centralConta, contaAgora); }
+  catch (e) {
+    if (e?.outraAcademia && typeof globalThis.dispatchEvent === 'function') globalThis.dispatchEvent(new Event(EVENTO_OUTRA_ACADEMIA));
+    throw e;
+  }
+}
 const rpc = async (nome, args) => {
   if ((comoId || comoProf) && !SO_LEITURA.has(nome)) travar();
+  if (!SO_LEITURA.has(nome)) await conferirAcademiaDaAba();
   return ok(await sb.rpc(nome, args));
 };
 
@@ -190,6 +205,7 @@ export const garantirInadimplencia = () => rpc('garantir_inadimplencia');
 
 // Convite por e-mail (Edge Function convidar-usuario, só admin). O link leva à tela de criar senha.
 export async function convidar(email, perfil) {
+  await conferirAcademiaDaAba();   // o convite entra na academia ativa (#14)
   const redirectTo = new URL('../index.html', location.href).href;
   const { data, error } = await sb.functions.invoke('convidar-usuario', { body: { email, perfil, redirectTo } });
   if (error) {
@@ -202,6 +218,7 @@ export async function convidar(email, perfil) {
 // Conexão privada com a EVO (Edge Function `evo`, só admin). O DNS e o token ficam nos segredos da função;
 // daqui só saem pedidos e só voltam contagens (nunca dados de alunos nem a chave).
 export async function evoAcao(acao, extra = {}) {
+  await conferirAcademiaDaAba();   // a função usa a academia ativa (#14)
   const { data, error } = await sb.functions.invoke('evo', { body: { acao, ...extra } });
   if (error) {
     const detalhe = await error.context?.json?.().catch(() => null);
@@ -214,6 +231,7 @@ export const testarEvo = () => evoAcao('ping');
 // cofre do banco; nunca volta. Resposta 200 devolve o corpo como veio (ok verdadeiro ou falso, precisa_filial, rotinas);
 // só os outros status viram erro, com a frase da função.
 export async function evoChave(acao, extra = {}) {
+  await conferirAcademiaDaAba();   // a chave vai para a academia ativa (#14)
   const { data, error } = await sb.functions.invoke('evo-chave', { body: { acao, ...extra } });
   if (error) {
     const detalhe = await error.context?.json?.().catch(() => null);
@@ -247,7 +265,11 @@ export const painelPessoas = (p) => rpc('painel_pessoas', { p_numero: p.numero, 
 // pendências do Bônus (vendas que faltaram e contratos com valor zerado esperando o coordenador) — 01/12/2026
 export const bonusPendencias = () => rpc('bonus_pendencias', {});
 // a academia de quem está logado (nome e logos para o topo da plataforma WasFit)
-export const minhaConta = () => rpc('minha_conta', {});
+export const minhaConta = async () => {
+  const c = await rpc('minha_conta', {});
+  if (!globalThis.__centralConta) globalThis.__centralConta = academiaDaAba(c);   // (#14) a academia que esta aba abriu
+  return c;
+};
 // (07/12/2026) Bônus na Central: true = quem está logado tem o Bônus E a academia ativa está com o Bônus ligado (o login fazia isto antes)
 export const temBonusAcademia = () => rpc('tem_bonus', {});
 export const contaSalvarLicenca = (vence, plano) => rpc('conta_salvar_licenca', { p_vence: vence || null, p_plano: plano || null });
@@ -423,9 +445,9 @@ export const nomesVendasEvo = () => rpc('nomes_vendas_evo', {});
 // ✓ Feito no "Precisa da sua atenção" (marcações da academia toda; desde = refs a partir desta data)
 export const atencaoFeitos = async () => ok(await sb.from('atencao_feitos').select('chave, ref, valor, feito_por, feito_em')
   .gte('feito_em', new Date(Date.now() - 40 * 864e5).toISOString()));
-export const marcarAtencaoFeito = async (chave, ref, valor) => { travar();
+export const marcarAtencaoFeito = async (chave, ref, valor) => { travar(); await conferirAcademiaDaAba();   // (#14) a academia inteira
   return ok(await sb.from('atencao_feitos').upsert({ chave, ref, valor: valor ?? null, feito_por: (await sb.auth.getUser()).data.user.id, feito_em: new Date().toISOString() }, { onConflict: 'conta_id,chave,ref' })); };
-export const desfazerAtencaoFeito = async (chave, ref) => { travar(); return ok(await sb.from('atencao_feitos').delete().eq('chave', chave).eq('ref', ref)); };
+export const desfazerAtencaoFeito = async (chave, ref) => { travar(); await conferirAcademiaDaAba(); return ok(await sb.from('atencao_feitos').delete().eq('chave', chave).eq('ref', ref)); };
 export const atualizarPerfil = async (id, campos) => ok(await sb.from('profiles').update(campos).eq('id', id));
 // (07/12/2026) igual, mas confere que a linha mudou: a regra de acesso pode filtrar a pessoa sem dar erro (usado no professor, cujo nome da
 // agenda é gravado depois do convite). Teste: supabase/tests/professor_usuario_rls.sql
@@ -441,11 +463,12 @@ export async function config() {
   const linhas = ok(await sb.from('config_central').select('*'));
   return Object.fromEntries(linhas.map((l) => [l.chave, l.valor]));
 }
-export const salvarConfig = async (chave, valor) => ok(await sb.from('config_central').upsert({ chave, valor }));
+// (#14) estas quatro gravam na academia ativa (o banco põe a academia sozinho): antes, a aba da equipe WasFit confere a academia
+export const salvarConfig = async (chave, valor) => { await conferirAcademiaDaAba(); return ok(await sb.from('config_central').upsert({ chave, valor })); };
 
-export const salvarMotivoCadastro = async (m) => ok(await sb.from('motivos').upsert(m));
-export const salvarFeriado = async (f) => ok(await sb.from('feriados').upsert(f));
-export const removerFeriado = async (data) => ok(await sb.from('feriados').delete().eq('data', data));
+export const salvarMotivoCadastro = async (m) => { await conferirAcademiaDaAba(); return ok(await sb.from('motivos').upsert(m)); };
+export const salvarFeriado = async (f) => { await conferirAcademiaDaAba(); return ok(await sb.from('feriados').upsert(f)); };
+export const removerFeriado = async (data) => { await conferirAcademiaDaAba(); return ok(await sb.from('feriados').delete().eq('data', data)); };
 
 // ── Escala de fim de semana e feriados (migration 017) ──
 export const escalaPeriodo = (ini, fim) => rpc('escala_periodo', { p_ini: ini, p_fim: fim });

@@ -3,9 +3,9 @@
 // tela — depois de salvo, a linha mostra só quando e por quem. Unidade sem número próprio usa o número geral da academia.
 // Com a chave "número oficial da WasFit" ligada (só a equipe WasFit liga, no painel master), a equipe recebe pelo número da
 // WasFit e o cartão mostra o aviso; os alunos continuam recebendo pelo número da academia.
-import { sb } from '../../../shared/sessao.js?v=20261225192044';
-import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF } from '../dados.js?v=20261225192044';
-import { esc, toast, erro, confirmar } from '../ui.js?v=20261225192044';
+import { sb } from '../../../shared/sessao.js?v=20261225193857';
+import { vendoComo, vendoComoProfessor, MSG_SO_OLHAR, MSG_SO_OLHAR_PROF, conferirAcademiaDaAba } from '../dados.js?v=20261225193857';
+import { esc, toast, erro, confirmar } from '../ui.js?v=20261225193857';
 
 const chamar = async (nome, args) => {
   const { data, error } = await sb.rpc(nome, args);
@@ -13,16 +13,17 @@ const chamar = async (nome, args) => {
   return data;
 };
 // "ver como": nada é salvo (mesma regra de dados.js)
-const gravar = (nome, args) => {
+const gravar = async (nome, args) => {
   if (vendoComoProfessor()) throw new Error(MSG_SO_OLHAR_PROF);
   if (vendoComo()) throw new Error(MSG_SO_OLHAR);
+  await conferirAcademiaDaAba();   // 25/12/2026 (auditoria ver mais #14): o número vai para a academia ativa; a aba confere antes
   return chamar(nome, args);
 };
 
 export const whatsappEstado = () => chamar('whatsapp_envios_estado');
 export const AVISO_OFICIAL = 'As mensagens da equipe saem pelo número da WasFit (definido pela equipe WasFit).';
 
-import { resumoEnvio, textoTirar } from '../whatsapp-regras.js?v=20261225192044';
+import { resumoEnvio, textoTirar } from '../whatsapp-regras.js?v=20261225193857';
 export { resumoEnvio };   // resumo de uma linha (Revisão da trilha)
 
 const COMO = `No app da WasFit, em <b>Webhooks</b>, crie um webhook de envio no canal de WhatsApp da academia (ou da unidade), com
