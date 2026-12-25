@@ -2,12 +2,12 @@
 // Conta só o que aconteceu DEPOIS do contato da equipe (quem resolveu sozinho fica à parte, como comparação).
 // (25/12/2026, 553) Todo número de pessoas abre a lista de quem está nele (retorno_pessoas): N linhas para o número N. R$, % e
 // "listas montadas" não abrem (não são pessoas).
-import * as dados from '../dados.js?v=20261225160349';
-import { esc, toast, erro, nomeMesCap, NOMES_CONTROLE } from '../ui.js?v=20261225160349';
-import { retornoTotais, parteRetorno, reais, resumoContatos } from '../painel-regras.js?v=20261225160349';
-import { botaoRetorno, pedidoRetorno, textosRetorno, linhasRetorno, CAB_RETORNO } from '../retorno-pessoas.js?v=20261225160349';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261225160349';
-import { abasRelatorios } from './_comum.js?v=20261225160349';
+import * as dados from '../dados.js?v=20261225171609';
+import { esc, toast, erro, nomeMesCap, NOMES_CONTROLE } from '../ui.js?v=20261225171609';
+import { retornoTotais, parteRetorno, reais, resumoContatos } from '../painel-regras.js?v=20261225171609';
+import { botaoRetorno, pedidoRetorno, textosRetorno, linhasRetorno, CAB_RETORNO } from '../retorno-pessoas.js?v=20261225171609';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261225171609';
+import { abasRelatorios } from './_comum.js?v=20261225171609';
 
 let escolhido = null;
 

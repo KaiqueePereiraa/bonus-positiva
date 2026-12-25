@@ -1,0 +1,19 @@
+Bibliotecas servidas pelo próprio site (25/12/2026, auditoria geral item 4, Kaique: "Corrigir 5, 4 e 2").
+Antes vinham do jsDelivr sem conferência; um arquivo adulterado lá rodaria dentro da Central com a sessão de quem estivesse logado.
+Mesmas versões que o site já usava. Para trocar de versão: baixar do npm (npm pack), conferir, trocar o nome do arquivo e o caminho.
+
+supabase-js-2.45.4.mjs        @supabase/supabase-js 2.45.4 num arquivo só (ESM), feito com `deno bundle --platform browser --format esm --minify`
+                              a partir de `export { createClient } from 'npm:@supabase/supabase-js@2.45.4'` (dependências fixas da 2.45.4:
+                              auth-js 2.65.0, functions-js 2.4.1, postgrest-js 1.16.1, realtime-js 2.10.2, storage-js 2.7.0). Usado por shared/sessao.js.
+supabase-umd-2.45.4/          dist/umd do pacote @supabase/supabase-js 2.45.4 do npm, sem mudança (o 591 é o pedaço que o próprio arquivo pede). Usado por tarefas/bonus.html.
+chart.js-4.4.0.umd.js         dist/chart.umd.js do pacote chart.js 4.4.0 do npm, sem mudança. bonus.html e js/bibliotecas.js (gráficos).
+exceljs-4.4.0.min.js          dist/exceljs.min.js do pacote exceljs 4.4.0 do npm, sem mudança. js/bibliotecas.js (planilha).
+qrcode-generator-1.4.4.js     qrcode.js do pacote qrcode-generator 1.4.4 do npm, sem mudança (sha384 igual ao que o site conferia). js/bibliotecas.js (QR code).
+
+SHA-256:
+321e3a3fa98da4aaa957d10be57cbb514de0989eed8f9d726b5d05902cd01904  chart.js-4.4.0.umd.js
+7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9  exceljs-4.4.0.min.js
+18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780  qrcode-generator-1.4.4.js
+7febdb6a95708f18b23fabd2f73b53d338036a952466fc6b8b16541bfc2263a7  supabase-js-2.45.4.mjs
+9c305b77dab63dd79eb96efab9069366fb2255bd8731d6b862287558d2560406  supabase-umd-2.45.4/591.supabase.js
+8596965fe918e656600a1b568d3a168f5c0d3d22a600886bb6f44a6555db01e7  supabase-umd-2.45.4/supabase.js
