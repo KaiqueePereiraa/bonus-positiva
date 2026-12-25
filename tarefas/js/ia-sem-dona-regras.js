@@ -1,7 +1,7 @@
 // Cadastros da IA sem dona (495, 17/12/2026). A coordenadora do Club recebeu o aviso, clicou e caiu no Kanban da Central, que não
 // diz onde estão as pessoas: elas estão na WasFit, em Funil de vendas. Esta tela diz quem são (com o telefone para procurar) e o que
 // fazer. Regras puras, testadas em tests/ia-sem-dona-regras.test.js.
-import { telefoneBR } from './fila-espera-regras.js?v=20261225185555';
+import { telefoneBR } from './fila-espera-regras.js?v=20261225192044';
 
 export const PASSOS = [
   'Abra a WasFit e entre em Funil de vendas.',

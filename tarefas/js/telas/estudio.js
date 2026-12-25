@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade · #/estudio/historico
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261225185555';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261225185555';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho } from '../estudio-regras.js?v=20261225185555';
+import * as dados from '../dados.js?v=20261225192044';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261225192044';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261225192044';
 
 const PROMESSA = 'Seu pedido vai para produção e costuma voltar em até 2 dias úteis; com a fila cheia, pode levar mais. A data prevista aparece antes de você enviar. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar. O registro escrito e uma miniatura ficam no histórico.';
@@ -166,6 +166,10 @@ function mostrarPecas(el) {
   }).catch(() => { f.innerHTML = '<p class="dica">Não consegui mostrar a peça aqui. Use o botão Baixar.</p>'; });
 }
 
+function andamento(p) {
+  const a = passos(p); if (!a) return '';
+  return `<div class="est-andamento"><ol aria-label="Etapas da produção">${a.lista.map((n, i) => `<li class="${i < a.atual ? 'feito' : i === a.atual ? 'agora' : ''}"${i === a.atual ? ' aria-current="step"' : ''}>${esc(n)}</li>`).join('')}</ol><p>${esc(a.agora)}</p></div>`;
+}
 function cartao(p) {
   const [nome, cor] = SITUACOES[p.situacao] || [p.situacao, ''], v = visto(p);
   const entregues = p.arquivos.filter((a) => a.papel === 'entregue'), vivos = entregues.filter((a) => !a.apagado);
@@ -188,6 +192,7 @@ function cartao(p) {
     <div class="est-corpo">
       <header><div><h2>${esc(TIPOS[p.tipo]?.nome || p.tipo)}</h2><p class="dica">${esc([p.unidade_nome, p.autor, dataHora(p.enviado_em)].filter(Boolean).join(' · '))}</p></div><span class="selo ${cor}">${esc(nome)}</span></header>
       ${frase ? `<p>${esc(frase)}</p>` : ''}
+      ${andamento(p)}
       ${destaque ? `<p class="est-destaque">${esc(destaque.texto)}</p>` : ''}
       ${p.situacao === 'aguardando_resposta' ? '<label class="campo">Sua resposta<textarea class="ctrl" rows="3" maxlength="2000"></textarea></label><div class="linha-acoes"><label class="btn sec est-prints">Escolher arquivos<input type="file" data-anexo multiple accept="' + EXTENSOES.map((x) => `.${x}`).join(',') + '"></label><span class="dica" data-anexos style="overflow-wrap:anywhere">' + esc((v.arquivos || []).map((f) => f.name).join(', ')) + '</span></div>' : ''}
       ${acoes.length ? `<div class="linha-acoes">${acoes.join('')}</div>` : ''}
@@ -214,11 +219,13 @@ function novo(el, ctx, e, aviso) {
     <label class="campo">O que você quer?<textarea id="est-texto" rows="6" minlength="10" maxlength="4000" required placeholder="Conte a ideia: para quem é, o que mostrar, qual a novidade"></textarea></label>
     <label class="campo">Texto que não pode faltar (opcional)<textarea id="est-obr" rows="2" maxlength="1000" placeholder="Data, preço, endereço"></textarea></label>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="est-aut" required style="margin-top:4px"><span>Tenho autorização das pessoas que aparecem, e dos responsáveis no caso de crianças.</span></label>
-    <div><p>Entrega prevista: <b>até ${esc(diaDoPrazo(e.prazo_novo))}</b>.</p><p class="dica" style="margin-top:4px">${PROMESSA}</p><p style="margin-top:8px"><b>Atenção:</b> ${GUARDA} Guarde também os originais que você enviar.</p></div>
+    <div><p>Entrega prevista: <b id="est-prazo"></b>.</p><p class="dica" style="margin-top:4px">${PROMESSA}</p><p style="margin-top:8px"><b>Atenção:</b> ${GUARDA} Guarde também os originais que você enviar.</p></div>
     <div class="linha-acoes"><button class="btn" type="submit" ${e.previa ? 'disabled' : ''}>Enviar para produção</button><a class="btn sec" href="#/estudio">Voltar</a></div>
     <p id="est-anda" role="status"></p></form>`;
   const $ = (id) => el.querySelector(`#${id}`);
   const tipo = () => el.querySelector('[name=tipo]:checked').value;
+  const prever = () => { $('est-prazo').textContent = `até ${diaDoPrazo(e.prazos?.[tipo()] || e.prazo_novo)}`; };   // vídeo leva mais que imagem
+  prever(); el.querySelectorAll('[name=tipo]').forEach((r) => r.addEventListener('change', prever));
   const desenhar = () => { $('est-arqs').innerHTML = arquivos.map((a, i) => `<div class="linha-acoes" style="margin-top:8px"><span style="overflow-wrap:anywhere">${esc(a.name)}</span><span class="dica">${tamanho(a.size)}</span><button class="btn sec peq" type="button" data-tira="${i}" aria-label="Tirar ${esc(a.name)}">Tirar</button></div>`).join(''); };
   const juntar = (lista2) => { const nova = [...arquivos, ...lista2]; const p = problemaDosArquivos(nova, 'post'); if (p) { toast(p, 'erro'); return; } arquivos = nova; desenhar(); };
   $('est-arq').onchange = (ev) => { juntar([...ev.target.files]); ev.target.value = ''; };
@@ -263,6 +270,7 @@ async function identidade(el, ctx, e, aviso) {
     <label class="campo">Letra (fonte) da marca (opcional)<input id="est-fonte" maxlength="120" value="${esc(m.fonte || '')}" placeholder="Ex.: Avenir Black nos títulos"></label>
     <div id="est-analise"></div>
     <label class="campo">Como as cores aparecem (opcional)<input id="est-uso" maxlength="300" value="${esc(m.uso_cores || '')}" placeholder="Ex.: azul no fundo, verde só em detalhes"></label>
+    <div><label class="est-chave"><input type="checkbox" role="switch" id="est-mgb" ${m.mgb ? 'checked' : ''}><span><b>A escola usa a Metodologia Gustavo Borges (MGB)</b><span class="dica">Ligando, os mascotes e o selo da metodologia já ficam prontos para as artes de natação. Não precisa enviar nada.</span></span></label><div id="est-mgb-ver" class="est-mgb"></div></div>
     <div><span class="campo" style="margin-bottom:5px">Desenhos da marca (opcional)</span><p class="dica">Mascotes, selos e ilustrações de vocês. Usamos sempre o original, nunca uma imitação. O melhor é PNG com fundo transparente.</p><div id="est-desenhos"></div></div>
     <label class="campo">Como são as artes de vocês (opcional)<textarea id="est-estilo" rows="7" maxlength="800" placeholder="Ex.: fundo em degradê azul, faixa colorida no alto, títulos grandes em itálico">${esc(m.estilo || '')}</textarea></label>
     <label class="campo">O que nunca usar (opcional)<textarea id="est-nunca" rows="2" maxlength="500" placeholder="Palavra, cor ou imagem que não combina">${esc(m.nunca_usar || '')}</textarea></label>
@@ -279,13 +287,19 @@ async function identidade(el, ctx, e, aviso) {
   // desenhos da marca: ficam guardados e valem para todos os pedidos; o que a análise pediu aparece até chegar
   let desenhos = (m.elementos || []).map((d) => ({ ...d })), pedir = e.analise?.resultado?.pedir || [], caminho = m.caminho || '';
   const desenharDesenhos = () => {
-    const falta = faltando(pedir, desenhos), subir = (nome, rotulo, classe) => `<label class="btn ${classe} est-prints">${rotulo}<input type="file" data-desenho="${esc(nome)}" accept="image/png,image/jpeg,image/webp" multiple ${e.previa ? 'disabled' : ''}></label>`;
+    const falta = faltando(pedir, desenhos, $('est-mgb').checked), subir = (nome, rotulo, classe) => `<label class="btn ${classe} est-prints">${rotulo}<input type="file" data-desenho="${esc(nome)}" accept="image/png,image/jpeg,image/webp" multiple ${e.previa ? 'disabled' : ''}></label>`;
     $('est-desenhos').innerHTML = `${falta.map((p) => `<div class="est-falta"><div><b>Falta: ${esc(p.nome)}</b><p class="dica">${esc(p.motivo)}</p></div>${subir(p.nome, 'Enviar', '')}</div>`).join('')}
       ${desenhos.map((d, i) => `<div class="est-desenho"><span data-mini="${i}"></span><input class="ctrl" data-nome="${i}" value="${esc(d.nome)}" maxlength="60" aria-label="Nome do desenho ${i + 1}"><button type="button" class="btn sec peq" data-tira-desenho="${i}" aria-label="Tirar ${esc(d.nome)}">Tirar</button></div>`).join('')}
       ${desenhos.length < MAX_DESENHOS ? subir('', 'Adicionar desenho', 'sec') : ''}`;
     desenhos.forEach((d, i) => { const por = (u) => { d.url = u; const x = el.querySelector(`[data-mini="${i}"]`); if (x && desenhos[i] === d) x.innerHTML = `<img src="${esc(u)}" alt="">`; }; if (d.url) por(d.url); else dados.estudioLogoUrl(d.caminho).then(por).catch(() => {}); });
   };
   desenharDesenhos();
+  const verMgb = () => {
+    const on = $('est-mgb').checked, l = on ? e.mgb_desenhos || [] : [];
+    $('est-mgb-ver').innerHTML = l.map((d, i) => `<figure><span data-mgb="${i}"></span><figcaption>${esc(d.nome.replace(/^Mascote MGB: /, '').replace(/ \(.*/, '').replace(/^Selo.*/, 'Selo'))}</figcaption></figure>`).join('');
+    l.forEach((d, i) => dados.estudioLogoUrl(d.caminho).then((u) => { const x = el.querySelector(`[data-mgb="${i}"]`); if (x) x.innerHTML = `<img src="${esc(u)}" alt="">`; }).catch(() => {}));
+  };
+  verMgb(); $('est-mgb').addEventListener('change', () => { verMgb(); desenharDesenhos(); });
   $('est-desenhos').onclick = (ev) => { const t = ev.target.closest('[data-tira-desenho]'); if (t) { desenhos.splice(+t.dataset.tiraDesenho, 1); desenharDesenhos(); } };
   $('est-desenhos').oninput = (ev) => { if (ev.target.dataset.nome) desenhos[+ev.target.dataset.nome].nome = ev.target.value; };
   $('est-desenhos').onchange = (ev) => {
@@ -335,7 +349,7 @@ async function identidade(el, ctx, e, aviso) {
     try {
       for (const [k, f] of Object.entries(novas)) { logos[k] = await dados.estudioSubirLogo(e.conta, f); delete novas[k]; }
       for (const d of desenhos) if (d.arquivo) { d.caminho = await dados.estudioSubirLogo(e.conta, d.arquivo); delete d.arquivo; }
-      await dados.estudioSalvarMarca({ ...logos, cor_principal: $('est-c1').value, cor_apoio: $('est-c2').value, cor_texto: $('est-c3').value, instagram: $('est-ig').value, jeito: $('est-jeito').value, fonte: $('est-fonte').value, nunca_usar: $('est-nunca').value, cores_extras: mais, uso_cores: $('est-uso').value, caminho, elementos: desenhos.map((d) => ({ nome: d.nome, caminho: d.caminho })), estilo: $('est-estilo').value });
+      await dados.estudioSalvarMarca({ ...logos, cor_principal: $('est-c1').value, cor_apoio: $('est-c2').value, cor_texto: $('est-c3').value, instagram: $('est-ig').value, jeito: $('est-jeito').value, fonte: $('est-fonte').value, nunca_usar: $('est-nunca').value, cores_extras: mais, uso_cores: $('est-uso').value, caminho, mgb: $('est-mgb').checked, elementos: desenhos.map((d) => ({ nome: d.nome, caminho: d.caminho })), estilo: $('est-estilo').value });
       toast('Identidade salva.'); location.hash = '#/estudio';
     } catch (x) { b.disabled = false; erro(x); }
   };

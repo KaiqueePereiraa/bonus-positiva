@@ -6,9 +6,9 @@
 //   • anexar: foto (vira JPEG de até 1600 px) ou PDF de até 5 MB; sem resposta ainda, pergunta o tipo do documento;
 //   • perguntarAfastamento: as faltas pausadas viram férias/afastamento até uma data (no máximo 120 dias).
 // Quem confere permissão e regra é o banco; aqui só se mostra e se confere antes de mandar.
-import { esc } from '../ui.js?v=20261225185555';
-import { podeConfirmar, textoSemAcesso, textoMinhaFalta, acoesNaJanela } from '../ponto-justificativa-regras.js?v=20261225185555';
-import { TIPOS_DOC, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS } from '../justificar-regras.js?v=20261225185555';
+import { esc } from '../ui.js?v=20261225192044';
+import { podeConfirmar, textoSemAcesso, textoMinhaFalta, acoesNaJanela } from '../ponto-justificativa-regras.js?v=20261225192044';
+import { TIPOS_DOC, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS } from '../justificar-regras.js?v=20261225192044';
 
 const primeiro = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 const dataBR = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('/');

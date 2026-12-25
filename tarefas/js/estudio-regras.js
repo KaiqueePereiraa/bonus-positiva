@@ -55,11 +55,27 @@ export function avisoDeApagar(apagaEm, agora = Date.now()) {
   return `Baixe até ${diaDoPrazo(apagaEm)}, às ${sp({ hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}. Depois disso os arquivos são apagados.`;
 }
 
+// 513: em que parte da produção o pedido está. A voz só existe no Reels e no Story em vídeo.
+const ETAPAS = { preparo: ['Roteiro', 'Separando o material'], roteiro: ['Roteiro', 'Criando a ideia e o roteiro'], voz: ['Voz e trilha', 'Gravando a narração'], trilha: ['Voz e trilha', 'Compondo a trilha'],
+  producao: ['Produção', 'Montando a peça'], revisao: ['Revisão', 'Revisando cada detalhe'], conserto: ['Revisão', 'Melhorando o que a revisão apontou'], espera: ['Revisão', 'Em pausa. Continua sozinho em até 30 minutos'],
+  entrega: ['Entrega', 'Preparando a entrega'], conferencia: ['Entrega', 'Peça pronta, na última conferência'] };
+export function passos(p) {
+  const e = ETAPAS[p.etapa]; if (p.situacao !== 'em_producao' && p.situacao !== 'conferir' || !e) return null;
+  const lista = ['Roteiro', ...(p.tipo === 'reels' || e[0] === 'Voz e trilha' ? ['Voz e trilha'] : []), 'Produção', 'Revisão', 'Entrega'];
+  return { lista, atual: lista.indexOf(e[0]), agora: e[1] };
+}
+// "cerca de 3 horas", "cerca de 15 minutos"
+export function duracao(min) {
+  if (min < 55) return `cerca de ${Math.max(5, Math.round(min / 5) * 5)} minutos`;
+  const h = Math.round(min / 30) / 2; return `cerca de ${String(h).replace('.', ',')} ${h < 2 ? 'hora' : 'horas'}`;
+}
+const costuma = (p) => (p.costuma_levar ? ` ${{ reels: 'Um Reels', story: 'Um Story', post: 'Um post', editar: 'Uma edição' }[p.tipo] || 'Costuma'} costuma levar ${duracao(p.costuma_levar)}${p.ajustes ? ' no ajuste' : ''}.` : '');
+
 // frase embaixo da situação: o que está acontecendo e até quando
 export function explicar(p) {
   const ate = p.prazo ? `até ${diaDoPrazo(p.prazo)}` : '';
   if (p.situacao === 'na_fila') return `${p.lugar === 1 ? 'É o próximo da fila' : `${p.lugar}º da fila`}. Entrega ${ate}.`;
-  if (p.situacao === 'em_producao') return `Sendo feito agora. Entrega ${ate}.`;
+  if (p.situacao === 'em_producao') return p.etapa === 'conferencia' ? `Entrega ${ate}.` : `Sendo feito agora.${costuma(p)} Entrega ${ate}.`;
   if (p.situacao === 'aguardando_resposta') return 'Responda abaixo para continuar. O prazo fica parado enquanto espera.';
   if (p.situacao === 'com_a_equipe') return 'Este precisou de um cuidado a mais. A nossa equipe já foi avisada e está vendo.';
   if (p.situacao === 'pronto') return p.pode_ajustar ? `Dá para pedir ${2 - p.ajustes === 1 ? 'mais 1 ajuste' : 'até 2 ajustes'} nos 2 dias depois da entrega.` : '';
@@ -83,7 +99,7 @@ export function coresNovas(tem, vistas) {
 export const CAMINHOS = { manter: ['Manter o padrão', 'As próximas artes seguem o jeito de hoje.'], melhorar: ['Melhorar o padrão', 'Continua reconhecível, com mais acabamento.'], zero: ['Criar um do zero', 'Uma direção nova com a logo e as cores de vocês.'] };
 export const MAX_DESENHOS = 12;
 // o que a análise pediu e ainda não chegou ("Bichinhos 2" conta como recebido para "Bichinhos")
-export const faltando = (pedir, desenhos) => (pedir || []).filter((p) => !desenhos.some((d) => d.nome.trim().toLowerCase().startsWith(p.nome.trim().toLowerCase())));
+export const faltando = (pedir, desenhos, mgb = false) => (pedir || []).filter((p) => !(mgb && /gustavo borges|\bmgb\b|bichinhos d[oe]s? n[ií]ve/i.test(p.nome)) && !desenhos.some((d) => d.nome.trim().toLowerCase().startsWith(p.nome.trim().toLowerCase())));
 // nome livre para o próximo desenho: Bichinhos, Bichinhos 2, Bichinhos 3…
 export function nomeDoDesenho(base, desenhos) {
   const tem = new Set(desenhos.map((d) => d.nome.trim().toLowerCase())), b = base.trim().slice(0, 54) || 'Desenho'; let n = b, i = 1;

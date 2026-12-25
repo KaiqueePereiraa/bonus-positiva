@@ -1,5 +1,5 @@
 // Estúdio no painel master (22/12/2026): só o dono. estudio_painel devolve nulo para os outros e a seção continua escondida; o banco recusa as ações.
-import { SITUACOES, TIPOS, diaDoPrazo } from '../tarefas/js/estudio-regras.js?v=20261225185555';
+import { SITUACOES, TIPOS, diaDoPrazo, passos } from '../tarefas/js/estudio-regras.js?v=20261225192044';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ha = (ts) => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
 
@@ -10,8 +10,12 @@ export function problemas(p) {
   else if (p.mac_parado && !p.config.pausado && fila) l.push({ texto: `O Mac está sem dar sinal há ${ha(p.config.sinal_mac)} e tem ${fila} na fila. Confira se ele está aberto, na tomada e com internet.` });
   if (p.config.motivo_parado) l.push({ texto: `A produção está esperando: ${p.config.motivo_parado}. Continua sozinha.` });
   if (p.config.pausado && fila) l.push({ texto: `A produção está pausada com ${fila} na fila.` });
+  const horas = p.config.horas_dia * 60, cheio = p.iniciados_hoje >= p.config.limite_dia ? `as ${p.config.limite_dia} produções` : p.minutos_hoje >= horas ? `as ${p.config.horas_dia} horas` : '';
+  if (cheio && fila && !p.config.pausado) l.push({ texto: `O Mac já fez ${cheio} de hoje. ${fila === 1 ? 'O pedido que está' : `Os ${fila} pedidos que estão`} na fila ${fila === 1 ? 'começa' : 'começam'} depois da meia-noite.` });
   return l;
 }
+// etapa e há quanto tempo está sendo feito
+export const andando = (x) => { const a = x.situacao === 'em_producao' && passos(x); return a ? `${a.agora} (etapa ${a.atual + 1} de ${a.lista.length}), há ${ha(x.iniciado_em)}` : ''; };
 const acoes = (x) => ({ com_a_equipe: [['tentar', 'Tentar de novo'], ['perguntar', 'Perguntar à academia'], ['cancelar', 'Cancelar']], conferir: [['aprovar', 'Aprovar e entregar'], ['tentar', 'Refazer'], ['cancelar', 'Cancelar']],
   na_fila: [['perguntar', 'Perguntar à academia'], ['cancelar', 'Cancelar']], aguardando_resposta: [['cancelar', 'Cancelar']] }[x.situacao] || []);
 
@@ -62,11 +66,11 @@ export async function montarEstudio(el, sb) {
   el.hidden = false;
   const c = p.config, faltam = p.faltando.length > 0;
   el.innerHTML = `<div class="hist-cabeca"><h2>Estúdio</h2><button class="btn sec" type="button" data-est="pausar">${c.pausado ? 'Voltar a produzir' : 'Pausar a produção'}</button></div>
-    <p class="dica">Vídeos e imagens pedidos pelas academias e feitos no seu Mac, um por vez. Só você vê esta parte. Hoje: ${p.iniciados_hoje} de ${c.limite_dia}.</p>
+    <p class="dica">Vídeos e imagens pedidos pelas academias e feitos no seu Mac, um por vez. Só você vê esta parte. Hoje: ${p.iniciados_hoje} de ${c.limite_dia} produções e ${(p.minutos_hoje / 60).toFixed(1).replace('.', ',')} de ${c.horas_dia} horas.</p>
     ${problemas(p).map((x) => `<p class="est-aviso">${esc(x.texto)}</p>`).join('')}
     ${p.pedidos.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pedido</th><th>Situação</th><th>Prazo</th><th></th></tr></thead><tbody>${p.pedidos.map((x) => `<tr data-id="${esc(x.id)}">
       <td><b>${esc(x.conta)}</b><span class="sub">${esc(TIPOS[x.tipo]?.nome)} · ${esc(x.texto.length > 80 ? `${x.texto.slice(0, 80).trimEnd()}…` : x.texto)}</span></td>
-      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}</td>
+      <td><span class="selo ${SITUACOES[x.situacao]?.[1] || ''}">${esc(SITUACOES[x.situacao]?.[0])}</span>${andando(x) ? `<span class="sub">${esc(andando(x))}</span>` : ''}${x.motivo ? `<span class="sub">${esc(x.motivo.slice(0, 160))}</span>` : ''}</td>
       <td>${esc(diaDoPrazo(x.prazo))}${x.atrasado ? '<span class="sub">atrasado</span>' : ''}</td>
       <td class="acoes"><button class="btn ${x.situacao === 'conferir' ? '' : 'sec'}" type="button" data-est="abrir">${x.situacao === 'conferir' ? 'Conferir' : 'Ver pedido'}</button>${x.situacao === 'conferir' ? '' : acoes(x).map(([a, r]) => `<button class="btn sec" type="button" data-est="agir" data-acao="${a}">${r}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Academia</th><th>Estúdio</th><th>Neste mês</th><th>Limite por mês</th><th></th></tr></thead><tbody>${p.contas.map((k) => `<tr data-conta="${esc(k.id)}">
@@ -74,7 +78,7 @@ export async function montarEstudio(el, sb) {
       <td><span class="saude ${k.liberada ? 'verde' : 'inativa'}">${k.liberada ? 'Liberado' : 'Bloqueado'}</span></td><td>${k.usados_mes}</td>
       <td><input type="number" min="1" max="500" value="${k.limite_mes}" aria-label="Limite por mês de ${esc(k.nome)}" class="est-num"></td>
       <td class="acoes">${k.liberada ? '<button class="btn sec" type="button" data-est="limite">Salvar limite</button><button class="btn sec" type="button" data-est="bloquear">Bloquear</button>' : `<button class="btn" type="button" data-est="liberar" ${faltam ? 'disabled title="Veja acima o que falta ligar"' : ''}>Liberar</button>`}</td></tr>`).join('')}</tbody></table></div>
-    <div class="est-config"><label>Produções por dia <input type="number" min="1" max="50" value="${c.limite_dia}" id="est-dia" class="est-num"></label><button class="btn sec" type="button" data-est="dia">Salvar</button>
+    <div class="est-config"><label>Produções por dia <input type="number" min="1" max="50" value="${c.limite_dia}" id="est-dia" class="est-num"></label><label>Horas de produção por dia <input type="number" min="1" max="24" value="${c.horas_dia}" id="est-horas" class="est-num"></label><button class="btn sec" type="button" data-est="dia">Salvar</button>
       <label><input type="checkbox" id="est-conf" ${c.conferir_antes ? 'checked' : ''}> Quero conferir antes de devolver para a academia</label></div>
     <p class="msg" role="alert"></p>`;
   const agir = async (b, f) => { b.disabled = true; try { await f(); await montarEstudio(el, sb); } catch (e) { b.disabled = false; el.querySelector('.msg').textContent = e?.message || 'Não foi possível.'; } };
@@ -84,7 +88,7 @@ export async function montarEstudio(el, sb) {
     const b = ev.target.closest('[data-est]'); if (!b) return;
     const o = b.dataset.est, tr = b.closest('tr'), k = p.contas.find((x) => x.id === tr?.dataset.conta);
     if (o === 'pausar') return agir(b, () => chamar('estudio_configurar', { p: { pausado: !c.pausado } }));
-    if (o === 'dia') return agir(b, () => chamar('estudio_configurar', { p: { limite_dia: +el.querySelector('#est-dia').value } }));
+    if (o === 'dia') return agir(b, () => chamar('estudio_configurar', { p: { limite_dia: +el.querySelector('#est-dia').value, horas_dia: +el.querySelector('#est-horas').value } }));
     if (o === 'limite') return agir(b, () => chamar('estudio_liberar', { p_conta: k.id, p_ligar: true, p_nossa: k.nossa, p_limite: limite(tr), p_pagamento: k.pagamento }));
     if (o === 'liberar') {
       if (!confirm(`Liberar o Estúdio para ${k.nome}?\n\nConfirme só se esta academia é sua. Academia de outra empresa não pode usar o seu Claude.`)) return;
