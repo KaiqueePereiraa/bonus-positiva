@@ -1,7 +1,7 @@
 // "App no celular" no menu da Central (25/12/2026). Kaique: "baixar app no celular ... porque senão às vezes ela nunca vai saber
 // que existe o app" e "pode ter lá o QR Code ... mas também deixa o botão ... para enviar no WhatsApp". O link e quem vê vêm do
 // banco (app_celular, 560): sem o app na loja, o item não aparece. Aqui só o desenho da janela (testes: tests/app-celular.test.js).
-import { esc } from './ui.js?v=20261225135437';
+import { esc } from './ui.js?v=20261225135948';
 
 // iPhone e iPad vão direto para a App Store; o iPad novo se apresenta como Mac, mas tem toque
 export function aparelhoDe(ua = '', toques = 0) {
@@ -10,6 +10,9 @@ export function aparelhoDe(ua = '', toques = 0) {
   if (/Android/.test(u)) return 'android';
   return 'computador';
 }
+
+// No iPhone o clique vai direto para a App Store (sem janela), como o Kaique aprovou
+export const abreDireto = (aparelho) => aparelho === 'iphone';
 
 const FRASES = {
   gestor: 'Os números da academia, a equipe, o Bônus e o ponto no celular, e o widget na tela de início.',
@@ -30,10 +33,6 @@ export function janelaHtml({ link, papel, mac = false, temWhatsapp = false, apar
   const frase = `<p class="app-cel-frase">${esc(fraseDoPapel(papel))}</p>`;
   const macLinha = mac ? '<p class="dica">Também funciona no Mac: abra o mesmo link no Mac e baixe pela App Store.</p>' : '';
 
-  if (aparelho === 'iphone') {
-    return `${frase}<p>Toque no botão, depois em <b>Obter</b>, e entre com o mesmo e-mail e a mesma senha da Central.</p>
-      <div class="app-cel-botoes">${loja('verde')}${copiar}</div>${macLinha}`;
-  }
   if (aparelho === 'android') {
     return `${frase}<p><b>Por enquanto, o app é só para iPhone${mac ? ' e Mac' : ''}.</b> A versão para Android ainda não existe.</p>
       ${linkVisivel}<div class="app-cel-botoes">${copiar}</div>`;

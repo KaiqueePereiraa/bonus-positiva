@@ -9,15 +9,15 @@
 // 484 (16/12/2026): professor com a regra de prêmios ligada vê os prêmios do mês (atrasos, esquecimentos, faltas e o que ainda pode perder).
 // 492 (16/12/2026): a falta que ainda pode ser justificada, com o prazo e "Justificar" (gera um link novo e abre a página do link; o do
 // WhatsApp para de valer). No "Ver como consultora" o coordenador vê a lista, com o botão desativado.
-import * as dados from '../dados.js?v=20261225135437';
-import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261225135437';
+import * as dados from '../dados.js?v=20261225135948';
+import { esc, modal, confirmar, toast, erro } from '../ui.js?v=20261225135948';
 import {
   horas, textoBatidas, resumoMes, linhasEspelho, textoMinhaSemana, textoMeuBanco, linhasDiasBanco,
   TIPOS, O_QUE_PEDIDO, MOTIVOS_PEDIDO, textoAviso, linhaPedido, validarPedido, diaMinPedido, opcoesBatidas, hojeSP, textoMesAnterior,
-} from '../ponto-gestor-regras.js?v=20261225135437';
-import { textoVolta } from '../ponto-regras.js?v=20261225135437';
-import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261225135437';
-import { textoPrazo as prazoJust } from '../justificar-regras.js?v=20261225135437';
+} from '../ponto-gestor-regras.js?v=20261225135948';
+import { textoVolta } from '../ponto-regras.js?v=20261225135948';
+import { textoMeusPremios, linhasOcorrencias } from '../ponto-premios-regras.js?v=20261225135948';
+import { textoPrazo as prazoJust } from '../justificar-regras.js?v=20261225135948';
 
 export async function montar(box) {
   if (!box) return;
