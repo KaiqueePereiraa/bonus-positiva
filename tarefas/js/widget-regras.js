@@ -1,7 +1,7 @@
 // Celulares com o app WasFit Gestão (24/12/2026; desde a 526 também da consultora e do professor): o texto e a lista da aba
 // Usuários de Configurações.
 // A lista vem de widget_aparelhos_lista (514): {id, perfil_id, nome, plataforma, criado_em, ultimo_uso}; nunca a chave.
-import { hojeSP } from './regras.js?v=20261225145809';
+import { hojeSP } from './regras.js?v=20261225150139';
 
 const diaSP = (iso) => hojeSP(new Date(iso));
 const ddmm = (dia) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;

@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe, instanteSP } from './regras.js?v=20261225145809';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261225145809';
+import { semanaDe, instanteSP } from './regras.js?v=20261225150139';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261225150139';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -162,7 +162,9 @@ export const CAB_CONTATOS = ['Código EVO', 'Nome', 'Lista', 'Unidade', 'Consult
 const sp = (ts) => Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   .formatToParts(instanteSP(ts)).map((x) => [x.type, x.value]));   // resultado_em é date: instanteSP (regras.js)
 const diaMes = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const RESULTADO_NOME = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou' };
+const RESULTADO_NOME = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou', assinou: 'Assinou o contrato',
+  // 25/12: os negativos também em palavras (antes a lista mostrava o código, "nao_assinou em 14/12")
+  nao_pagou: 'Não pagou', nao_voltou: 'Não voltou', nao_matriculou: 'Não se matriculou', nao_renovou: 'Não renovou', nao_assinou: 'Não assinou' };
 // uma linha por contato. nomes = { lista(controle), unidade(id) }, hoje = 'AAAA-MM-DD'
 export function linhasContatos(itens, { lista = (c) => c, unidade = (u) => u, hoje = '' } = {}) {
   return (itens || []).map((i) => {
