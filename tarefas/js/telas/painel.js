@@ -1,21 +1,22 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261225135948';
-import * as dados from '../dados.js?v=20261225135948';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261225135948';
-import { somarDias, semanaDe } from '../regras.js?v=20261225135948';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261225141115';
+import * as dados from '../dados.js?v=20261225141115';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261225141115';
+import { somarDias, semanaDe } from '../regras.js?v=20261225141115';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261225135948';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261225135948';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261225141115';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261225141115';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO } from '../atencao-item.js?v=20261225135948';
-import { cliqueProfessor } from './_atencao.js?v=20261225135948';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261225135948';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261225141115';
+import { cliqueProfessor } from './_atencao.js?v=20261225141115';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261225141115';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
   CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
-  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261225135948';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261225135948';
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261225141115';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261225141115';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261225141115';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -167,6 +168,15 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
   const nomeLista = (c) => NOMES_CONTROLE[c] || c;
   const pnome = (n) => String(n || '').split(' ')[0];
   const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+  if (d.av) {   // (554) os cinco avisos da auditoria: quem está no número (atencao_pessoas, as mesmas funções que contaram)
+    const tx = textosAviso(d.av, nomeU);
+    abrirLista(tx.titulo, async () => {
+      const ps = (await dados.atencaoPessoas(d.av))?.pessoas || [];
+      return { resumo: resumoContatos(ps.length, esperado, tx.um, tx.varios, { repete: false }), cab: cabAviso(d.av), linhas: linhasAviso(d.av, ps, nomeU),
+        daEvo: false, arquivo: `${nomeArquivo(tx.titulo)}.csv` };
+    }, 'Buscando a lista…');
+    return;
+  }
   if (d.meta) {   // (532) "não chega à Meta real": os contratos de meta da semana dela, os mesmos que o aviso contou
     abrirLista('Contratos de meta da semana', async () => {
       const r = await dados.metaSemanaContratos(d.meta);
@@ -179,7 +189,7 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
-    import('./professores.js?v=20261225135948').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    import('./professores.js?v=20261225141115').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
     return;
   }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
@@ -243,28 +253,36 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 // 03/12/2026 (Kaique): ordenado por impacto, os 5 primeiros na tela e o resto no botão "Ver mais" (painel-ordem.js)
 // 07/12/2026 (resumo da Central novo): a lista vem do banco já ordenada e com o Feito aplicado (atencao_lista, a mesma do WhatsApp das
 // 22h); cada item diz Quem, Até quando e "aberto há N dias"; "Resolvido desde ontem" e o que o banco não conseguiu ler ("faltou")
+// 25/12/2026 (555, M1): o que continua aberto há 3+ dias úteis sem piorar fica numa linha no fim ("Continuam abertos"), fora dos 5
 let verFeitos = false;
 let verMais = false;
+let verContinuam = false;
 const FALTOU = { painel: 'operação e consultoras', comercial: 'conversão da EVO', kanban: 'kanban da WasFit', professores: 'professores',
   treinos: 'treinos', bonus: 'Bônus', bonus_professores: 'Bônus dos professores', contato_professores: 'lista de 15 dias dos professores',
-  professores_situacao: 'professor parado', feedbacks: 'retornos dos alunos', equipe: 'meta, conversão e experimentais da equipe' };
+  professores_situacao: 'professor parado', feedbacks: 'retornos dos alunos', equipe: 'meta, conversão e experimentais da equipe',
+  fila_lenta: 'tempo da fila "Em espera"', retorno_listas: 'resultado das listas', saidas: 'saídas acima do normal', alunos_novos: 'vinda dos alunos novos',
+  saidas_listas: 'saídas fora das listas', insights: 'fila, listas e saídas' };
 function cartaoAtencao(at, ctx) {
   if (!at || at.erro) {
     return `<h2>Precisa da sua atenção</h2><p class="dica">Não deu para montar a lista agora (${esc(at?.erro || 'sem resposta do banco')}). Recarregue a página em alguns minutos.</p>`;
   }
   const abertos = at.abertos || [], marcados = at.marcados || [];
-  const { primeiros, resto } = dividirAtencao(abertos);
+  const { primeiros, resto, continuam } = dividirAtencao(abertos);
+  const novos = primeiros.length + resto.length;
   const op = { nomeDe: ctx.nomeDe, ...agoraSP() };
   const item = (a, feito) => htmlItem(a, { ...op, feito });
   const faltou = (at.faltou || []).map((f) => FALTOU[f] || f);
   const resolvidos = textoResolvidos(at.resolvidos);
-  return `<h2>Precisa da sua atenção ${abertos.length ? `<span class="selo vermelho">${abertos.length}</span>` : '<span class="selo verde">tudo em dia</span>'}</h2>
+  return `<h2>Precisa da sua atenção ${novos ? `<span class="selo vermelho">${novos}</span>` : continuam.length ? '<span class="selo cinza">nada novo</span>' : '<span class="selo verde">tudo em dia</span>'}</h2>
     ${at.esperandoComercial ? `<p class="dica" style="margin-bottom:6px">${carregando('Lendo a conversão da EVO: os avisos dela entram aqui em instantes.', 'mini')}</p>` : ''}
     ${faltou.length ? `<p class="dica" style="margin-bottom:6px">⚠️ Sem leitura agora: ${esc(faltou.join(', '))}. Os avisos dessa parte ficaram de fora; o resto da lista está certo.</p>` : ''}
-    ${abertos.length ? `<ul class="lista-atencao">${[...primeiros, ...(verMais ? resto : [])].map((a) => item(a, false)).join('')}</ul>
+    ${novos ? `<ul class="lista-atencao">${[...primeiros, ...(verMais ? resto : [])].map((a) => item(a, false)).join('')}</ul>
       ${resto.length ? `<p class="dica" style="margin-top:8px"><button class="btn sec peq" data-ver-mais>${verMais ? `Mostrar só os ${MAX_ATENCAO} mais importantes`
         : `Ver mais ${resto.length === 1 ? '1 aviso' : `${resto.length} avisos`}`}</button> os ${MAX_ATENCAO} de cima são os de maior impacto</p>` : ''}`
+      : continuam.length ? '<p class="dica">Nada novo nem piorou desde ontem.</p>'
       : `<p class="dica">${marcados.length ? 'Tudo o que apareceu já foi cuidado. 🎉' : 'Nada fora do normal agora. 🎉'}</p>`}
+    ${htmlContinuam(continuam, { aberto: verContinuam })}
+    ${verContinuam && continuam.length ? `<ul class="lista-atencao continuam">${continuam.map((a) => item(a, false)).join('')}</ul>` : ''}
     ${resolvidos ? `<p class="dica" style="margin-top:10px">✅ Resolvido desde ontem: ${resolvidos}.</p>` : ''}
     ${marcados.length ? `<p class="dica" style="margin-top:10px"><button class="btn sec peq" data-ver-feitos>${verFeitos ? 'Esconder' : 'Ver'} ${marcados.length === 1 ? 'o 1 marcado' : `os ${marcados.length} marcados`} como feito</button></p>
       ${verFeitos ? `<ul class="lista-atencao feitos">${marcados.map((a) => item(a, true)).join('')}</ul>` : ''}` : ''}`;
@@ -280,10 +298,11 @@ function ligarAtencao(caixa, at, ctx, comListaDe, abrir) {
     if (nb) { e.preventDefault(); abrir(nb); return; }
     const v = e.target.closest('[data-ver-como]');
     if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
-    const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos],[data-ver-mais]');
+    const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos],[data-ver-mais],[data-ver-continuam]');
     if (!b) return;
     if (b.hasAttribute('data-ver-feitos')) { verFeitos = !verFeitos; redesenhar(); return; }
     if (b.hasAttribute('data-ver-mais')) { verMais = !verMais; redesenhar(); return; }
+    if (b.hasAttribute('data-ver-continuam')) { verContinuam = !verContinuam; redesenhar(); return; }
     b.disabled = true;
     try {
       if (b.dataset.feito) {

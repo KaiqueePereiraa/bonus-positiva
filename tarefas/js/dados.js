@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261225135948';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225135948';
-import { nomesUnicos } from './estudio-regras.js?v=20261225135948';
+import { sb } from '../../shared/sessao.js?v=20261225141115';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225141115';
+import { nomesUnicos } from './estudio-regras.js?v=20261225141115';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -232,6 +232,9 @@ export const atencaoLista = (unidade, comercial) => rpc('atencao_lista', { p_uni
 // (532) os contratos de meta da semana de uma consultora: o número do aviso "não chega à Meta real" (só o coordenador dela)
 export const metaSemanaContratos = (perfil) => rpc('meta_semana_contratos', { p_user: perfil });
 SO_LEITURA.add('meta_semana_contratos');
+// (554) quem está no número de um dos cinco avisos da auditoria (fila-lenta, lista-sem-retorno, saidas-alta, novo-sem-vir, saidas-sem-lista)
+export const atencaoPessoas = (chave) => rpc('atencao_pessoas', { p_chave: chave });
+SO_LEITURA.add('atencao_pessoas');
 // (346) professor que parou de montar treino: a resposta do gestor (saiu | ferias | continua) e o desfazer (super ou coordenador da unidade;
 // o banco confere); as respostas guardadas (a regra de acesso mostra só as das unidades da pessoa) — onde se desfaz o "Férias"
 export const professorSituacao = (unidade, idProfessor, situacao) => rpc('professor_situacao_marcar', { p_unidade: unidade, p_id_professor: Number(idProfessor), p_situacao: situacao });

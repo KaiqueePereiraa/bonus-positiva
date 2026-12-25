@@ -22,13 +22,17 @@ const grupo = (chave) => {
 };
 const pessoas = (a) => Number(a.impacto ?? a.valor) || 0;
 
+// 555 (M1, 25/12/2026): o aviso aberto há 3+ dias úteis sem piorar vem do banco marcado "continua" e fica por último, fora dos 5,
+// na linha "Continuam abertos" (atencao-item.js htmlContinuam); volta para cima no dia em que piorar
+const continua = (a) => (a?.continua === true ? 1 : 0);
+
 export function ordenarAtencao(lista) {
-  return (lista || []).map((a, i) => ({ a, i, g: grupo(a.chave), n: pessoas(a) }))
-    .sort((x, y) => x.g - y.g || y.n - x.n || x.i - y.i)
+  return (lista || []).map((a, i) => ({ a, i, c: continua(a), g: grupo(a.chave), n: pessoas(a) }))
+    .sort((x, y) => x.c - y.c || x.g - y.g || y.n - x.n || x.i - y.i)
     .map((x) => x.a);
 }
 
 export function dividirAtencao(lista, max = MAX_ATENCAO) {
-  const l = lista || [];
-  return { primeiros: l.slice(0, max), resto: l.slice(max) };
+  const l = (lista || []).filter((a) => !continua(a));
+  return { primeiros: l.slice(0, max), resto: l.slice(max), continuam: (lista || []).filter(continua) };
 }

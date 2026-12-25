@@ -5,8 +5,8 @@
 //   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
 //   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
 // Puro (sem banco nem página): testado em tests/atencao-item.test.js.
-import { esc, dataHora } from './ui.js?v=20261225135948';
-import { numLista } from './telas/_pessoas.js?v=20261225135948';
+import { esc, dataHora } from './ui.js?v=20261225141115';
+import { numLista } from './telas/_pessoas.js?v=20261225141115';
 
 export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
 const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"
@@ -36,8 +36,8 @@ export function textoPrazo(prazo, hora, diaSemana) {
 export const textoAberto = (n) => (Number(n) >= 2 ? `aberto há ${Number(n)} dias` : '');
 
 // os botões de número que o Painel sabe abrir (telas/painel.js): contatos das listas, kanban, conversão e saldo da EVO e, desde a 532,
-// os contratos de meta da semana (data-meta) e as experimentais de um professor (data-exp)
-export const NUMERO_ATENCAO = '[data-pp],[data-kb],[data-com],[data-sd],[data-meta],[data-exp]';
+// os contratos de meta da semana (data-meta) e as experimentais de um professor (data-exp); desde a 554, os cinco avisos da auditoria (data-av)
+export const NUMERO_ATENCAO = '[data-pp],[data-kb],[data-com],[data-sd],[data-meta],[data-exp],[data-av]';
 
 // o número do item no texto do campo que o banco indica (o banco não diz a posição): a 1ª vez que ele aparece inteiro
 export function partesNum(a) {
@@ -86,7 +86,8 @@ export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSe
     return p && p.campo === c ? `${esc(p.antes)}${numLista(p.n, dadosNum(a))}${esc(p.depois)}` : esc(t);
   };
   const prazo = textoPrazo(a.prazo, hora, diaSemana);
-  const meta = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', textoAberto(a.aberto_dias)].filter(Boolean).join(' · ');
+  // escalado (555): a causa já diz "Aberto há N dias; o aviso não mudou nada."
+  const meta = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', a.escalado ? '' : textoAberto(a.aberto_dias)].filter(Boolean).join(' · ');
   const volta = a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã';
   const botaoFeito = !comFeito || !a.chave ? ''
     : feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
@@ -95,6 +96,31 @@ export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSe
     ${!feito && a.acao ? `<span>O que fazer: ${esc(a.acao)}</span>` : ''}${!feito && meta ? `<span class="meta-atencao">${meta}</span>` : ''}${!feito ? linhasProfessores(a) : ''}
     ${feito ? `<span>✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
     ${a.rota && !feito && a.rota !== rotaAtual ? ` <a href="${esc(a.rota)}">Abrir →</a>` : ''}${a.ver_como && !feito ? ` <button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : ''}${botaoFeito}</li>`;
+}
+
+// 555 (M1 da auditoria, 25/12/2026): o aviso aberto há 3+ dias úteis sem piorar vem do banco com "continua" e sai dos 5 de cima para
+// a linha "Continuam abertos" (a mesma do WhatsApp das 22h e do app). O rótulo de cada um: o problema e, entre parênteses, o número do
+// aviso — o mesmo botão do cartão, que abre a lista de quem está nele — e há quantos dias úteis está aberto. Número de pessoas que não
+// abre lista não entra na linha (sai do começo do problema).
+const semPonto = (t) => String(t ?? '').trimEnd().replace(/\.$/, '');
+export function rotuloContinua(a) {
+  const dias = `há ${Math.max(Number(a?.aberto_dias) || 1, 1)} dias`;
+  const p = partesNum(a);
+  if (p && p.campo === 'problema') return `${esc(p.antes)}${numLista(p.n, dadosNum(a))}${esc(semPonto(p.depois))} (${dias})`;
+  let t = semPonto(a?.problema ?? a?.texto).trimStart();
+  const m = t.match(/^\d+\s+(.+)$/);
+  if (m) t = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  const n = Number(a?.num?.n) > 0 ? numLista(a.num.n, dadosNum(a)) : '';
+  return `${esc(t)} (${n ? `${n}, ` : ''}${dias})`;
+}
+
+// a linha inteira, com o botão que abre os cartões completos (com a ação, que muda quando o aviso escala)
+export function htmlContinuam(lista, { aberto = false } = {}) {
+  const l = (lista || []).filter((a) => a && (a.problema || a.texto));
+  if (!l.length) return '';
+  const rotulo = aberto ? 'Esconder' : l.length === 1 ? 'Ver o aviso' : `Ver os ${l.length} avisos`;
+  return `<p class="dica continuam" style="margin-top:10px">⏸️ Continuam abertos, sem piorar: ${l.map(rotuloContinua).join(' · ')}
+    <button class="btn sec peq" data-ver-continuam>${rotulo}</button></p>`;
 }
 
 // "Resolvido desde ontem" (346): até 3 e "e mais N"

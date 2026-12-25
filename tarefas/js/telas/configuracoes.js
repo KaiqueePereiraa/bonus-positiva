@@ -1,21 +1,21 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261225135948';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261225135948';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261225135948';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261225135948';
-import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261225135948';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261225135948';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261225135948';
-import { cartaoChaves } from './_evo-chave.js?v=20261225135948';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261225135948';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261225135948';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261225135948';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261225135948';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261225135948';
-import { montarBonusProfessores } from './_professores-config.js?v=20261225135948';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261225135948';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261225135948';
-import { celularesDaPessoa } from '../widget-regras.js?v=20261225135948';
+import * as dados from '../dados.js?v=20261225141115';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261225141115';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261225141115';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261225141115';
+import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261225141115';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261225141115';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261225141115';
+import { cartaoChaves } from './_evo-chave.js?v=20261225141115';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261225141115';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261225141115';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261225141115';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261225141115';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261225141115';
+import { montarBonusProfessores } from './_professores-config.js?v=20261225141115';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261225141115';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261225141115';
+import { celularesDaPessoa } from '../widget-regras.js?v=20261225141115';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -134,7 +134,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261225135948').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261225141115').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -236,7 +236,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261225135948');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261225141115');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);
