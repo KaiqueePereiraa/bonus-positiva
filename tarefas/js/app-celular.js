@@ -1,9 +1,9 @@
 // "App no celular" (25/12/2026): item no pé do menu + janela com QR code, App Store, WhatsApp e copiar o link.
 // Desenho da janela: app-celular-regras.js · banco: app_celular() e app_celular_mandar_link() (560). Sem o app na loja, nada aparece.
-import { sb } from '../../shared/sessao.js?v=20261225171609';
-import { modal, toast } from './ui.js?v=20261225171609';
-import { carregarQr } from './bibliotecas.js?v=20261225171609';
-import { aparelhoDe, abreDireto, papelVisto, janelaHtml, resultadoEnvio } from './app-celular-regras.js?v=20261225171609';
+import { sb } from '../../shared/sessao.js?v=20261225185555';
+import { modal, toast } from './ui.js?v=20261225185555';
+import { carregarQr } from './bibliotecas.js?v=20261225185555';
+import { aparelhoDe, abreDireto, papelVisto, janelaHtml, resultadoEnvio } from './app-celular-regras.js?v=20261225185555';
 
 export async function ligarAppCelular({ verComoConsultora = false, verComoProfessor = false } = {}) {
   let r;
