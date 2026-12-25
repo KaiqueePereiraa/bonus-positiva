@@ -366,3 +366,14 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-pedido>p{margin-top:10px;font-size:14px;white-space:pre-wrap}.est-pedido>.linha-acoes{margin-top:12px}
 @media (max-width:760px){.est-pedido-cartao.com-peca{grid-template-columns:1fr;gap:18px}.est-topo .btn,.est-corpo>.linha-acoes .btn{flex:1 1 auto;min-height:44px}.est-troca button{min-height:36px}}
 #est-lista .selo:not(.verde):not(.laranja):not(.vermelho){background:var(--bg);color:var(--mid)}
+
+/* 25/12/2026: "App no celular" no pé do menu (js/app-celular.js) */
+.menu.menu-app{flex:none;padding-top:6px;padding-bottom:6px;border-top:1px solid rgba(255,255,255,.08)}
+.menu-app img{flex:none;border-radius:5px}
+.app-cel-frase{font-weight:700;margin:0 0 12px}
+.app-cel-qr{display:flex;gap:16px;align-items:center;margin:8px 0 12px}
+.app-qr{flex:none;width:168px;height:168px;background:#fff;border-radius:12px;padding:6px;border:1px solid #E3E7ED}
+.app-qr svg{width:100%;height:100%;display:block}
+.app-cel-botoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.app-cel-link{font-size:12px;word-break:break-all;color:var(--mid);margin:6px 0 0}
+@media (max-width:560px){.app-cel-qr{flex-direction:column;align-items:flex-start}}

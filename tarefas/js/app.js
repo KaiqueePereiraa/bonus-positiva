@@ -1,15 +1,16 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261225125842';
-import * as dados from './dados.js?v=20261225125842';
-import { seloLicenca } from './conta-regras.js?v=20261225125842';
-import { hojeSP } from './regras.js?v=20261225125842';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261225125842';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261225125842';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261225125842';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261225125842';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261225125842';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261225125842';
-import { consultoraVeComparacao } from './comparacao.js?v=20261225125842';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261225135437';
+import * as dados from './dados.js?v=20261225135437';
+import { seloLicenca } from './conta-regras.js?v=20261225135437';
+import { hojeSP } from './regras.js?v=20261225135437';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261225135437';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261225135437';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261225135437';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261225135437';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261225135437';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261225135437';
+import { consultoraVeComparacao } from './comparacao.js?v=20261225135437';
+import { ligarAppCelular } from './app-celular.js?v=20261225135437';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -293,7 +294,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261225125842`);
+    const tela = await import(`./telas/${modulo}.js?v=20261225135437`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -394,7 +395,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261225125842`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261225135437`).catch(() => {});
 }
 try {
   await carregarBase();
@@ -481,6 +482,7 @@ temTreinos = ctx.temTreinos = (await pTreinos) === true;
 bonusDaAcademia = (await pBonus) !== false;
 temEstudio = (await pEstudio) === true;
 montarMenu();
+ligarAppCelular({ verComoConsultora: !!verComoId, verComoProfessor: !!verComoProf });   // 25/12/2026: "App no celular" no pé do menu (só com o app na loja)
 window.addEventListener('hashchange', navegar);
 if (!modoProfessor) {
   ligarSino();
