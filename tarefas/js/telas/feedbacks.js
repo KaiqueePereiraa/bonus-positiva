@@ -3,11 +3,11 @@
 // pode editar, e aprova: sai ao aluno pelo número de WhatsApp da unidade ou da academia (461; nunca pelo da WasFit) ou, sem número, abre o WhatsApp dele
 // com o texto pronto. Abas: #/feedbacks/<novos|esperando|aprovar|enviados|guardados>.
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261225150139';
-import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261225150139';
-import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261225150139';
-import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261225150139';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261225150139';
+import * as dados from '../dados.js?v=20261225150513';
+import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261225150513';
+import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261225150513';
+import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261225150513';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261225150513';
 
 const VAZIO = {
   novos: 'Nenhum retorno novo. Quando uma consultora tocar em "Feedback" numa lista, ele aparece aqui.',

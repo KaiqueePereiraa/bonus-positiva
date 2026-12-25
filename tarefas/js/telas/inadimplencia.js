@@ -1,9 +1,9 @@
 // Inadimplência — toda sexta a lista chega sozinha da EVO e é DIVIDIDA por igual entre as consultoras da unidade
 // (ou do grupo de unidades). Cada uma marca quem recebeu mensagem. Não há mais revezamento/plantão.
-import * as dados from '../dados.js?v=20261225150139';
-import { esc, dataCurta, diaSemana, seloStatus, vazio } from '../ui.js?v=20261225150139';
-import { cabecalhoTarefa, listaContatos, baixarArquivo, linhaProgresso } from './_comum.js?v=20261225150139';
-import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261225150139';   // (11/12/2026) "equipe X/Y" abre os contatos
+import * as dados from '../dados.js?v=20261225150513';
+import { esc, dataCurta, diaSemana, seloStatus, vazio } from '../ui.js?v=20261225150513';
+import { cabecalhoTarefa, listaContatos, baixarArquivo, linhaProgresso } from './_comum.js?v=20261225150513';
+import { numTarefas, ligarTarefas } from './_contatos-tarefas.js?v=20261225150513';   // (11/12/2026) "equipe X/Y" abre os contatos
 
 export async function render(el, ctx, [tarefaId]) {
   if (tarefaId) return detalhe(el, ctx, tarefaId);

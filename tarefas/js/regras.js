@@ -61,6 +61,23 @@ export function hojeSP(agora = new Date()) {
 // O instante para formatar no fuso de São Paulo. Uma coluna "date" do banco chega como 'AAAA-MM-DD', e new Date('AAAA-MM-DD')
 // é meia-noite em Londres: no fuso de São Paulo vira 21h do dia ANTES (25/12/2026: "Pagou em 19/12" para quem pagou em 20/12).
 // Data sozinha vira meio-dia em São Paulo; instante com hora fica como está.
+// O nome de um resultado da EVO (25/12/2026: um só para as listas do Painel, de "O que cada lista trouxe" e do Retorno em R$;
+// antes cada uma tinha o seu e duas mostravam o código, como "nao_assinou" ou "voltou_sem_contato").
+// os resultados com nome (o que a EVO confirmou); "_sem_contato" = resolveu sozinho, antes do contato da equipe
+const RESULTADO = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou', assinou: 'Assinou o contrato' };
+const NAO = { pagou: 'Não pagou', voltou: 'Não voltou', matriculou: 'Não se matriculou', renovou: 'Não renovou', assinou: 'Não assinou' };
+export function nomeResultado(r) {
+  const s = String(r || '');
+  if (!s) return '';
+  const sozinho = s.endsWith('_sem_contato');
+  const base = sozinho ? s.slice(0, -'_sem_contato'.length) : s;
+  const nao = base.startsWith('nao_');
+  const k = nao ? base.slice(4) : base;
+  const nome = (nao ? NAO[k] : RESULTADO[k]) || s;
+  if (!sozinho || nome === s) return nome;
+  return nao ? `${nome} (sem contato da equipe)` : `${nome} sozinho (sem contato da equipe)`;
+}
+
 export const instanteSP = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00-03:00`) : new Date(v));
 
 function partes(ymd) {
