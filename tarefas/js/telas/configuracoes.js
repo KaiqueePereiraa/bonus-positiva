@@ -1,21 +1,21 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261224195231';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261224195231';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261224195231';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261224195231';
-import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261224195231';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261224195231';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261224195231';
-import { cartaoChaves } from './_evo-chave.js?v=20261224195231';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261224195231';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261224195231';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261224195231';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261224195231';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261224195231';
-import { montarBonusProfessores } from './_professores-config.js?v=20261224195231';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261224195231';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261224195231';
-import { celularesDaPessoa } from '../widget-regras.js?v=20261224195231';
+import * as dados from '../dados.js?v=20261224223836';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261224223836';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261224223836';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261224223836';
+import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261224223836';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261224223836';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261224223836';
+import { cartaoChaves } from './_evo-chave.js?v=20261224223836';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261224223836';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261224223836';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261224223836';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261224223836';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261224223836';
+import { montarBonusProfessores } from './_professores-config.js?v=20261224223836';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261224223836';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261224223836';
+import { celularesDaPessoa } from '../widget-regras.js?v=20261224223836';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -134,7 +134,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261224195231').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261224223836').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -236,7 +236,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261224195231');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261224223836');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);
@@ -371,7 +371,7 @@ async function gravarHorario(id, plano) {
 async function usuarios(el, ctx) {
   const [perfis, nomes, profs, hor, cfgPonto, celulares] = await Promise.all([dados.perfis(), dados.nomesVendasEvo().catch(() => []), dados.professoresDaAgenda().catch(() => []),
     dados.equipeHorarios().catch(() => null), dados.pontoConfig().catch(() => null), dados.widgetAparelhos().catch(() => null)]);
-  // 24/12/2026 (app WasFit Gestão): celulares com o resumo do dia. Falhou a leitura? só some a linha (a aba continua)
+  // 24/12/2026 (app WasFit Gestão): celulares com o app. Falhou a leitura? só some a linha (a aba continua)
   const celDe = (p) => celularesDaPessoa(Array.isArray(celulares) ? celulares : [], p.id);
   nomesEvo = nomes || [];
   profsAgenda = profs || [];
@@ -443,7 +443,7 @@ async function usuarios(el, ctx) {
 
 // Celulares de uma pessoa (24/12/2026): a lista com "Desligar" em cada um. Desliga a própria pessoa ou o gestor geral (o banco confere).
 async function verCelulares(p, cel, recarregar) {
-  const aberta = modal(`Celulares de ${p.nome || p.email}`, `<p class="dica">O app WasFit Gestão mostra o resumo do dia da academia nestes celulares.</p>
+  const aberta = modal(`Celulares de ${p.nome || p.email}`, `<p class="dica">O app WasFit Gestão está ligado nestes celulares. Cada pessoa vê só as telas dela: o gestor e o coordenador, o resumo da academia; a consultora e o professor, o dia deles.</p>
     <ul style="list-style:none;padding:0;margin:12px 0 0">${cel.itens.map((i) => `<li style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)">
       <span>${esc(i.rotulo)}</span><button class="btn perigo peq" data-desligar="${esc(i.id)}">Desligar</button></li>`).join('')}</ul>`,
     { acoes: [{ rotulo: 'Fechar', classe: 'sec', valor: null }] });
@@ -451,7 +451,7 @@ async function verCelulares(p, cel, recarregar) {
   f.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-desligar]');
     if (!b) return;
-    if (!(await confirmar('Desligar este celular?', 'Este celular para de mostrar o resumo do dia. A pessoa pode entrar de novo no app.', 'Desligar'))) return;
+    if (!(await confirmar('Desligar este celular?', 'O app sai deste celular. A pessoa pode entrar de novo com o e-mail e a senha da Central.', 'Desligar'))) return;
     b.disabled = true;
     try {
       const r = await dados.widgetDesligar(b.dataset.desligar);

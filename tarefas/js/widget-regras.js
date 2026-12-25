@@ -1,6 +1,7 @@
-// Celulares com o resumo do dia (app WasFit Gestão, 24/12/2026): o texto e a lista da aba Usuários de Configurações.
+// Celulares com o app WasFit Gestão (24/12/2026; desde a 526 também da consultora e do professor): o texto e a lista da aba
+// Usuários de Configurações.
 // A lista vem de widget_aparelhos_lista (514): {id, perfil_id, nome, plataforma, criado_em, ultimo_uso}; nunca a chave.
-import { hojeSP } from './regras.js?v=20261224195231';
+import { hojeSP } from './regras.js?v=20261224223836';
 
 const diaSP = (iso) => hojeSP(new Date(iso));
 const ddmm = (dia) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
@@ -16,7 +17,7 @@ export function celularesDaPessoa(lista, perfilId, hoje = hojeSP()) {
     return dia === hoje ? 'usado hoje' : `usado em ${ddmm(dia)}`;
   };
   return {
-    texto: meus.length === 1 ? '1 celular com o resumo do dia' : `${meus.length} celulares com o resumo do dia`,
+    texto: meus.length === 1 ? '1 celular com o app' : `${meus.length} celulares com o app`,
     itens: meus.map((c) => ({ id: c.id, rotulo: `${nomeDo(c)} · ${uso(c)}` })),
   };
 }
