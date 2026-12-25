@@ -1,20 +1,21 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261224223836';
-import * as dados from '../dados.js?v=20261224223836';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261224223836';
-import { somarDias, semanaDe } from '../regras.js?v=20261224223836';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261224235125';
+import * as dados from '../dados.js?v=20261224235125';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261224235125';
+import { somarDias, semanaDe } from '../regras.js?v=20261224235125';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261224223836';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261224223836';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261224235125';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261224235125';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos } from '../atencao-item.js?v=20261224223836';
-import { cliqueProfessor } from './_atencao.js?v=20261224223836';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261224223836';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO } from '../atencao-item.js?v=20261224235125';
+import { cliqueProfessor } from './_atencao.js?v=20261224235125';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261224235125';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
-  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera } from '../painel-comercial.js?v=20261224223836';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261224223836';
+  CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261224235125';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261224235125';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -166,6 +167,21 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
   const nomeLista = (c) => NOMES_CONTROLE[c] || c;
   const pnome = (n) => String(n || '').split(' ')[0];
   const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+  if (d.meta) {   // (532) "não chega à Meta real": os contratos de meta da semana dela, os mesmos que o aviso contou
+    abrirLista('Contratos de meta da semana', async () => {
+      const r = await dados.metaSemanaContratos(d.meta);
+      if (!r) return { resumo: 'O Bônus desta academia está desligado: não há meta da semana.', cab: CAB_META_SEMANA, linhas: [], daEvo: false };
+      const tx = textosMetaSemana(r);
+      const n = (r.contratos || []).length;
+      return { resumo: `${tx.resumo}${esperado != null && n !== esperado ? ` O número na tela era ${esperado}: a lista mudou desde que a página abriu.` : ''}`,
+        cab: CAB_META_SEMANA, linhas: linhasMetaSemana(r.contratos, nomeU), daEvo: false, arquivo: `${nomeArquivo(tx.titulo)}.csv` };
+    }, 'Buscando os contratos da semana…');
+    return;
+  }
+  if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
+    import('./professores.js?v=20261224235125').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    return;
+  }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
     const un = String(d.un || '').split(',').filter(Boolean);
     const quem = d.dono && !d.dono.startsWith('__') ? pnome(cap(d.dono)) : un.map(nomeU).join(' + ');
@@ -231,7 +247,7 @@ let verFeitos = false;
 let verMais = false;
 const FALTOU = { painel: 'operação e consultoras', comercial: 'conversão da EVO', kanban: 'kanban da WasFit', professores: 'professores',
   treinos: 'treinos', bonus: 'Bônus', bonus_professores: 'Bônus dos professores', contato_professores: 'lista de 15 dias dos professores',
-  professores_situacao: 'professor parado', feedbacks: 'retornos dos alunos' };
+  professores_situacao: 'professor parado', feedbacks: 'retornos dos alunos', equipe: 'meta, conversão e experimentais da equipe' };
 function cartaoAtencao(at, ctx) {
   if (!at || at.erro) {
     return `<h2>Precisa da sua atenção</h2><p class="dica">Não deu para montar a lista agora (${esc(at?.erro || 'sem resposta do banco')}). Recarregue a página em alguns minutos.</p>`;
@@ -260,7 +276,7 @@ function ligarAtencao(caixa, at, ctx, comListaDe, abrir) {
   const recarregar = async () => { Object.assign(at, { erro: null }, await dados.atencaoLista(ctx.unidade, comListaDe())); redesenhar(); };
   caixa.addEventListener('click', async (e) => {
     if (await cliqueProfessor(e, ctx, recarregar)) return;
-    const nb = e.target.closest('[data-pp],[data-kb],[data-com],[data-sd]');
+    const nb = e.target.closest(NUMERO_ATENCAO);
     if (nb) { e.preventDefault(); abrir(nb); return; }
     const v = e.target.closest('[data-ver-como]');
     if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }

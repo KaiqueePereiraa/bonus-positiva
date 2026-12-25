@@ -1,7 +1,7 @@
 // Painel do gestor — o resumo do comercial e do kanban já pronto para agir (testado em tests/painel-comercial.test.js).
 // Junta no "Precisa da sua atenção" o que antes estava espalhado em Desempenho comercial e Kanban; monta o quadro do mês
 // por unidade e acha a carteira e o kanban de cada consultora para a tabela da equipe.
-import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261224223836';
+import { avaliarUnidades, avaliarTime, alertaCarteiras, pct } from './comercial-regras.js?v=20261224235125';
 
 const br = (n) => String(n).replace('.', ',');
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -128,6 +128,20 @@ export function textosComercial(d, { quem, mes, hoje }) {
 }
 
 const TIPO_SALDO = { enrollment: 'Matrícula', 're-enrollment': 'Rematrícula', cancelou: 'Cancelou', venceu: 'Venceu sem renovar' };
+// (532) o número do aviso "não chega à Meta real da semana": os contratos de meta da semana da consultora (meta_semana_contratos),
+// os mesmos que o aviso contou; o Black do Club vale meio contrato
+export const CAB_META_SEMANA = ['Data', 'Aluno', 'Plano', 'Unidade', 'Vale'];
+export const linhasMetaSemana = (contratos, nomeUnidade = (u) => u) => (contratos || []).map((c) => [c.data || '—', c.aluno || '—', c.plano || '—',
+  nomeUnidade(c.unidade) || '—', c.meio ? 'meio contrato' : '1 contrato']);
+export function textosMetaSemana(r) {
+  const quem = String(r?.nome || '').trim().split(/\s+/)[0] || 'a consultora';
+  const n = (r?.contratos || []).length;
+  const dm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+  return { titulo: `Contratos de meta da semana — ${quem}`,
+    resumo: `${n} ${n === 1 ? 'contrato' : 'contratos'} de meta de ${quem} na semana (${dm(r?.ini)} a ${dm(r?.fim)}): valem ${r?.feitos ?? 0}; `
+      + `a ${r?.alvo_nome || 'Meta real'} pede ${r?.alvo ?? '—'}.` };
+}
+
 export const CAB_SALDO = ['Código EVO', 'Nome', 'Unidade', 'Tipo', 'Data'];
 export const linhasSaldoPessoas = (pessoas, nomeUnidade = (u) => u) => (pessoas || []).map((x) => [String(x.id_member ?? '—'), x.nome || '—',
   x.unidade ? nomeUnidade(x.unidade) : '—', TIPO_SALDO[x.tipo] || 'Entrou', ddmm(x.data)]);

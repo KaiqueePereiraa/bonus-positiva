@@ -5,8 +5,8 @@
 //   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
 //   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
 // Puro (sem banco nem página): testado em tests/atencao-item.test.js.
-import { esc, dataHora } from './ui.js?v=20261224223836';
-import { numLista } from './telas/_pessoas.js?v=20261224223836';
+import { esc, dataHora } from './ui.js?v=20261224235125';
+import { numLista } from './telas/_pessoas.js?v=20261224235125';
 
 export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
 const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"
@@ -34,6 +34,10 @@ export function textoPrazo(prazo, hora, diaSemana) {
 }
 
 export const textoAberto = (n) => (Number(n) >= 2 ? `aberto há ${Number(n)} dias` : '');
+
+// os botões de número que o Painel sabe abrir (telas/painel.js): contatos das listas, kanban, conversão e saldo da EVO e, desde a 532,
+// os contratos de meta da semana (data-meta) e as experimentais de um professor (data-exp)
+export const NUMERO_ATENCAO = '[data-pp],[data-kb],[data-com],[data-sd],[data-meta],[data-exp]';
 
 // o número do item no texto do campo que o banco indica (o banco não diz a posição): a 1ª vez que ele aparece inteiro
 export function partesNum(a) {

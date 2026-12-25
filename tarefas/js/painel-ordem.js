@@ -10,7 +10,7 @@ const GRUPOS = [
   ['atrasados', 'minimo-hoje', 'prof-contato',                            // 3. contatos em atraso (cobrança, risco, renovação; do professor, 314)
     'feedback-novo', 'feedback-atrasado', 'feedback-aprovar'],            //    e retornos de alunos parados (354; mesmo grupo do banco)
   ['bonus-faltou', 'bonus-zerados', 'prof-contestacoes'],                 // 4. decisão de dinheiro no Bônus (e no dos professores, 07/12)
-  ['com-unidade', 'carteiras', 'professor'],                              // 5. resultado caindo
+  ['com-unidade', 'carteiras', 'professor', 'meta-semana', 'conv-equipe', 'prof-experimentais'],   // 5. resultado caindo (equipe: 532)
   ['treinos_vencer', 'treinos_sem_prof', 'prof-parado', 'prof-saiu', 'prof-continua'],   // 6. alunos sem acompanhamento (professor parado: 346)
   ['semana-pct', 'treinos_prazo', 'mensalidade'],                         // 7. ajustes
 ];
