@@ -183,4 +183,5 @@ export const NOVIDADES = [
   { em: '2026-12-25', para: 'todos', texto: 'A conversão do Meu dia e da Conversão da equipe abre mais rápido: na Acqua levava quase 9 segundos e às vezes aparecia "Sem leitura agora"; agora leva cerca de 2.' },
   { em: '2026-12-25', para: 'gestor', texto: 'No app, o "Fecharam ontem" passa a contar como a Central: experimental de Gympass, convênio ou plano especial e conversão sem contrato não entram mais (o app mostrava cerca de 2 a mais por unidade).' },
   { em: '2026-12-25', para: 'gestor_geral', texto: 'Com o WhatsApp em modo teste, o lembrete da aula experimental também vai só para o seu WhatsApp, marcado "[TESTE — para o aluno …]", e nada sai para o interessado.' },
+  { em: '2026-12-25', para: 'gestor_geral', texto: 'Configurações → WhatsApp: mensagens com mais de 6 meses passam a mostrar só o tipo, a situação e a data (o telefone e o texto são apagados, pela LGPD). O celular do aluno no retorno some 6 meses depois de respondido.' },
 ];
