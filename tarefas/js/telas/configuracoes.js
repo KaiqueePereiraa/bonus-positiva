@@ -1,21 +1,21 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261224235418';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261224235418';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261224235418';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261224235418';
-import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261224235418';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261224235418';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261224235418';
-import { cartaoChaves } from './_evo-chave.js?v=20261224235418';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261224235418';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261224235418';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261224235418';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261224235418';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261224235418';
-import { montarBonusProfessores } from './_professores-config.js?v=20261224235418';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261224235418';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261224235418';
-import { celularesDaPessoa } from '../widget-regras.js?v=20261224235418';
+import * as dados from '../dados.js?v=20261225125842';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261225125842';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261225125842';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261225125842';
+import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261225125842';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261225125842';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261225125842';
+import { cartaoChaves } from './_evo-chave.js?v=20261225125842';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261225125842';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261225125842';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261225125842';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261225125842';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261225125842';
+import { montarBonusProfessores } from './_professores-config.js?v=20261225125842';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261225125842';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261225125842';
+import { celularesDaPessoa } from '../widget-regras.js?v=20261225125842';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
 const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
@@ -134,7 +134,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261224235418').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261225125842').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -236,7 +236,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261224235418');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261225125842');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);
@@ -649,8 +649,8 @@ const ROTINAS_EVO = [
     texto: 'Monta três listas da semana: alunos nas semanas 2, 5, 8 e 12 depois da matrícula (quem veio menos aparece primeiro), quem CANCELOU na semana passada (entrevista de saída com motivo; troca de plano e transferência ficam fora) e EX-ALUNOS cujo contrato terminou há uns 3 ou 6 meses e não voltaram. Tira contratos especiais, registrados e quem já está em outra lista de contato (uma conversa por vez). Prazo na sexta.' },
   { id: 'resultados', titulo: 'Resultado dos contatos', quando: 'Todo dia, de madrugada',
     texto: 'Toda madrugada confere na EVO: quem ainda está esperando contato e JÁ pagou, voltou a treinar ou se matriculou sai da lista sozinho (ninguém manda mensagem à toa). E para quem já recebeu contato, registra se deu certo — aparece em Indicadores, no desempenho e no retorno do mês. Não manda mensagem para ninguém.' },
-  { id: 'lembrete_experimental', titulo: 'Lembrete da aula experimental (WhatsApp oficial)', quando: 'De 30 em 30 minutos, das 8h às 20h30',
-    texto: 'Manda pelo número oficial da unidade (WasFit, fila 9 - Suporte) dois lembretes para quem marcou aula experimental: na VÉSPERA, a partir das 18h, e umas 2 HORAS ANTES da aula (aulas a partir de 9h30). Cada lembrete sai uma vez só e quem já se matriculou não recebe. Só nas unidades com o webhook do WasFit configurado. ATENÇÃO: ligada, manda mensagem de verdade para os interessados.' },
+  { id: 'lembrete_experimental', titulo: 'Lembrete da aula experimental (WhatsApp da academia)', quando: 'De 30 em 30 minutos, das 8h às 20h30',
+    texto: 'Manda pelo número de WhatsApp da unidade (sem ele, pelo número geral da academia; nunca pelo número da WasFit) dois lembretes para quem marcou aula experimental: na VÉSPERA, a partir das 18h, e umas 2 HORAS ANTES da aula (aulas a partir de 9h30). Cada lembrete sai uma vez só e quem já se matriculou não recebe. Só com número de WhatsApp cadastrado (Configurações → WhatsApp). ATENÇÃO: ligada, manda mensagem de verdade para os interessados.' },
 ];
 // risco com cadência (plano D, 02/12/2026): o texto do cartão acompanha os contatos que a academia escolheu
 const textoRiscoEvo = (cadencia) => `${textoCadencia(cadencia)}: busca na EVO os clientes ativos que passaram dos dias de um contato e ainda não receberam esse contato (depois do último, o aluno sai da lista até voltar à academia). Os dias contam da última vinda, do início do contrato novo ou da volta do trancamento, o que for mais recente. Tira quem está registrado (Gympass, benefício colaborador, contrato VIP) e os contratos listados abaixo, e divide entre as consultoras da unidade.`;
@@ -852,7 +852,7 @@ async function evo(el, ctx) {
     const saida = cartao.querySelector('.res-rotina');
     if (b.dataset.acao === 'alternar') {
       const ligar = cfg[`evo_auto_${id}`] !== true;
-      if (ligar && !(await confirmar('Ligar automático', `A rotina de ${ROTINAS_EVO.find((r) => r.id === id).titulo} passará a rodar sozinha no horário combinado${id === 'resultados' ? '' : id === 'lembrete_experimental' ? ' e os interessados com aula experimental passarão a receber os lembretes pelo número oficial' : ' e as consultoras receberão aviso no WhatsApp quando uma lista nova entrar'}. Já fez a simulação?`, 'Ligar'))) return;
+      if (ligar && !(await confirmar('Ligar automático', `A rotina de ${ROTINAS_EVO.find((r) => r.id === id).titulo} passará a rodar sozinha no horário combinado${id === 'resultados' ? '' : id === 'lembrete_experimental' ? ' e os interessados com aula experimental passarão a receber os lembretes pelo número de WhatsApp da academia' : ' e as consultoras receberão aviso no WhatsApp quando uma lista nova entrar'}. Já fez a simulação?`, 'Ligar'))) return;
       try { await dados.salvarConfig(`evo_auto_${id}`, ligar); toast(ligar ? 'Rotina ligada.' : 'Rotina desligada.'); evo(el, ctx); } catch (err) { erro(err); }
       return;
     }

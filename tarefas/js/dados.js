@@ -1,8 +1,8 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261224235418';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261224235418';
-import { nomesUnicos } from './estudio-regras.js?v=20261224235418';
+import { sb } from '../../shared/sessao.js?v=20261225125842';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225125842';
+import { nomesUnicos } from './estudio-regras.js?v=20261225125842';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -19,6 +19,7 @@ export const vendoComoProfessor = () => comoProf;
 export const MSG_SO_OLHAR_PROF = 'Você está vendo como professor: neste modo nada é salvo e as contestações não são enviadas.';
 const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_equipe', 'desempenho', 'painel_gestor', 'retorno_mes', 'escala_periodo', 'meu_dia_como', 'minha_meta_semana_como', 'desempenho_comercial', 'meu_kanban', 'minha_fila_espera', 'controles_da_conta', 'bonus_config_ler', 'nomes_vendas_evo', 'bonus_planos_evo', 'bonus_pendencias',
   'painel_pessoas', 'kanban_contatos', 'comercial_pessoas', 'saldo_pessoas', 'kanban_espera_contatos',   // 237/238/239: listas dos números clicáveis (só leitura)
+  'retorno_pessoas',   // 553: quem forma cada número do Retorno em R$ (só leitura)
   'meu_painel_professor', 'minha_conta', 'minha_lista_professor',   // 312/314: painel e lista de 15 dias do professor (ver como professor)
   'professor_o_que_fazer',   // 470: o "O que fazer agora" do professor (a mesma lista do aviso das 7h)
   'feedbacks_dos_itens', 'feedback_lista', 'feedback_pessoas', 'feedback_historico',   // 353: retornos dos alunos (leitura; a tela atualiza a situação dos envios)
@@ -396,6 +397,8 @@ export const ausencias = async (de, ate) => ok(await sb.from('ausencias').select
 export const marcarAusencia = (pessoa, de, ate, motivo, obs, protege = true) => rpc('marcar_ausencia', { p_pessoa: pessoa, p_de: de, p_ate: ate || de, p_motivo: motivo, p_obs: obs || null, p_protege_sequencia: !!protege });
 export const desmarcarAusencia = (pessoa, data) => rpc('desmarcar_ausencia', { p_pessoa: pessoa, p_data: data });
 export const retornoMes = (ano, mes) => rpc('retorno_mes', { p_ano: ano, p_mes: mes });
+// 553: as pessoas de um número do Retorno (p = o pedido de retorno-pessoas.js pedidoRetorno)
+export const retornoPessoas = (p) => rpc('retorno_pessoas', p);
 export const descobrirFiliaisEvo = () => evoAcao('filiais');
 // simular = true (padrão) só conta; false roda de verdade e envia a lista
 export const rodarEvo = (tipo, unidade, simular = true, substituir = false) => evoAcao('rodar', { tipo, unidade, simular, ...(substituir ? { substituir: true } : {}) });

@@ -1,13 +1,13 @@
 // Feedbacks dos alunos (09/12/2026) — tela da gestão. O que os alunos contaram às consultoras chega aqui; o coordenador da unidade
 // decide: Guardar ou Pedir explicação a alguém da equipe (WhatsApp com link). A explicação volta para "Para aprovar"; ele revisa,
-// pode editar, e aprova: sai ao aluno pelo WhatsApp oficial da unidade (webhook do WasFit) ou, sem webhook, abre o WhatsApp dele
+// pode editar, e aprova: sai ao aluno pelo número de WhatsApp da unidade ou da academia (461; nunca pelo da WasFit) ou, sem número, abre o WhatsApp dele
 // com o texto pronto. Abas: #/feedbacks/<novos|esperando|aprovar|enviados|guardados>.
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261224235418';
-import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261224235418';
-import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261224235418';
-import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261224235418';
-import { montarPedidosExplicacao } from './_explicar.js?v=20261224235418';
+import * as dados from '../dados.js?v=20261225125842';
+import { esc, dataCurta, dataHora, modal, confirmar, toast, erro, vazio, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261225125842';
+import { ABAS, textoAoAluno, respostaVazia, celularParaEnviar } from '../feedback-regras.js?v=20261225125842';
+import { linkWhatsApp, normalizarTelefone } from '../regras.js?v=20261225125842';
+import { montarPedidosExplicacao } from './_explicar.js?v=20261225125842';
 
 const VAZIO = {
   novos: 'Nenhum retorno novo. Quando uma consultora tocar em "Feedback" numa lista, ele aparece aqui.',
@@ -44,15 +44,15 @@ const editor = (f) => `
       <textarea class="ctrl" data-msg rows="5" maxlength="2000" style="width:100%;margin-top:6px">${esc(textoAoAluno({ nome: f.nome, unidadeNome: f.unidade_nome, explicacao: f.explicacao || '' }))}</textarea></label>
     <label class="campo" style="display:block;margin-top:8px"><b>Celular do aluno</b> ${normalizarTelefone(f.celular) ? '<span class="dica">(corrija se estiver errado)</span>' : '<span class="selo vermelho">incompleto: corrija para enviar</span>'}
       <input class="ctrl" data-cel inputmode="tel" maxlength="20" value="${esc(f.celular || '')}" style="display:block;max-width:220px;margin-top:6px"></label>
-    <p class="dica" style="margin-top:4px">${f.tem_webhook ? 'Sai pelo WhatsApp oficial da unidade (WasFit). A resposta do aluno chega na WasFit.'
-      : 'Esta unidade não tem webhook do WasFit: o botão abre o seu WhatsApp com o texto pronto para você enviar.'}</p>
+    <p class="dica" style="margin-top:4px">${f.tem_webhook ? 'Sai pelo número de WhatsApp da unidade (sem ele, pelo número geral da academia), nunca pelo da WasFit. A resposta do aluno chega na conversa da academia.'
+      : 'Esta unidade e a academia estão sem número de WhatsApp cadastrado (Configurações → WhatsApp): o botão abre o seu WhatsApp com o texto pronto para você enviar.'}</p>
     <div class="linha-acoes" style="margin-top:8px"><button class="btn peq" type="button" data-aprovar>${f.tem_webhook ? 'Aprovar e enviar' : 'Abrir WhatsApp com o texto'}</button></div>
   </div>`;
 
 function situacaoEnvio(f) {
   if (f.envio_canal !== 'wasfit') return '<span class="selo verde">Aberto no WhatsApp do coordenador</span>';
   if (f.envio_status === 'falhou') return `<span class="selo vermelho">Não saiu${f.envio_detalhe ? `: ${esc(f.envio_detalhe)}` : ''}</span> <button class="btn sec peq" type="button" data-reenviar>Tentar de novo</button>`;
-  if (f.envio_status === 'incerto') return `<span class="selo laranja">Sem confirmação do WasFit</span> <button class="btn sec peq" type="button" data-reenviar title="Confira na WasFit se a mensagem chegou antes de reenviar">Reenviar</button>`;
+  if (f.envio_status === 'incerto') return `<span class="selo laranja">Sem confirmação de entrega</span> <button class="btn sec peq" type="button" data-reenviar title="Confira na WasFit se a mensagem chegou antes de reenviar">Reenviar</button>`;
   if (f.envio_status === 'pendente') return '<span class="selo laranja">Enviando…</span>';
   return '<span class="selo verde">Enviado pelo WhatsApp da unidade</span>';
 }
@@ -146,7 +146,7 @@ export async function render(el, ctx, params = []) {
         const cel = celularParaEnviar(f.celular, box.querySelector('[data-cel]')?.value ?? f.celular);   // 356: corrigido no cartão
         if (cel.erro) { toast(cel.erro, 'erro'); box.querySelector('[data-cel]')?.focus(); return; }
         if (f.tem_webhook) {
-          if (!(await confirmar('Enviar ao aluno?', `Vai agora pelo WhatsApp oficial da ${f.unidade_nome || 'unidade'}: "${msg}"`, 'Enviar'))) return;
+          if (!(await confirmar('Enviar ao aluno?', `Vai agora pelo número de WhatsApp da ${f.unidade_nome || 'unidade'}: "${msg}"`, 'Enviar'))) return;
           b.disabled = true;
           const res = await dados.feedbackAprovar(f.id, msg, cel.trocar);
           if (res?.canal === 'manual') {   // o webhook da unidade não valeu: segue pelo WhatsApp do coordenador
