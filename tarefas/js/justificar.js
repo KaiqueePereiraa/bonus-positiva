@@ -1,9 +1,9 @@
 // Página do link da justificativa de falta (tarefas/justificar.html, 16/12/2026). Fala só com a função "ponto-justificar" (sem login);
 // quem vale é o código depois do "#". Regras puras em justificar-regras.js. A foto é reduzida aqui (até 1600 px, JPEG) antes de subir;
 // PDF sobe como está (até 5 MB). Cada arquivo sobe em "arquivo" e depois a resposta vai em "enviar". Nada fica guardado no celular.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261225193857';
-import { carregando, esc } from './ui.js?v=20261225193857';
-import { lerToken, TIPOS_DOC, textoDias, textoPrazo, validarEnvio, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS, hora } from './justificar-regras.js?v=20261225193857';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261225200709';
+import { carregando, esc } from './ui.js?v=20261225200709';
+import { lerToken, TIPOS_DOC, textoDias, textoPrazo, validarEnvio, aceitaArquivo, reduzirOuErro, MAX_ARQUIVOS, hora } from './justificar-regras.js?v=20261225200709';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto-justificar`;
 const SEM_INTERNET = 'Sem internet. Confira a conexão e tente de novo.';

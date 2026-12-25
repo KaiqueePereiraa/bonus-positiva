@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade · #/estudio/historico
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261225193857';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261225193857';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261225193857';
+import * as dados from '../dados.js?v=20261225200709';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261225200709';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261225200709';
 
 const PROMESSA = 'Seu pedido vai para produção e costuma voltar em até 2 dias úteis; com a fila cheia, pode levar mais. A data prevista aparece antes de você enviar. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar. O registro escrito e uma miniatura ficam no histórico.';
