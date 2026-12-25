@@ -1,7 +1,7 @@
 // "App no celular" no menu da Central (25/12/2026). Kaique: "baixar app no celular ... porque senão às vezes ela nunca vai saber
 // que existe o app" e "pode ter lá o QR Code ... mas também deixa o botão ... para enviar no WhatsApp". O link e quem vê vêm do
 // banco (app_celular, 560): sem o app na loja, o item não aparece. Aqui só o desenho da janela (testes: tests/app-celular.test.js).
-import { esc } from './ui.js?v=20261225141115';
+import { esc } from './ui.js?v=20261225145809';
 
 // iPhone e iPad vão direto para a App Store; o iPad novo se apresenta como Mac, mas tem toque
 export function aparelhoDe(ua = '', toques = 0) {

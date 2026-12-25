@@ -2,6 +2,7 @@
 // número de pessoas abre a lista de quem está nele — N linhas para o número N. Aqui só o que é regra pura: o pedido ao banco a partir
 // do botão, o título e a frase de cada número e as linhas da tabela. Número que não é de pessoas (R$, %, listas) não abre.
 // Testado em tests/retorno-pessoas.test.js.
+import { instanteSP } from './regras.js?v=20261225145809';
 
 // os números de pessoas da tela: por unidade (e Todas, que é a soma) e por consultora (a linha da tabela da unidade)
 export const NUMEROS_UNIDADE = ['voltou', 'pagou', 'matriculou', 'renovou', 'sozinhos', 'contatos'];
@@ -51,7 +52,7 @@ export function nomeResultado(r) {
 }
 
 const sp = (ts) => Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  .formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+  .formatToParts(instanteSP(ts)).map((x) => [x.type, x.value]));   // resultado_em é date: instanteSP (regras.js)
 const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // uma linha por pessoa (o nome na coluna 1, como as outras listas). nomes = { lista(controle), unidade(id) }

@@ -1,8 +1,9 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261225141115';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225141115';
-import { nomesUnicos } from './estudio-regras.js?v=20261225141115';
+import { sb } from '../../shared/sessao.js?v=20261225145809';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261225145809';
+import { nomesUnicos } from './estudio-regras.js?v=20261225145809';
+import { todasAsLinhas } from './paginas.js?v=20261225145809';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -47,32 +48,32 @@ export const feriados = async () => ok(await sb.from('feriados').select('*').ord
 
 // Tarefas com status calculado (view tarefas_status). RLS já filtra para a consultora.
 export async function tarefas({ controle, responsavel, desde, ate, importacao, unidade } = {}) {
-  let q = sb.from('tarefas_status').select('*').order('prazo', { ascending: false });
-  if (controle) q = q.eq('controle_id', controle);
-  if (unidade) q = q.eq('unidade', unidade);
-  if (responsavel) q = q.eq('responsavel_id', responsavel);
-  if (importacao) q = q.eq('importacao_id', importacao);
-  if (desde) q = q.gte('prazo', desde);
-  if (ate) q = q.lte('prazo', ate);
-  return ok(await q);
+  return todasAsLinhas(() => { let q = sb.from('tarefas_status').select('*').order('prazo', { ascending: false });
+    if (controle) q = q.eq('controle_id', controle);
+    if (unidade) q = q.eq('unidade', unidade);
+    if (responsavel) q = q.eq('responsavel_id', responsavel);
+    if (importacao) q = q.eq('importacao_id', importacao);
+    if (desde) q = q.gte('prazo', desde);
+    if (ate) q = q.lte('prazo', ate);
+    return q; });
 }
 
 export const tarefa = async (id) => ok(await sb.from('tarefas_status').select('*').eq('id', id).maybeSingle());
 
 export const item = async (id) => ok(await sb.from('itens').select('*').eq('id', id).maybeSingle());
 
-export const itensDaTarefa = async (tarefaId) =>
-  ok(await sb.from('itens').select('*').eq('tarefa_id', tarefaId).order('ordem'));
+export const itensDaTarefa = (tarefaId) =>
+  todasAsLinhas(() => sb.from('itens').select('*').eq('tarefa_id', tarefaId).order('ordem'));
 
-export const itensDaImportacao = async (importacaoId) =>
-  ok(await sb.from('itens').select('*').eq('importacao_id', importacaoId).order('ordem'));
+export const itensDaImportacao = (importacaoId) =>
+  todasAsLinhas(() => sb.from('itens').select('*').eq('importacao_id', importacaoId).order('ordem'));
 
-export const semResponsavel = async (importacaoId) =>
-  ok(await sb.from('itens').select('*').eq('importacao_id', importacaoId).is('responsavel_id', null).order('ordem'));
+export const semResponsavel = (importacaoId) =>
+  todasAsLinhas(() => sb.from('itens').select('*').eq('importacao_id', importacaoId).is('responsavel_id', null).order('ordem'));
 
 // "Sem responsável" do Por que não fechou? que a consultora enxerga (RLS); para o admin, todos.
-export const semResponsavelVisiveis = async () =>
-  ok(await sb.from('itens').select('*').eq('controle_id', 'nao_fechou').is('responsavel_id', null).order('ordem'));
+export const semResponsavelVisiveis = () =>
+  todasAsLinhas(() => sb.from('itens').select('*').eq('controle_id', 'nao_fechou').is('responsavel_id', null).order('ordem'));
 
 export async function importacoes(controle, { limite = 20, unidade } = {}) {
   let q = sb.from('importacoes').select('*').eq('controle_id', controle).is('desfeita_em', null);
@@ -84,18 +85,18 @@ export async function importacoes(controle, { limite = 20, unidade } = {}) {
 // Contatos feitos no período (inadimplência, risco, não fechou) com o resultado conferido na EVO.
 export async function itensComResultado({ desde, ate, unidade }) {
   // (11/12/2026) código, nome e data do resultado: cada número de "O que cada lista trouxe" abre a lista de quem está nele
-  let q = sb.from('itens').select('id, evo_id, nome, controle_id, responsavel_id, feito_em, resultado, resultado_em, resultado_valor, tarefas!inner(unidade, cancelada_em)')
+  return todasAsLinhas(() => { let q = sb.from('itens').select('id, evo_id, nome, controle_id, responsavel_id, feito_em, resultado, resultado_em, resultado_valor, tarefas!inner(unidade, cancelada_em)')
     .is('tarefas.cancelada_em', null).in('controle_id', ['inadimplencia', 'risco', 'nao_fechou', 'renovacao_vencer', 'renovacao_venceu', 'experimental_pos', 'lead_novo', 'cancelou', 'ex_alunos', 'assinatura']).not('feito_em', 'is', null);
   if (desde) q = q.gte('feito_em', `${desde}T00:00:00-03:00`);
   if (ate) q = q.lte('feito_em', `${ate}T23:59:59-03:00`);
   if (unidade) q = q.eq('tarefas.unidade', unidade);
-  return ok(await q.limit(20000));
+  return q; });
 }
 
 // Contatos feitos hoje (para o Painel: último contato de cada consultora). Só o admin lê os de todas.
 export async function contatosHoje(hoje) {
-  const linhas = ok(await sb.from('itens').select('feito_por, feito_em').not('feito_por', 'is', null)
-    .gte('feito_em', `${hoje}T00:00:00-03:00`).limit(20000));
+  const linhas = await todasAsLinhas(() => sb.from('itens').select('feito_por, feito_em').not('feito_por', 'is', null)
+    .gte('feito_em', `${hoje}T00:00:00-03:00`));
   const por = {};
   for (const l of linhas) {
     const x = por[l.feito_por] ??= { n: 0, ultimo: null };
@@ -106,19 +107,19 @@ export async function contatosHoje(hoje) {
 }
 
 export async function itensPeriodo({ controle, desde, ate, unidade }) {
-  let q = sb.from('itens').select('*, tarefas!inner(prazo, periodo_inicio, responsavel_id, cancelada_em, unidade)')
+  return todasAsLinhas(() => { let q = sb.from('itens').select('*, tarefas!inner(prazo, periodo_inicio, responsavel_id, cancelada_em, unidade)')
     .is('tarefas.cancelada_em', null);
   if (controle) q = q.eq('controle_id', controle);
   if (desde) q = q.gte('tarefas.prazo', desde);
   if (ate) q = q.lte('tarefas.prazo', ate);
   if (unidade) q = q.eq('tarefas.unidade', unidade);
-  return ok(await q.limit(10000));
+  return q; });
 }
 
 // Todos os interessados das listas escolhidas (inclui quem ainda não tem consultora) — relatório da diretoria.
 export async function itensDasImportacoes(ids) {
   if (!ids.length) return [];
-  return ok(await sb.from('itens').select('*').eq('controle_id', 'nao_fechou').in('importacao_id', ids).order('ordem').limit(10000));
+  return todasAsLinhas(() => sb.from('itens').select('*').eq('controle_id', 'nao_fechou').in('importacao_id', ids).order('ordem'));
 }
 
 // Listas a fazer (título, explicação, prazo). A consultora só enxerga as listas em que tem contatos (RLS).
@@ -256,15 +257,15 @@ export const justificarDia = (data, texto, naoTrabalhei) => rpc('justificar_dia'
 export const meuDia = () => (comoId ? rpc('meu_dia_como', { p_user: comoId }) : rpc('meu_dia', {}));
 // contatos que ELA fez hoje, por lista (missões do Meu dia). Resolvidos sozinhos pela EVO têm feito_por vazio: não contam.
 export async function meusFeitosHojePorLista(userId, hoje) {
-  const linhas = ok(await sb.from('itens').select('tarefa_id').eq('feito_por', userId).gte('feito_em', `${hoje}T00:00:00-03:00`).limit(5000));
+  const linhas = await todasAsLinhas(() => sb.from('itens').select('tarefa_id').eq('feito_por', userId).gte('feito_em', `${hoje}T00:00:00-03:00`));
   const por = {};
   for (const l of linhas) por[l.tarefa_id] = (por[l.tarefa_id] || 0) + 1;
   return por;
 }
 // contatos DELA que deram certo (conferidos pela EVO de madrugada): nome, tipo e quando
 export async function meusResultados(userId) {
-  const linhas = ok(await sb.from('itens').select('id,nome,controle_id,resultado,resultado_registrado_em').eq('feito_por', userId)
-    .in('resultado', ['voltou', 'pagou', 'matriculou', 'renovou']).order('resultado_registrado_em', { ascending: false }).limit(3000));
+  const linhas = await todasAsLinhas(() => sb.from('itens').select('id,nome,controle_id,resultado,resultado_registrado_em').eq('feito_por', userId)
+    .in('resultado', ['voltou', 'pagou', 'matriculou', 'renovou']).order('resultado_registrado_em', { ascending: false }));
   return linhas.map((l) => ({ ...l, quando: l.resultado_registrado_em }));
 }
 // vitórias da equipe (mesma unidade; o coordenador vê todas) e 👏 — migração 049
@@ -274,8 +275,8 @@ export const aplaudirDia = (consultora, dia) => rpc('aplaudir_dia', { p_consulto
 // recorde pessoal: maior número de contatos DELA num dia antes de hoje, por todo o histórico de itens (o fechamento
 // diário só existe desde 17/11/2026, então ele sozinho daria um recorde baixo demais)
 export async function meuRecordeDia(userId, hoje) {
-  const linhas = ok(await sb.from('itens').select('feito_em').eq('feito_por', userId).not('feito_em', 'is', null)
-    .lt('feito_em', `${hoje}T00:00:00-03:00`).limit(20000));
+  const linhas = await todasAsLinhas(() => sb.from('itens').select('feito_em').eq('feito_por', userId).not('feito_em', 'is', null)
+    .lt('feito_em', `${hoje}T00:00:00-03:00`));
   const porDia = {};
   for (const l of linhas) { const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(l.feito_em)); porDia[d] = (porDia[d] || 0) + 1; }
   return Object.values(porDia).reduce((m, n) => Math.max(m, n), 0);

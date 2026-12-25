@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe } from './regras.js?v=20261225141115';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261225141115';
+import { semanaDe, instanteSP } from './regras.js?v=20261225145809';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261225145809';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -160,7 +160,7 @@ export function resumoContatos(n, esperado, um, varios, { repete = true } = {}) 
 
 export const CAB_CONTATOS = ['Código EVO', 'Nome', 'Lista', 'Unidade', 'Consultora', 'Situação'];
 const sp = (ts) => Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  .formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+  .formatToParts(instanteSP(ts)).map((x) => [x.type, x.value]));   // resultado_em é date: instanteSP (regras.js)
 const diaMes = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const RESULTADO_NOME = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou' };
 // uma linha por contato. nomes = { lista(controle), unidade(id) }, hoje = 'AAAA-MM-DD'

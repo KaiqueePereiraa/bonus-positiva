@@ -2,7 +2,8 @@
 // são as pessoas"). Os contatos de cada número já estão na página (itensComResultado e os itens do "Por que não fechou?"); aqui só se
 // escolhe quem está em cada número, com a MESMA regra da conta (analises.js: resultadoDe, contarMotivos, motivosPorConsultora,
 // gruposReais), para a lista ter exatamente N linhas. Puro (sem banco nem página): testado em tests/indicadores-pessoas.test.js.
-import { POSITIVO, grupoReal } from './analises.js?v=20261225141115';
+import { POSITIVO, grupoReal } from './analises.js?v=20261225145809';
+import { instanteSP } from './regras.js?v=20261225145809';
 
 // "O que os contatos trouxeram": sit = contatos | decididos | positivos | aguardando (feito pela equipe; "resolveu sozinho" fica fora)
 export function doResultado(itens, controle, sit) {
@@ -29,7 +30,7 @@ export function doGrupoReal(itens, motivos, grupo, { soDeOutro = false } = {}) {
 
 export const CAB_IND = ['Código EVO', 'Nome', 'Lista', 'Unidade', 'Consultora', 'Situação'];
 const RESULTADO = { pagou: 'Pagou', voltou: 'Voltou a treinar', matriculou: 'Matriculou', renovou: 'Renovou', assinou: 'Assinou o contrato' };
-const dia = (ts) => (ts ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date(ts)) : '');
+const dia = (ts) => (ts ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(instanteSP(ts)) : '');   // resultado_em é date: instanteSP (regras.js)
 const NAO = { nao_pagou: 'Não pagou', nao_voltou: 'Não voltou', nao_matriculou: 'Não se matriculou', nao_renovou: 'Não renovou', nao_assinou: 'Não assinou' };
 // uma linha por contato. nomes = { lista(controle), unidade(id), consultora(id), motivo(id) }
 export function linhasIndicadores(itens, { lista = (c) => c, unidade = (u) => u, consultora = (id) => id, motivo = (id) => id } = {}) {

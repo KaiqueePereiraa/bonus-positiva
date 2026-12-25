@@ -58,6 +58,11 @@ export function hojeSP(agora = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(agora);
 }
 
+// O instante para formatar no fuso de São Paulo. Uma coluna "date" do banco chega como 'AAAA-MM-DD', e new Date('AAAA-MM-DD')
+// é meia-noite em Londres: no fuso de São Paulo vira 21h do dia ANTES (25/12/2026: "Pagou em 19/12" para quem pagou em 20/12).
+// Data sozinha vira meio-dia em São Paulo; instante com hora fica como está.
+export const instanteSP = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00-03:00`) : new Date(v));
+
 function partes(ymd) {
   const [a, m, d] = ymd.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d));
