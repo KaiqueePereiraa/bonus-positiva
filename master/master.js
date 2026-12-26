@@ -2,12 +2,12 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261226061015';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca } from './master-regras.js?v=20261226061015';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261226061015';
-import { podeVer } from './equipe-regras.js?v=20261226061015';
-import { montarEquipe } from './equipe.js?v=20261226061015';
-import { montarEstudio } from './estudio.js?v=20261226061015';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261226064256';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca } from './master-regras.js?v=20261226064256';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261226064256';
+import { podeVer } from './equipe-regras.js?v=20261226064256';
+import { montarEquipe } from './equipe.js?v=20261226064256';
+import { montarEstudio } from './estudio.js?v=20261226064256';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
