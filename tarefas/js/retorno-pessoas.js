@@ -2,7 +2,7 @@
 // número de pessoas abre a lista de quem está nele — N linhas para o número N. Aqui só o que é regra pura: o pedido ao banco a partir
 // do botão, o título e a frase de cada número e as linhas da tabela. Número que não é de pessoas (R$, %, listas) não abre.
 // Testado em tests/retorno-pessoas.test.js.
-import { instanteSP, nomeResultado } from './regras.js?v=20261226060112';
+import { instanteSP, nomeResultado } from './regras.js?v=20261226060656';
 
 // os números de pessoas da tela: por unidade (e Todas, que é a soma) e por consultora (a linha da tabela da unidade)
 export const NUMEROS_UNIDADE = ['voltou', 'pagou', 'matriculou', 'renovou', 'sozinhos', 'contatos'];

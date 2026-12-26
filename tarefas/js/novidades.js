@@ -184,4 +184,8 @@ export const NOVIDADES = [
   { em: '2026-12-25', para: 'gestor', texto: 'No app, o "Fecharam ontem" passa a contar como a Central: experimental de Gympass, convênio ou plano especial e conversão sem contrato não entram mais (o app mostrava cerca de 2 a mais por unidade).' },
   { em: '2026-12-25', para: 'gestor_geral', texto: 'Com o WhatsApp em modo teste, o lembrete da aula experimental também vai só para o seu WhatsApp, marcado "[TESTE — para o aluno …]", e nada sai para o interessado.' },
   { em: '2026-12-25', para: 'gestor_geral', texto: 'Configurações → WhatsApp: mensagens com mais de 6 meses passam a mostrar só o tipo, a situação e a data (o telefone e o texto são apagados, pela LGPD). O celular do aluno no retorno some 6 meses depois de respondido.' },
+  { em: '2026-12-26', para: 'gestor', texto: 'No app WasFit Hub, Conversão da equipe e Professores abrem dentro do app, com os mesmos números da Central, e todo número abre a lista de quem está nele.' },
+  { em: '2026-12-26', para: 'gestor', texto: 'No app, o "Precisa de você" da tela Hoje mostra até 5 avisos (antes só o primeiro), cada um com o problema, o que fazer, quem faz e até quando.' },
+  { em: '2026-12-26', para: 'gestor', texto: 'Estúdio no app: o pedido e a resposta à produção aceitam fotos e vídeos escolhidos da galeria do celular.' },
+  { em: '2026-12-26', para: 'todos', texto: 'A política de privacidade (versão 1.3) agora explica o app WasFit Hub e as fotos e vídeos enviados ao Estúdio, que são apagados 2 dias depois da entrega.' },
 ];

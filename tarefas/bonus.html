@@ -14,10 +14,10 @@
 if(dentro){document.documentElement.classList.add('dentro');return}
 var q=new URLSearchParams(location.search),p=new URLSearchParams();['mes','aba'].forEach(function(k){if(q.get(k))p.set(k,q.get(k))});
 var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))})();</script>
-<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261226060112"></script>
-<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261226060112"></script>
+<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261226060656"></script>
+<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261226060656"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261226060112">
+<link rel="stylesheet" href="../shared/marca.css?v=20261226060656">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -675,7 +675,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261226060112';
+import * as motor from '../shared/bonus-motor.js?v=20261226060656';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1361,7 +1361,7 @@ let chartCmp2 = null;
 // ══════════════════════════════════════════════
 async function doLogout() {
   // 25/12/2026 (auditoria ver mais #5): apaga o que o Bônus guarda neste navegador antes de sair (o mesmo do Sair da Central)
-  try { (await import('../shared/limpar-ao-sair.js?v=20261226060112')).apagarDadosDoBonus(); } catch (e) { /* sai mesmo assim */ }
+  try { (await import('../shared/limpar-ao-sair.js?v=20261226060656')).apagarDadosDoBonus(); } catch (e) { /* sai mesmo assim */ }
   await db.auth.signOut();
   sairDaPagina('../index.html');
 }
@@ -4233,7 +4233,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }, { data: planosEvo }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261226060112'),
+      import('../shared/bonus-config-editor.js?v=20261226060656'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_planos_evo').then((r) => r, () => ({ data: [] })),   // 499: nomes dos planos da EVO para escolher (falhar não segura o editor)
     ]);
