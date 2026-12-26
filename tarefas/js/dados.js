@@ -1,10 +1,10 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261226060656';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261226060656';
-import { nomesUnicos } from './estudio-regras.js?v=20261226060656';
-import { todasAsLinhas } from './paginas.js?v=20261226060656';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
-import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261226060656';
+import { sb } from '../../shared/sessao.js?v=20261226060947';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261226060947';
+import { nomesUnicos } from './estudio-regras.js?v=20261226060947';
+import { todasAsLinhas } from './paginas.js?v=20261226060947';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261226060947';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
