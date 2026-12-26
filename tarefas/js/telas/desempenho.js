@@ -2,13 +2,13 @@
 // (21/12/2026, 498) o coordenador pode desligar a comparação na unidade: aí a consultora vê só "Você contra você mesma".
 // O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o quadro esforço × resultado
 // dos últimos 30 dias (cada consultora comparada com a mediana da equipe).
-import * as dados from '../dados.js?v=20261226060947';
-import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261226060947';
-import { somarDias, semanaDe } from '../regras.js?v=20261226060947';
-import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261226060947';
-import { destaques, voceVsVoce } from '../jogo.js?v=20261226060947';
-import { animar } from '../jogo-visual.js?v=20261226060947';
-import { consultoraVeComparacao } from '../comparacao.js?v=20261226060947';
+import * as dados from '../dados.js?v=20261226061015';
+import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261226061015';
+import { somarDias, semanaDe } from '../regras.js?v=20261226061015';
+import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261226061015';
+import { destaques, voceVsVoce } from '../jogo.js?v=20261226061015';
+import { animar } from '../jogo-visual.js?v=20261226061015';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261226061015';
 
 let periodo = 'semana_passada';
 

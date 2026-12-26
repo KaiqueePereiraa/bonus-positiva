@@ -17,18 +17,18 @@
 //   pausadas entram no Para resolver ("Ver o documento", "Decidir", "Anexar documento", "Mandar o link de novo", "Férias ou afastamento",
 //   "Faltou"); no espelho, o dia com justificativa tem o botão da situação, que abre a decisão. As janelas ficam em _ponto-justificativa.js.
 // Os números vêm do banco (413: ponto_resolver, ponto_hoje, ponto_espelho); regras puras em ponto-gestor-regras.js.
-import * as dados from '../dados.js?v=20261226060947';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261226060947';
-import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261226060947';
+import * as dados from '../dados.js?v=20261226061015';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, plural } from '../ui.js?v=20261226061015';
+import { numLista, mostrarLista, baixarCsv, nomeArquivo } from './_pessoas.js?v=20261226061015';
 import {
   TIPOS, textoTipo, horas, gruposHoje, statusHoje, motivoHorario, semCodigo, acoesDoItem, quemResolve, impactoItem, linhasEspelho, csvEspelho,
   mesAtual, mesesParaEscolher, mesesComEscolhido, textoMesEscolha, respostaVariosDias, textoVariosDias, isoDeLocal, textoPrazo, mensagemDoItem, gruposSemana, semanasParaEscolher,
   gruposBanco, conclusaoBanco, numerosBanco, linhasDiasBanco, csvBanco, textoAcordo, horasComSinal, TIPOS_LANCAMENTO, minutosDoLancamento, emReais,
   conclusaoAtrasos, linhasAtrasos, linhasDiasAtraso, csvAtrasos, csvEspelhoTodos, textoConferido,
-} from '../ponto-gestor-regras.js?v=20261226060947';
-import { textoHorario } from '../horario-regras.js?v=20261226060947';
-import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261226060947';
-import { abrirDecisao, verDocumentos, anexar, perguntarAfastamento } from './_ponto-justificativa.js?v=20261226060947';
+} from '../ponto-gestor-regras.js?v=20261226061015';
+import { textoHorario } from '../horario-regras.js?v=20261226061015';
+import { linhasPremios, linhasOcorrencias, textoOcorrencia, csvPremios, conclusaoPremios } from '../ponto-premios-regras.js?v=20261226061015';
+import { abrirDecisao, verDocumentos, anexar, perguntarAfastamento } from './_ponto-justificativa.js?v=20261226061015';
 
 const MAX = 5;
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
