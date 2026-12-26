@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261225231721';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261226060112';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
