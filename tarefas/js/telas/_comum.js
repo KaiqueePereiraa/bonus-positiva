@@ -1,13 +1,13 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261225203033';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261225203033';
-import { carregarExcel } from '../bibliotecas.js?v=20261225203033';   // 09/12/2026: baixada só na hora de ler a planilha
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261225203033';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261225203033';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261225203033';
-import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261225203033';
-import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261225203033';
-import { ligarFeedback } from './_feedback.js?v=20261225203033';   // 09/12/2026: retorno do aluno para o coordenador
+import * as dados from '../dados.js?v=20261225231721';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261225231721';
+import { carregarExcel } from '../bibliotecas.js?v=20261225231721';   // 09/12/2026: baixada só na hora de ler a planilha
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261225231721';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261225231721';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261225231721';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261225231721';
+import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261225231721';
+import { ligarFeedback } from './_feedback.js?v=20261225231721';   // 09/12/2026: retorno do aluno para o coordenador
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {

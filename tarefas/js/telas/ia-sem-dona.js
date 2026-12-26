@@ -2,9 +2,9 @@
 // #/ia-sem-dona/<unidades>. A coordenadora do Club clicou no aviso, caiu no Kanban da Central e não achou onde estavam as pessoas:
 // elas estão na WasFit, em Funil de vendas. Aqui: o passo a passo, quem são (nome, telefone para procurar, cadastro, dias sem dona,
 // unidade) e, se houver, os nomes de etiqueta que ainda não são de ninguém. O telefone vem da EVO na hora (só gestor e coordenador).
-import * as dados from '../dados.js?v=20261225203033';
-import { esc, carregando, vazio, toast, plural } from '../ui.js?v=20261225203033';
-import { unidadesDoLink, linhasSemDona, PASSOS, avisoEtiquetas, DEPOIS } from '../ia-sem-dona-regras.js?v=20261225203033';
+import * as dados from '../dados.js?v=20261225231721';
+import { esc, carregando, vazio, toast, plural } from '../ui.js?v=20261225231721';
+import { unidadesDoLink, linhasSemDona, PASSOS, avisoEtiquetas, DEPOIS } from '../ia-sem-dona-regras.js?v=20261225231721';
 
 export async function render(el, ctx, params = []) {
   const hoje = ctx.hoje();

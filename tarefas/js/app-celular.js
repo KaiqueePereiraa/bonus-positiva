@@ -1,9 +1,9 @@
 // "App no celular" (25/12/2026): item no pé do menu + janela com QR code, App Store, WhatsApp e copiar o link.
 // Desenho da janela: app-celular-regras.js · banco: app_celular() e app_celular_mandar_link() (560). Sem o app na loja, nada aparece.
-import { sb } from '../../shared/sessao.js?v=20261225203033';
-import { modal, toast } from './ui.js?v=20261225203033';
-import { carregarQr } from './bibliotecas.js?v=20261225203033';
-import { aparelhoDe, abreDireto, papelVisto, janelaHtml, resultadoEnvio } from './app-celular-regras.js?v=20261225203033';
+import { sb } from '../../shared/sessao.js?v=20261225231721';
+import { modal, toast } from './ui.js?v=20261225231721';
+import { carregarQr } from './bibliotecas.js?v=20261225231721';
+import { aparelhoDe, abreDireto, papelVisto, janelaHtml, resultadoEnvio } from './app-celular-regras.js?v=20261225231721';
 
 export async function ligarAppCelular({ verComoConsultora = false, verComoProfessor = false } = {}) {
   let r;
@@ -26,7 +26,7 @@ export async function ligarAppCelular({ verComoConsultora = false, verComoProfes
 function abrir(r, vc) {
   const aparelho = aparelhoDe(navigator.userAgent, navigator.maxTouchPoints);
   if (abreDireto(aparelho)) { location.href = r.link; return; }   // iPhone: direto para a App Store
-  modal('App WasFit Gestão', janelaHtml({
+  modal('App WasFit Hub', janelaHtml({
     link: r.link, papel: papelVisto({ papel: r.papel, ...vc }), mac: !!r.mac, temWhatsapp: !!r.tem_whatsapp, aparelho,
     verComo: vc.verComoConsultora || vc.verComoProfessor,
   }), { acoes: [{ rotulo: 'Fechar', valor: null }] });
