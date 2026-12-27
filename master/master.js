@@ -2,12 +2,12 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261227150346';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas } from './master-regras.js?v=20261227150346';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261227150346';
-import { podeVer } from './equipe-regras.js?v=20261227150346';
-import { montarEquipe } from './equipe.js?v=20261227150346';
-import { montarEstudio } from './estudio.js?v=20261227150346';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261227154718';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas, textoLigarAsaas, textoDesligarAsaas } from './master-regras.js?v=20261227154718';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261227154718';
+import { podeVer } from './equipe-regras.js?v=20261227154718';
+import { montarEquipe } from './equipe.js?v=20261227154718';
+import { montarEstudio } from './estudio.js?v=20261227154718';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -303,7 +303,11 @@ async function cobrancaHtml(c) {
   box.onclick = async (e) => {
     const b = e.target.closest('[data-cob]');
     if (!b) return;
-    if (b.dataset.cob === 'asaas-desligar' && !confirm(`Desligar esta assinatura do Asaas de ${c.nome}? A academia volta a ser cobrada à mão, e o acesso volta se estava suspenso por ela.`)) return;
+    if (b.dataset.cob === 'asaas-desligar' && !confirm(textoDesligarAsaas(c.nome, b.dataset.id, c.asaas || []))) return;
+    if (b.dataset.cob === 'asaas-escolher') {   // 589: ligar só o Estúdio deixa a academia só com o Estúdio
+      const aviso = textoLigarAsaas(c.nome, (b.dataset.div || '').split(',').filter(Boolean), c.asaas || []);
+      if (aviso && !confirm(aviso)) return;
+    }
     b.disabled = true;
     try {
       if (b.dataset.cob === 'asaas-ligar') { await escolherAssinatura(c, b); return; }
@@ -334,7 +338,7 @@ async function escolherAssinatura(c, botao) {
   if (error) { alvo.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const livres = (data || []).filter((a) => !a.conta_id);
   const linha = (a) => `<li style="${a.pode_ligar ? '' : 'opacity:.55'}"><span><b>${esc(a.cliente_nome || 'Cliente sem nome')}</b> · ${esc(a.descricao || '—')} · ${reais(a.valor)}${a.ciclo === 'MONTHLY' ? '/mês' : ''}${a.situacao !== 'ACTIVE' ? ' · <span class="dica">cancelada no Asaas</span>' : ''}</span>
-    <span>${a.pode_ligar ? `<button class="btn sec" type="button" data-cob="asaas-escolher" data-id="${esc(a.id)}">Ligar a esta academia</button>`
+    <span>${a.pode_ligar ? `<button class="btn sec" type="button" data-cob="asaas-escolher" data-id="${esc(a.id)}" data-div="${esc((a.divisoes || []).join(','))}">Ligar a esta academia</button>`
       : `<span class="dica">${a.situacao === 'DELETED' ? 'Apagada no Asaas.' : 'A descrição precisa ter Coordenador e/ou Estúdio.'}</span>`}</span></li>`;
   alvo.innerHTML = `${aviso ? `<p class="msg">${aviso}</p>` : ''}${!(data || []).length ? '<p class="dica">Nenhuma assinatura WasFit Hub no Asaas ainda.</p>'
     : !livres.length ? '<p class="dica">Todas as assinaturas do WasFit Hub no Asaas já estão ligadas a uma academia.</p>'

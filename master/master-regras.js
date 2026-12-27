@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261227150346';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261227154718';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -121,8 +121,10 @@ export function situacaoAsaas(item, hoje) {
     return { texto: `Suspensa desde ${ddmm(d)}`, cor: 'vermelho' };
   }
   if (item.situacao && item.situacao !== 'ACTIVE') {
-    return item.proximo_vencimento && item.proximo_vencimento > hoje
-      ? { texto: `Cancelada — usa até ${ddmm(somarDias(item.proximo_vencimento, -1))}`, cor: 'cinza' }
+    // revisão final (589): até o fim do último mês pago (pago_ate do painel); painel antigo, sem o campo, pelo próximo vencimento
+    const fim = 'pago_ate' in item ? item.pago_ate : item.proximo_vencimento;
+    return fim && fim > hoje
+      ? { texto: `Cancelada — usa até ${ddmm(somarDias(fim, -1))}`, cor: 'cinza' }
       : { texto: 'Cancelada', cor: 'cinza' };
   }
   if (item.vencida_desde) {
@@ -130,4 +132,28 @@ export function situacaoAsaas(item, hoje) {
     return { texto: `Vencida há ${n} ${n === 1 ? 'dia' : 'dias'} — suspende ${ddmm(somarDias(item.vencida_desde, (item.dias_tolerancia ?? 3) + 1))}`, cor: 'laranja' };
   }
   return { texto: item.proximo_vencimento ? `Em dia até ${ddmm(item.proximo_vencimento)}` : 'Em dia', cor: 'verde' };
+}
+
+// Revisão final (27/12/2026, 589): o master sabe o que acontece antes de ligar ou desligar uma assinatura do Asaas.
+// Com ao menos uma assinatura do Hub ligada, o Asaas manda nas duas divisões: a que nenhuma assinatura cobre fica desligada.
+// Sem nenhuma ligada, a academia volta ao modo à mão (Coordenador ligado, acesso de volta).
+const NOME_DIVISAO = { coordenador: 'Coordenador', estudio: 'Estúdio' };
+
+/** Aviso antes de ligar uma assinatura sem o Coordenador (a academia fica só com o Estúdio); null = liga sem perguntar. */
+export function textoLigarAsaas(nome, divisoes, ligadas) {
+  const cobre = new Set([...(divisoes || []), ...(ligadas || []).flatMap((s) => s.divisoes || [])]);
+  if (cobre.has('coordenador')) return null;
+  return `Esta assinatura é só do Estúdio. Sem assinatura do Coordenador no Asaas, ${nome} fica só com o Estúdio: listas, Bônus e ponto desligados. Ligar mesmo assim?`;
+}
+
+/** Texto da confirmação de "Desligar do Asaas" (ligadas = assinaturas do Hub ligadas a esta academia, do painel). */
+export function textoDesligarAsaas(nome, id, ligadas) {
+  const lista = ligadas || [];
+  const sai = lista.find((s) => s.id === id);
+  const outras = lista.filter((s) => s.id !== id);
+  if (!outras.length) {
+    return `Desligar esta assinatura do Asaas de ${nome}? Sem nenhuma assinatura ligada, a academia volta a ser cobrada à mão: o Coordenador fica ligado e o acesso volta se estava suspenso.`;
+  }
+  const saem = (sai?.divisoes || []).filter((d) => !outras.some((o) => (o.divisoes || []).includes(d))).map((d) => `o ${NOME_DIVISAO[d] || d}`);
+  return `Desligar esta assinatura do Asaas de ${nome}? A academia continua cobrada pelo Asaas pelas outras assinaturas${saem.length ? `, e ${saem.join(' e ')} fica desligado` : ''}.`;
 }

@@ -8,6 +8,7 @@
 const dm = (d) => (typeof d === 'string' && d.length >= 10 ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
 const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const TEXTO_EQUIPE = 'O acesso da academia está suspenso. Fale com o gestor da academia.';
+const TEXTO_SEM_COORDENADOR = 'O Coordenador desta academia não está ativo. Fale com a WasFit para regularizar. Seus dados continuam guardados.';
 
 /** Academia sem o Coordenador ativo e com o Estúdio ativo (comprou só o Estúdio, ou o Coordenador está suspenso). O master vê tudo. */
 export function soEstudio(conta) {
@@ -38,7 +39,14 @@ export function telaSuspensa(conta, { ehAdmin = true } = {}) {
     return { titulo: conta.encerrada ? 'Academia encerrada' : 'Acesso suspenso', texto, link: conta.pagar_link || undefined };
   }
   // academia só com o Estúdio: o Estúdio é do gestor e dos coordenadores; a recepção e os professores não têm o que abrir
-  if (soEstudio(conta) && !ehAdmin) return { titulo: 'Acesso suspenso', texto: TEXTO_EQUIPE, link: undefined };
+  if (soEstudio(conta)) return ehAdmin ? null : { titulo: 'Acesso suspenso', texto: TEXTO_EQUIPE, link: undefined };
+  // revisão final (27/12/2026): fora do master, quem abre a Central é o Coordenador. Sem ele ativo e sem o Estúdio para abrir,
+  // a tela é de suspenso, mesmo com o banco dizendo "ativa" (o banco já fecha esse caso na 589; aqui é a segunda trava)
+  if (conta.coordenador && conta.coordenador !== 'ativo') {
+    return ehAdmin
+      ? { titulo: 'Acesso suspenso', texto: TEXTO_SEM_COORDENADOR, link: conta.pagar_link || undefined }
+      : { titulo: 'Acesso suspenso', texto: TEXTO_EQUIPE, link: undefined };
+  }
   return null;
 }
 
