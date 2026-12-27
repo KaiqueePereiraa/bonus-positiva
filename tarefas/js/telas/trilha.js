@@ -5,20 +5,20 @@
 // 21/12/2026 (Kaique: "pode corrigir"): pergunta se usa o app da WasFit (sem ele, WhatsApp e Kanban saem), logo por arquivo,
 // nome da EVO obrigatório para consultora, convites guardados até ativar, mensagem pronta para o suporte da EVO, planos da EVO
 // no Bônus (499) e o que mais dá para configurar na Revisão. Regras em ../trilha-regras.js.
-import * as dados from '../dados.js?v=20261226064256';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261226064256';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261226064256';
-import { cartaoChaves } from './_evo-chave.js?v=20261226064256';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261226064256';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261226064256';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261226064256';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261226064256';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261226064256';
-import { montarBonusProfessores } from './_professores-config.js?v=20261226064256';
-import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261226064256';
-import { usaWasfit, passosVisiveis, passosPendentes, perfilDoConvite, juntarPendente, tirarPendente, enviarPendentes, mensagemSuporteEvo,
-  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261226064256';
-import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261226064256';
+import * as dados from '../dados.js?v=20261227150346';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261227150346';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261227150346';
+import { cartaoChaves } from './_evo-chave.js?v=20261227150346';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261227150346';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261227150346';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261227150346';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261227150346';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261227150346';
+import { montarBonusProfessores } from './_professores-config.js?v=20261227150346';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261227150346';
+import { usaWasfit, usaWasfitMarcado, passosVisiveis, passosPendentes, perfilDoConvite, juntarPendente, tirarPendente, enviarPendentes, mensagemSuporteEvo,
+  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261227150346';
+import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261227150346';
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -86,7 +86,7 @@ export async function render(el, ctx, params = []) {
         <td><select class="ctrl" data-campo="grupo">${GRUPOS.map((g) => `<option value="${g}" ${g === u.grupo ? 'selected' : ''}>${nomeGrupo(g)}</option>`).join('')}</select></td>
         <td>${t.configurada ? '' : '<button class="btn sec peq" data-tirar="1">Tirar</button>'}</td></tr>`).join('');
     };
-    const usa = t.dados?.academia?.usa_wasfit;   // sem resposta ainda = nenhuma opção marcada
+    const usa = usaWasfitMarcado(t);   // sem resposta ainda = nenhuma opção marcada (cliente do app da WasFit no Asaas: Sim, 27/12/2026)
     // logo: arquivo (vai para a pasta "logos", 499) ou, se preferir, o endereço https de uma imagem
     const campoLogo = (tipo, id, rotulo, atual) => `<div class="campo" style="margin-top:12px"><span>${rotulo} <span class="dica">opcional — PNG, JPG ou WEBP até 1 MB</span></span>
         <div class="linha-acoes" style="flex-wrap:wrap;align-items:center;gap:10px;margin-top:4px">

@@ -107,3 +107,13 @@ export function textoFila(n) {
     ? '1 ponto guardado sem internet: será conferido quando a internet voltar.'
     : `${n} pontos guardados sem internet: serão conferidos quando a internet voltar.`;
 }
+
+// 27/12/2026 (Asaas): o que o celular do ponto mostra a partir da resposta de "estado". Academia suspensa = aviso em tela cheia e
+// nenhuma batida nova (o banco também recusa); as batidas guardadas sem internet continuam tentando subir. null = não muda a tela.
+const TEXTO_SUSPENSA = 'O acesso da academia está suspenso. Fale com o gestor da academia.';
+export function telaDoEstado(r) {
+  if (!r) return null;
+  if (!r.ok) return r.erro === 'aparelho' ? { tela: 'aparelho' } : null;
+  if (r.suspensa) return { tela: 'suspensa', texto: r.mensagem || TEXTO_SUSPENSA };
+  return { tela: 'teclado' };
+}

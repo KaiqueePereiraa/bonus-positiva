@@ -20,6 +20,14 @@ export function perfilDoConvite({ nome, papel, unidade, evo, ordem }) {
   };
 }
 
+// Resposta marcada na pergunta "usa o app da WasFit?" (27/12/2026, Asaas): a já respondida; sem resposta, "Sim" para quem já tem a
+// assinatura do app da WasFit (Wasbot) no Asaas (trilha_estado.wasbot); senão nenhuma marcada.
+export function usaWasfitMarcado(t) {
+  const r = t?.dados?.academia?.usa_wasfit;
+  if (r === true || r === false) return r;
+  return t?.wasbot === true ? true : undefined;
+}
+
 // ── Convites guardados até ativar a academia (conta_trilha.dados.equipe.pendentes) ──
 export const LIMITE_PENDENTES = 40;   // 40 convites ficam bem abaixo das 20 mil letras que a trilha guarda por passo
 const emailNorm = (e) => String(e || '').trim().toLowerCase();

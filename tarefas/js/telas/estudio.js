@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade · #/estudio/historico
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261226064256';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261226064256';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261226064256';
+import * as dados from '../dados.js?v=20261227150346';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261227150346';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261227150346';
 
 const PROMESSA = 'Seu pedido vai para produção e costuma voltar em até 2 dias úteis; com a fila cheia, pode levar mais. A data prevista aparece antes de você enviar. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar. O registro escrito e uma miniatura ficam no histórico.';
@@ -12,6 +12,13 @@ export async function render(el, ctx, params = []) {
   clearTimeout(relogio);
   const versaoTela = ctx.versaoTela, e = await dados.estudioEstado();
   if (ctx.versaoTela !== versaoTela) return;   // a pessoa já foi para outra tela
+  // 27/12/2026 (Asaas): mensalidade do Estúdio vencida há mais de 3 dias. Pedido novo é recusado no banco (587); o gestor vê como pagar.
+  if (e.suspenso) {
+    el.innerHTML = `<div class="cartao"><h2>Estúdio suspenso: pagamento em atraso.</h2>
+      <p style="margin:8px 0 14px">Assim que o pagamento cair, o Estúdio volta sozinho. A identidade da academia e o histórico continuam guardados.</p>
+      ${e.pagar_link ? `<div class="linha-acoes"><a class="btn" href="${esc(e.pagar_link)}" target="_blank" rel="noopener">Pagar agora</a></div>` : ''}</div>`;
+    return;
+  }
   if (!e.liberado && !e.previa) { el.innerHTML = `<div class="cartao">${vazio('O Estúdio ainda não está ligado nesta academia.')}</div>`; return; }
   const aviso = e.previa ? '<div class="cartao"><p><b>Prévia.</b> Só você vê esta tela. Para a academia usar, libere no Painel master, em Estúdio.</p></div>' : '';
   if (params[0] === 'identidade') return identidade(el, ctx, e, aviso);

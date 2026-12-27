@@ -9,7 +9,7 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261226064256">
+<link rel="stylesheet" href="shared/marca.css?v=20261227150346">
 <script>window.__hashInicial = location.hash;</script>
 <style>
 #tela{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--fundo);position:relative;overflow:hidden;padding:24px}
@@ -98,6 +98,7 @@
 
     <section id="sem-acesso" hidden>
       <p class="ajuda" id="sem-acesso-txt">Seu usuário ainda não tem acesso liberado. Fale com o administrador.</p>
+      <a class="btn" id="sem-acesso-pagar" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" hidden>Pagar agora</a>
       <button class="btn" type="button" id="sair2">Sair</button>
     </section>
 
@@ -107,7 +108,8 @@
 </main>
 
 <script type="module">
-import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261226064256';
+import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261227150346';
+import { telaSuspensa } from './tarefas/js/cobranca-regras.js?v=20261227150346';
 
 const $ = (id) => document.getElementById(id);
 const telas = ['form-login', 'form-esqueci', 'form-nova', 'sem-acesso', 'carregando'];
@@ -168,10 +170,13 @@ async function seguir() {
   if (!perfil) return mostrar('form-login');
   let conta = null;
   try { ({ data: conta } = await sb.rpc('minha_conta')); } catch { /* sem conta */ }
-  // academia bloqueada (pagamento em atraso) ou encerrada: só o master entra (27/11/2026)
-  if (conta && conta.ativa === false && !conta.master) {
-    $('sem-acesso-txt').textContent = conta.encerrada ? 'Esta academia foi encerrada na Wasfit gestão. Fale com a WasFit se precisar da cópia dos dados.'
-      : `Acesso suspenso${conta.bloqueio_motivo ? `: ${conta.bloqueio_motivo}` : ''}. Fale com a WasFit para regularizar — seus dados continuam guardados.`;
+  // academia bloqueada (pagamento em atraso) ou encerrada: só o master entra (27/11/2026). 27/12/2026 (Asaas): o texto vem do banco por
+  // papel — gestor e coordenador veem o motivo e o "Pagar agora"; a equipe vê que o acesso está suspenso. Academia só com o Estúdio:
+  // a recepção e os professores param aqui; o gestor segue para a Central, que abre só o Estúdio.
+  const suspensa = telaSuspensa(conta, { ehAdmin: perfil.papel_tarefas === 'admin' });
+  if (suspensa) {
+    $('sem-acesso-txt').textContent = suspensa.texto;
+    if (suspensa.link) { $('sem-acesso-pagar').href = suspensa.link; $('sem-acesso-pagar').hidden = false; }
     return mostrar('sem-acesso');
   }
   // Quem é da conta da equipe WasFit mas foi desativado (ou ficou sem papel) para aqui: o painel recusaria e voltaria para cá sem fim (revisão 09/12)

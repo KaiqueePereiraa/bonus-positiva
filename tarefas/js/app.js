@@ -1,27 +1,30 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261226064256';
-import * as dados from './dados.js?v=20261226064256';
-import { seloLicenca } from './conta-regras.js?v=20261226064256';
-import { hojeSP } from './regras.js?v=20261226064256';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261226064256';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261226064256';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261226064256';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261226064256';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261226064256';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261226064256';
-import { consultoraVeComparacao } from './comparacao.js?v=20261226064256';
-import { ligarAppCelular } from './app-celular.js?v=20261226064256';
-import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261226064256';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261227150346';
+import * as dados from './dados.js?v=20261227150346';
+import { seloLicenca } from './conta-regras.js?v=20261227150346';
+import { hojeSP } from './regras.js?v=20261227150346';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261227150346';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261227150346';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261227150346';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261227150346';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261227150346';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261227150346';
+import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso } from './cobranca-regras.js?v=20261227150346';
+import { consultoraVeComparacao } from './comparacao.js?v=20261227150346';
+import { ligarAppCelular } from './app-celular.js?v=20261227150346';
+import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227150346';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
 let temEstudio = false;     // 22/12/2026: Estúdio liberado nesta academia (ou o dono da WasFit olhando a prévia)
+let soEstudio = false;      // 27/12/2026 (Asaas): academia só com o Estúdio (comprou só ele, ou o Coordenador está suspenso): só o Estúdio abre
+let pContaAtual = null;     // minha_conta lida na abertura (nome e logo, tela de suspenso, janela de atraso e menu por divisão)
 let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO → "Treinos dos alunos" no menu (só o gestor)
 // Bônus no menu: quem está logado tem o Bônus; no "Ver como consultora", ela também (senão o item some, como na tela dela) (07/12/2026)
 // e a academia está com o Bônus ligado (academia nova começa desligada: o item só aparece quando o gestor liga; antes o login escondia)
 let bonusDaAcademia = true;
 const temBonus = () => areasDoPerfil(perfilReal).bonus && bonusDaAcademia && (!verComoId || areasDoPerfil(perfil).bonus);
-const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor });
+const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor }) && (!soEstudio || !!r.soComEstudio);
 
 const $ = (id) => document.getElementById(id);
 const icone = (n) => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -184,7 +187,7 @@ function mostrarComemoracoes() {
 
 function montarMenu() {
   let grupoAtual;
-  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: temBonus(), trilha: trilhaNoMenu, temTreinos, temEstudio, ehProfessor: modoProfessor }).map((i) => {
+  $('menu').innerHTML = itensDoMenu({ ehAdmin, souSuper, temBonus: temBonus(), trilha: trilhaNoMenu, temTreinos, temEstudio, ehProfessor: modoProfessor, soEstudio }).map((i) => {
     const titulo = i.grupo !== grupoAtual && i.tituloGrupo ? `<li class="grupo" role="presentation">${esc(i.tituloGrupo)}</li>` : '';
     grupoAtual = i.grupo;
     return `${titulo}<li data-li="${i.rota}"><a href="${i.href}" data-rota="${i.rota}">${icone(i.icone)}<span>${esc(i.titulo)}</span><b class="cont" hidden></b></a></li>`;
@@ -237,14 +240,17 @@ function ligarTema() {
 // Nome e logo da academia no menu (a plataforma é da WasFit; a conta é da academia)
 async function mostrarConta() {
   try {
-    const c = await dados.minhaConta();
+    const c = await (pContaAtual || dados.minhaConta());
     if (!c?.nome) return;
     if (c.interna) { location.replace('../master/'); return; }   // conta da equipe WasFit não tem Central: escolhe a academia no painel (09/12)
-    if (c.ativa === false && !c.master) {   // academia bloqueada ou encerrada (27/11/2026): só o master entra
+    // academia bloqueada ou encerrada (27/11/2026), ou só com o Estúdio para quem não é gestor (27/12/2026): só o master entra.
+    // O texto vem do banco por papel (587): gestor e coordenador veem o motivo e o "Pagar agora"; a equipe, que fale com o gestor.
+    const s = telaSuspensa(c, { ehAdmin });
+    if (s) {
       document.body.innerHTML = `<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:var(--fonte)"><div class="cartao" style="max-width:440px;text-align:center">
-        <h2 style="margin-bottom:8px">${c.encerrada ? 'Academia encerrada' : 'Acesso suspenso'}</h2>
-        <p class="dica">${c.encerrada ? 'Esta academia foi encerrada na Wasfit gestão. Fale com a WasFit se precisar da cópia dos dados.'
-          : `${c.bloqueio_motivo ? `Motivo: ${esc(c.bloqueio_motivo)}. ` : ''}Fale com a WasFit para regularizar — seus dados continuam guardados.`}</p>
+        <h2 style="margin-bottom:8px">${esc(s.titulo)}</h2>
+        <p class="dica">${esc(s.texto)}</p>
+        ${s.link ? `<p style="margin-top:14px"><a class="btn" href="${esc(s.link)}" target="_blank" rel="noopener">Pagar agora</a></p>` : ''}
         <p style="margin-top:14px"><a href="../index.html">Voltar</a></p></div></main>`;
       return;
     }
@@ -288,7 +294,7 @@ window.addEventListener(EVENTO_OUTRA_ACADEMIA, () => {
 let renderAtual = 0;
 async function navegar() {
   let [rota = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
-  const padrao = modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia';
+  const padrao = soEstudio ? 'estudio' : modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia';
   const antiga = rotaAntiga(rota, params[0]);   // endereços antigos (analises/<aba>, insights...) continuam valendo
   if (antiga !== null) { location.replace(`#/${antiga || padrao}`); return; }
   const def = ROTAS[rota];
@@ -305,7 +311,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261226064256`);
+    const tela = await import(`./telas/${modulo}.js?v=20261227150346`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -401,16 +407,22 @@ const pGarantir = ehAdmin ? dados.garantirInadimplencia().catch(() => {}) : null
 const pTreinos = ehAdmin ? dados.professoresTemTreinos().catch(() => false) : false;
 // Bônus ligado nesta academia? (sem resposta, mantém o item: o próprio Bônus explica se estiver desligado)
 const pBonus = areasDoPerfil(perfilReal).bonus ? dados.temBonusAcademia().catch(() => true) : false;
-const pEstudio = ehAdmin ? dados.estudioEstado().then((e) => e.liberado || e.previa).catch(() => false) : false;
+const pEstudio = ehAdmin ? dados.estudioEstado().then((e) => e.liberado || e.previa || e.suspenso).catch(() => false) : false;   // suspenso: o item fica, a tela diz como pagar
+pContaAtual = dados.minhaConta().catch(() => null);   // 27/12/2026: a conta já na 1ª rodada (tela de suspenso, menu por divisão, janela de atraso)
 const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : null;
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261226064256`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261227150346`).catch(() => {});
 }
 try {
   await carregarBase();
 } catch (e) { erro(e); }
+// 27/12/2026 (Asaas): academia suspensa (ou só com o Estúdio, para quem não é gestor): a Central não abre — a tela de suspenso entra no
+// montarMenu → mostrarConta; aqui só para tudo antes das janelas e listas. Só com o Estúdio: o menu e as telas ficam só no Estúdio.
+const contaAbertura = await pContaAtual;
+const suspensaNaAbertura = !!telaSuspensa(contaAbertura, { ehAdmin });
+soEstudio = !suspensaNaAbertura && academiaSoEstudio(contaAbertura);
 // sino: começa a ler já (o perfil do "ver como" já está trocado); é desenhado depois do menu
 const pAvisos = modoProfessor ? null : Promise.resolve(pGarantir).then(() => Promise.all([calcularAvisos(), dados.vistoAte(perfil.id)]));
 pAvisos?.catch(() => {});
@@ -475,10 +487,11 @@ function hudMeta(hoje) {
 let hudTimer;
 if (!ehAdmin && !modoProfessor) window.addEventListener('central:contato', () => { clearTimeout(hudTimer); hudTimer = setTimeout(() => atualizarHud(true), 500); });
 
-if (!souAdmin && !modoProfessor) await pedirJustificativas();
+if (suspensaNaAbertura) { montarMenu(); await new Promise(() => {}); }   // mostra a tela de suspenso e a Central para aqui
+if (!souAdmin && !modoProfessor && !soEstudio) await pedirJustificativas();
 if (!ehAdmin && !modoProfessor) atualizarHud();
 // Academia nova ainda não ativada: o administrador geral cai nos "Primeiros passos" (a não ser que tenha escolhido "Fazer depois")
-if (ehAdmin && souSuper) {
+if (ehAdmin && souSuper && !soEstudio) {   // só com o Estúdio: a trilha (EVO, listas) não se aplica
   try {
     const trilha = await pTrilha;
     if (trilha && !trilha.configurada) {
@@ -495,8 +508,18 @@ temEstudio = (await pEstudio) === true;
 montarMenu();
 ligarAppCelular({ verComoConsultora: !!verComoId, verComoProfessor: !!verComoProf });   // 25/12/2026: "App no celular" no pé do menu (só com o app na loja)
 window.addEventListener('hashchange', navegar);
-if (!modoProfessor) {
+if (!modoProfessor && !soEstudio) {   // só com o Estúdio: sem listas, sem sino
   ligarSino();
   await atualizarSino(pAvisos);   // antes da 1ª tela: o quadro usa os avisos urgentes
 }
 await navegar();
+// 27/12/2026 (Asaas): cobrança vencida dentro dos 3 dias (ou Coordenador suspenso com o Estúdio em dia): a janela abre a cada entrada,
+// só para o gestor e os coordenadores (a equipe não paga). "Entendi" fecha; na próxima entrada ela volta.
+if (ehAdmin) {
+  const j = janelaAtraso(contaAbertura) || janelaCoordenadorSuspenso(contaAbertura);
+  if (j) {
+    const r = await modal(j.titulo, `<p>${esc(j.texto)}</p>`,
+      { acoes: [...(j.link ? [{ rotulo: 'Pagar agora', valor: 'pagar' }] : []), { rotulo: 'Entendi', valor: 'ok', classe: 'sec' }] });
+    if (r === 'pagar') window.open(j.link, '_blank', 'noopener');
+  }
+}

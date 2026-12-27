@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261226064256';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261227150346';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -106,4 +106,28 @@ export function linhasHistorico(lista) {
 // 25/12/2026 (auditoria ver mais #9): antes vinha do relógio em UTC (toISOString) e, das 21h do último dia em diante, já vinha o mês seguinte.
 export function mesDaCobranca(agora = new Date()) {
   return hojeSP(agora).slice(0, 7);
+}
+
+// 27/12/2026 (Asaas): situação de uma assinatura ligada (item de master_painel().asaas, 586) — hoje = 'AAAA-MM-DD' em São Paulo.
+// Em dia → verde; vencida dentro dos dias de tolerância → laranja com o dia em que suspende (vencimento + tolerância + 1, como no
+// banco); suspensa → vermelho; cancelada no Asaas → cinza, usando até a véspera do próximo vencimento (depois, só "Cancelada").
+const diaUTC = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`);
+const ddmm = (d) => diaUTC(d).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+const somarDias = (d, n) => { const x = diaUTC(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const diasEntre = (a, b) => Math.round((diaUTC(b) - diaUTC(a)) / 86400000);
+export function situacaoAsaas(item, hoje) {
+  if (item.suspensa_desde) {   // o painel manda o dia (AAAA-MM-DD); um horário completo vira o dia em São Paulo
+    const d = String(item.suspensa_desde).length === 10 ? item.suspensa_desde : new Date(item.suspensa_desde).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    return { texto: `Suspensa desde ${ddmm(d)}`, cor: 'vermelho' };
+  }
+  if (item.situacao && item.situacao !== 'ACTIVE') {
+    return item.proximo_vencimento && item.proximo_vencimento > hoje
+      ? { texto: `Cancelada — usa até ${ddmm(somarDias(item.proximo_vencimento, -1))}`, cor: 'cinza' }
+      : { texto: 'Cancelada', cor: 'cinza' };
+  }
+  if (item.vencida_desde) {
+    const n = diasEntre(item.vencida_desde, hoje);
+    return { texto: `Vencida há ${n} ${n === 1 ? 'dia' : 'dias'} — suspende ${ddmm(somarDias(item.vencida_desde, (item.dias_tolerancia ?? 3) + 1))}`, cor: 'laranja' };
+  }
+  return { texto: item.proximo_vencimento ? `Em dia até ${ddmm(item.proximo_vencimento)}` : 'Em dia', cor: 'verde' };
 }

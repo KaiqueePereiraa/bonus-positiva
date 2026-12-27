@@ -99,11 +99,12 @@ export function podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor } = {}) {
 }
 
 // Itens do menu, na ordem dos grupos. trilha: a academia ainda não foi ativada (mostra "Primeiros passos"). temTreinos: a academia
-// tem treinos lidos da EVO (mostra "Treinos dos alunos").
-export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false, temEstudio = false, ehProfessor = false } = {}) {
+// tem treinos lidos da EVO (mostra "Treinos dos alunos"). soEstudio: a academia comprou só o Estúdio, ou o Coordenador está suspenso (cobranca-regras.js).
+export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTreinos = false, temEstudio = false, ehProfessor = false, soEstudio = false } = {}) {
   const ordem = Object.keys(GRUPOS);
   return Object.entries(ROTAS)
     .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos) && (!r.soComEstudio || temEstudio))
+    .filter(([, r]) => !soEstudio || r.soComEstudio)   // 27/12/2026 (Asaas): academia só com o Estúdio vê só o Estúdio
     .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
     .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
 }

@@ -188,4 +188,5 @@ export const NOVIDADES = [
   { em: '2026-12-26', para: 'gestor', texto: 'No app, o "Precisa de você" da tela Hoje mostra até 5 avisos (antes só o primeiro); tocar num aviso abre a tela dele.' },
   { em: '2026-12-26', para: 'gestor', texto: 'Estúdio no app: o pedido e a resposta à produção aceitam fotos e vídeos escolhidos da galeria do celular.' },
   { em: '2026-12-26', para: 'todos', texto: 'A política de privacidade (versão 1.3) agora explica o app WasFit Hub e as fotos e vídeos enviados ao Estúdio, que são apagados 2 dias depois da entrega.' },
+  { em: '2026-12-27', para: 'gestor', texto: 'Cobrança pelo Asaas: cada academia vê só o que comprou (Coordenador, Estúdio ou os dois), com aviso de pagamento em atraso e 3 dias para pagar.' },
 ];

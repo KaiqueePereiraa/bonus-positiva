@@ -2,12 +2,12 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261226064256';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca } from './master-regras.js?v=20261226064256';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261226064256';
-import { podeVer } from './equipe-regras.js?v=20261226064256';
-import { montarEquipe } from './equipe.js?v=20261226064256';
-import { montarEstudio } from './estudio.js?v=20261226064256';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261227150346';
+import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas } from './master-regras.js?v=20261227150346';
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261227150346';
+import { podeVer } from './equipe-regras.js?v=20261227150346';
+import { montarEquipe } from './equipe.js?v=20261227150346';
+import { montarEstudio } from './estudio.js?v=20261227150346';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,44 +249,96 @@ $('nova-form').addEventListener('submit', async (e) => {
   } finally { botao.disabled = false; }
 });
 
-// ── Cobrança (Asaas ainda não conectado: o master cria a cobrança e marca como paga; paga = licença +1 mês e desbloqueia) ──
+// ── Cobrança ──
+// Sem assinatura do Asaas ligada: o master cria a cobrança e marca como paga (paga = licença +1 mês e desbloqueia).
+// 27/12/2026 (Asaas): com assinatura ligada, a situação vem do Asaas (conferência diária e aviso de pagamento) e a cobrança à mão some;
+// "Ligar ao Asaas" lê as assinaturas do WasFit Hub no Asaas (só leitura) e liga uma a esta academia; "Desligar" desfaz.
 const ST_COB = { pendente: ['amarelo', 'Pendente'], vencida: ['vermelho', 'Vencida'], paga: ['verde', 'Paga'], cancelada: ['inativa', 'Cancelada'] };
+const COR_ASAAS = { verde: 'verde', laranja: 'amarelo', vermelho: 'vermelho', cinza: 'inativa' };
+const CARREGANDO = (t) => `<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>${t}</span></span>`;   // 09/12: logo da WasFit em todo carregando
+const nomeDivisoes = (d = []) => (d.includes('coordenador') && d.includes('estudio') ? 'Coordenador + Estúdio' : d.includes('estudio') ? 'Estúdio' : d.includes('coordenador') ? 'Coordenador' : 'sem divisão');
+const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 async function cobrancaHtml(c) {
   const box = $('ed-cobranca');
   box.innerHTML = '<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando cobranças…</span></span>';   // 09/12: logo da WasFit em todo carregando
   const { data: lista, error } = await sb.rpc('master_cobrancas', { p_conta: c.id });
   const dm = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
   const mesQue = mesDaCobranca();   // 25/12/2026 (auditoria ver mais #9): o mês de hoje em São Paulo (antes, em UTC, virava às 21h do último dia)
-  box.innerHTML = `<h3 class="sub-titulo">Cobrança ${c.casa ? '<span class="dica">(sua academia não é cobrada nem bloqueada)</span>' : ''}</h3>
-    <p class="dica">O Asaas ainda não está conectado: crie a cobrança aqui e marque como paga quando o dinheiro entrar. Paga = licença vai um mês adiante e a academia é desbloqueada.
+  const asaas = Array.isArray(c.asaas) ? c.asaas : [];
+  const ligada = asaas.length > 0;
+  const cobreTudo = ['coordenador', 'estudio'].every((d) => asaas.some((x) => (x.divisoes || []).includes(d)));   // as duas divisões já ligadas: nada mais a ligar
+  const blocoAsaas = c.casa ? '' : `<h3 class="sub-titulo">Asaas</h3>
+    ${ligada ? `<ul class="cob-lista">${asaas.map((a) => {
+      const st = situacaoAsaas(a, hojeSP());
+      return `<li><span><b>${nomeDivisoes(a.divisoes)}</b> · ${reais(a.valor)}${a.ciclo === 'MONTHLY' ? '/mês' : ''} · <span class="dica">${esc(a.descricao)}</span></span>
+        <span><span class="saude ${COR_ASAAS[st.cor] || ''}">${esc(st.texto)}</span> <button class="btn sec" type="button" data-cob="asaas-desligar" data-id="${esc(a.id)}">Desligar</button></span></li>`;
+    }).join('')}</ul>` : '<p class="dica">Nenhuma assinatura do Asaas ligada a esta academia.</p>'}
+    ${c.wasbot ? `<p class="dica">App da WasFit (Wasbot): ${esc(c.wasbot)}</p>` : ''}
+    ${cobreTudo ? '' : '<div class="linha"><button class="btn sec" type="button" data-cob="asaas-ligar">Ligar ao Asaas</button></div>'}
+    <div id="asaas-escolher"></div>`;
+  const manual = ligada
+    ? `<p class="dica">Cobrada pelo Asaas: a situação vem do Asaas uma vez por dia e na hora em que o pagamento cai. Vencida há mais de ${c.dias_tolerancia ?? 3} dias = suspensa sozinha; paga = volta sozinha.</p>`
+    : `<p class="dica">Sem assinatura do Asaas ligada: crie a cobrança aqui e marque como paga quando o dinheiro entrar. Paga = licença vai um mês adiante e a academia é desbloqueada.
       Vencida há mais que a tolerância = academia bloqueada (vê "Acesso suspenso").</p>
     <div class="dupla"><label class="campo">Dia do vencimento<input id="cb-dia" type="number" min="1" max="28" value="${c.dia_vencimento ?? 10}"></label>
-      <label class="campo">Tolerância (dias)<input id="cb-tol" type="number" min="0" max="60" value="${c.dias_tolerancia ?? 10}"></label></div>
+      <label class="campo">Tolerância (dias)<input id="cb-tol" type="number" min="0" max="60" value="${c.dias_tolerancia ?? 3}"></label></div>
     <label class="campo checkbox"><input id="cb-auto" type="checkbox" ${c.cobranca_automatica ? 'checked' : ''}> Gerar a cobrança do mês seguinte sozinha (10 dias antes)</label>
     <div class="linha"><button class="btn sec" type="button" data-cob="salvar-regra">Salvar regra</button>
       <label class="campo" style="flex-direction:row;align-items:center;gap:6px">Mês<input id="cb-mes" type="month" value="${mesQue}"></label>
-      <button class="btn sec" type="button" data-cob="nova">Nova cobrança</button></div>
+      <button class="btn sec" type="button" data-cob="nova">Nova cobrança</button></div>`;
+  box.innerHTML = `<h3 class="sub-titulo">Cobrança ${c.casa ? '<span class="dica">(sua academia não é cobrada nem bloqueada)</span>' : ''}</h3>
+    ${blocoAsaas}${manual}
     ${error ? `<p class="msg">${esc(error.message)}</p>` : (lista || []).length ? `<ul class="cob-lista">${lista.map((b) => {
       const [cor, rot] = ST_COB[b.status] || ['', b.status];
-      return `<li><span><b>${esc(b.referencia.slice(5, 7))}/${esc(b.referencia.slice(0, 4))}</b> · ${reais(b.valor)} · vence ${dm(b.vencimento)}${b.pago_em ? ` · paga em ${dm(b.pago_em)}` : ''}</span>
-        <span><span class="saude ${cor}">${rot}</span>${b.status === 'paga' || b.status === 'cancelada' ? '' : ` <button class="btn sec" type="button" data-cob="paga" data-id="${b.id}">Marcar paga</button> <button class="btn sec" type="button" data-cob="cancelada" data-id="${b.id}">Cancelar</button>`}</span></li>`;
+      const doAsaas = b.origem === 'asaas';
+      return `<li><span><b>${esc(b.referencia.slice(5, 7))}/${esc(b.referencia.slice(0, 4))}</b> · ${reais(b.valor)} · vence ${dm(b.vencimento)}${b.pago_em ? ` · paga em ${dm(b.pago_em)}` : ''}${doAsaas ? ' · <span class="dica">Asaas</span>' : ''}</span>
+        <span><span class="saude ${cor}">${rot}</span>${doAsaas || ligada || b.status === 'paga' || b.status === 'cancelada' ? '' : ` <button class="btn sec" type="button" data-cob="paga" data-id="${b.id}">Marcar paga</button> <button class="btn sec" type="button" data-cob="cancelada" data-id="${b.id}">Cancelar</button>`}</span></li>`;
     }).join('')}</ul>` : '<p class="dica">Nenhuma cobrança ainda.</p>'}`;
+  const recarregar = async () => {
+    await carregar();
+    const atual = contas.find((x) => x.id === c.id) || c;
+    Object.assign(c, atual);
+    await cobrancaHtml(c);
+  };
   box.onclick = async (e) => {
     const b = e.target.closest('[data-cob]');
     if (!b) return;
+    if (b.dataset.cob === 'asaas-desligar' && !confirm(`Desligar esta assinatura do Asaas de ${c.nome}? A academia volta a ser cobrada à mão, e o acesso volta se estava suspenso por ela.`)) return;
     b.disabled = true;
     try {
+      if (b.dataset.cob === 'asaas-ligar') { await escolherAssinatura(c, b); return; }
       let r;
-      if (b.dataset.cob === 'salvar-regra') r = await sb.rpc('master_conta_cobranca', { p_conta: c.id, p_dia: +$('cb-dia').value || 10, p_tolerancia: +$('cb-tol').value || 0, p_automatica: $('cb-auto').checked });
+      if (b.dataset.cob === 'asaas-escolher') r = await sb.rpc('master_asaas_ligar', { p_conta: c.id, p_assinatura: b.dataset.id });
+      else if (b.dataset.cob === 'asaas-desligar') r = await sb.rpc('master_asaas_desligar', { p_assinatura: b.dataset.id });
+      else if (b.dataset.cob === 'salvar-regra') r = await sb.rpc('master_conta_cobranca', { p_conta: c.id, p_dia: +$('cb-dia').value || 10, p_tolerancia: +$('cb-tol').value || 0, p_automatica: $('cb-auto').checked });
       else if (b.dataset.cob === 'nova') r = await sb.rpc('master_cobranca_criar', { p_conta: c.id, p_referencia: `${$('cb-mes').value}-01` });
       else r = await sb.rpc('master_cobranca_status', { p_id: b.dataset.id, p_status: b.dataset.cob });
       if (r.error) throw r.error;
-      await carregar();
-      const atual = contas.find((x) => x.id === c.id) || c;
-      Object.assign(c, atual);
-      await cobrancaHtml(c);
+      await recarregar();
     } catch (err) { $('msg').textContent = err?.message || 'Não foi possível.'; b.disabled = false; }
   };
+}
+
+// "Ligar ao Asaas": lê de novo as assinaturas no Asaas (função asaas, só leitura) e mostra as do WasFit Hub ainda sem academia.
+// As sem divisão na descrição aparecem apagadas, com o motivo. Se a leitura falhar, mostra a lista da última leitura.
+async function escolherAssinatura(c, botao) {
+  const alvo = $('asaas-escolher');
+  alvo.innerHTML = CARREGANDO('Lendo o Asaas…');
+  let aviso = '';
+  try {
+    const { error } = await sb.functions.invoke('asaas', { body: { acao: 'atualizar' } });
+    if (error) aviso = 'Não foi possível ler o Asaas agora. A lista abaixo é a da última leitura.';
+  } catch { aviso = 'Não foi possível ler o Asaas agora. A lista abaixo é a da última leitura.'; }
+  const { data, error } = await sb.rpc('master_asaas_assinaturas');
+  botao.disabled = false;
+  if (error) { alvo.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+  const livres = (data || []).filter((a) => !a.conta_id);
+  const linha = (a) => `<li style="${a.pode_ligar ? '' : 'opacity:.55'}"><span><b>${esc(a.cliente_nome || 'Cliente sem nome')}</b> · ${esc(a.descricao || '—')} · ${reais(a.valor)}${a.ciclo === 'MONTHLY' ? '/mês' : ''}${a.situacao !== 'ACTIVE' ? ' · <span class="dica">cancelada no Asaas</span>' : ''}</span>
+    <span>${a.pode_ligar ? `<button class="btn sec" type="button" data-cob="asaas-escolher" data-id="${esc(a.id)}">Ligar a esta academia</button>`
+      : `<span class="dica">${a.situacao === 'DELETED' ? 'Apagada no Asaas.' : 'A descrição precisa ter Coordenador e/ou Estúdio.'}</span>`}</span></li>`;
+  alvo.innerHTML = `${aviso ? `<p class="msg">${aviso}</p>` : ''}${!(data || []).length ? '<p class="dica">Nenhuma assinatura WasFit Hub no Asaas ainda.</p>'
+    : !livres.length ? '<p class="dica">Todas as assinaturas do WasFit Hub no Asaas já estão ligadas a uma academia.</p>'
+    : `<p class="dica">Escolha a assinatura de ${esc(c.nome)}:</p><ul class="cob-lista">${livres.map(linha).join('')}</ul>`}`;
 }
 
 $('hist-meses').addEventListener('change', () => { if (pode.editar) historico(); });

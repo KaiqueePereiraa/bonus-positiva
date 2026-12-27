@@ -1,12 +1,12 @@
 // Ponto no celular da recepção (tarefas/ponto.html, 11/12/2026). Fala só com a função "ponto" (sem login); quem vale é o celular
 // ativado (chave guardada aqui; no banco só o hash). Regras puras em ponto-regras.js. A hora da batida é a do servidor; sem internet,
 // a batida fica numa fila (IndexedDB) com a foto e a hora do celular e sobe sozinha quando a internet volta.
-import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261226064256';
-import { carregando, esc } from './ui.js?v=20261226064256';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../shared/config.js?v=20261227150346';
+import { carregando, esc } from './ui.js?v=20261227150346';
 import {
   TIPOS, textoTipo, digitar, codigoAtivacao, chaveDeBytes, decidirFoto, itemFila, pedidoSincronizar, respostaDaFila, podeTentarDetector,
-  mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO, textoVolta,
-} from './ponto-regras.js?v=20261226064256';
+  mensagemErro, textoRelogio, textoData, textoFila, TAM_CODIGO, textoVolta, telaDoEstado,
+} from './ponto-regras.js?v=20261227150346';
 
 const URL_FUNCAO = `${SUPABASE_URL}/functions/v1/ponto`;
 const GUARDA = 'wasfit_ponto';   // { id, chave, unidade, academia } — o celular ativado
@@ -19,7 +19,7 @@ const FONTES_ROSTO = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const telas = ['tela-inicio', 'tela-ativar', 'tela-teclado', 'tela-tipo', 'tela-foto', 'tela-enviando', 'tela-ok'];
+const telas = ['tela-inicio', 'tela-ativar', 'tela-teclado', 'tela-tipo', 'tela-foto', 'tela-enviando', 'tela-ok', 'tela-suspensa'];
 function mostrar(id) { for (const t of telas) $(t).hidden = t !== id; }
 
 let quiosque = null;
@@ -92,6 +92,13 @@ async function mostrarFila() {
 }
 
 // ── ativação ──
+// 27/12/2026 (Asaas): academia suspensa → aviso em tela cheia, sem teclado; o pagamento caiu → volta ao teclado sozinho.
+// A fila de batidas feitas sem internet continua subindo (sincronizar), e o banco aceita as feitas antes da suspensão.
+function aplicarEstado(r) {
+  const t = telaDoEstado(r);
+  if (t?.tela === 'suspensa') { $('suspensa-texto').textContent = t.texto; mostrar('tela-suspensa'); }
+  else if (t?.tela === 'teclado' && !$('tela-suspensa').hidden) aoTeclado();
+}
 function desativado() {
   localStorage.removeItem(GUARDA);
   quiosque = null;
@@ -361,6 +368,7 @@ async function entrar() {
   try {
     const r = await chamar({ acao: 'estado', quiosque: quiosque.id, chave: quiosque.chave });
     if (!r.ok && r.erro === 'aparelho') return desativado();
+    aplicarEstado(r);   // 27/12/2026: academia suspensa → aviso no lugar do teclado
     if (r.ok) {
       quiosque.unidade = r.unidade || quiosque.unidade; quiosque.academia = r.academia || quiosque.academia;
       localStorage.setItem(GUARDA, JSON.stringify(quiosque));
@@ -387,10 +395,10 @@ window.addEventListener('offline', () => mostrarFila());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { telaAcesa(); if (quiosque) sincronizar(); } });
 setInterval(relogio, 1000);
 setInterval(() => { if (quiosque) sincronizar(); }, 60000);
-// a cada 5 min confere se o celular ainda está ativado (o gestor pode desativar)
+// a cada 5 min confere se o celular ainda está ativado (o gestor pode desativar) e se a academia está suspensa (27/12/2026, Asaas)
 setInterval(async () => {
-  if (!quiosque || $('tela-teclado').hidden) return;   // só com o teclado na tela (nunca no meio de uma batida)
-  try { const r = await chamar({ acao: 'estado', quiosque: quiosque.id, chave: quiosque.chave }); if (!r.ok && r.erro === 'aparelho') desativado(); } catch { /* sem internet */ }
+  if (!quiosque || ($('tela-teclado').hidden && $('tela-suspensa').hidden)) return;   // só com o teclado ou o aviso na tela (nunca no meio de uma batida)
+  try { const r = await chamar({ acao: 'estado', quiosque: quiosque.id, chave: quiosque.chave }); if (!r.ok && r.erro === 'aparelho') desativado(); else aplicarEstado(r); } catch { /* sem internet */ }
 }, 300000);
 
 // 11/12/2026: cópia desta página para abrir mesmo sem internet (sw-ponto.js vale só para ponto.html; a Central não muda).
