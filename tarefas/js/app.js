@@ -1,19 +1,19 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261228112829';
-import * as dados from './dados.js?v=20261228112829';
-import { seloLicenca } from './conta-regras.js?v=20261228112829';
-import { hojeSP } from './regras.js?v=20261228112829';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261228112829';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE, NOMES_CONTROLE } from './ui.js?v=20261228112829';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261228112829';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261228112829';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261228112829';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu, tituloContador } from './menu-regras.js?v=20261228112829';
-import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso, janelaVenceLogo, chaveVenceLogo } from './cobranca-regras.js?v=20261228112829';
-import { avisoEmpresa } from './cnpj-regras.js?v=20261228112829';
-import { consultoraVeComparacao } from './comparacao.js?v=20261228112829';
-import { ligarAppCelular } from './app-celular.js?v=20261228112829';
-import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261228112829';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261228114256';
+import * as dados from './dados.js?v=20261228114256';
+import { seloLicenca } from './conta-regras.js?v=20261228114256';
+import { hojeSP } from './regras.js?v=20261228114256';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261228114256';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE, NOMES_CONTROLE } from './ui.js?v=20261228114256';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261228114256';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261228114256';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261228114256';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu, tituloContador } from './menu-regras.js?v=20261228114256';
+import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso, janelaVenceLogo, chaveVenceLogo } from './cobranca-regras.js?v=20261228114256';
+import { avisoEmpresa } from './cnpj-regras.js?v=20261228114256';
+import { consultoraVeComparacao } from './comparacao.js?v=20261228114256';
+import { ligarAppCelular } from './app-celular.js?v=20261228114256';
+import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261228114256';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -312,7 +312,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261228112829`);
+    const tela = await import(`./telas/${modulo}.js?v=20261228114256`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -418,7 +418,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261228112829`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261228114256`).catch(() => {});
 }
 try {
   await carregarBase();
@@ -557,5 +557,5 @@ if (ehAdmin) {
 // 640 (28/12/2026): Avisos do master ("Aviso da WasFit", ex.: manutenção geral) para quem a WasFit escolheu, em toda entrada até a
 // pessoa clicar em "Entendi" (ou a cada entrada, se o aviso pedir). O banco escolhe por academia e papel; o "ver como" não recebe.
 if (!verComoId && !verComoProf) {
-  try { await (await import('./avisos-wasfit.js?v=20261228112829')).mostrarAvisosWasfit(); } catch { /* sem o aviso, a Central segue */ }
+  try { await (await import('./avisos-wasfit.js?v=20261228114256')).mostrarAvisosWasfit(); } catch { /* sem o aviso, a Central segue */ }
 }

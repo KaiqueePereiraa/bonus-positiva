@@ -5,11 +5,11 @@
 <script>/* 25/12/2026: aberto sem o cadeado (http://) no wasfit.com.br, pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && /(^|\.)wasfit\.com\.br$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrar — WasFit Hub</title>
-<link rel="icon" href="assets/wasfit/favicon-64.png">
+<link rel="icon" type="image/svg+xml" href="assets/wasfit/wasfit-favicon.svg"><link rel="icon" type="image/png" href="assets/wasfit/favicon-64.png">
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261228112829">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Work+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/marca.css?v=20261228114256">
 <script>window.__hashInicial = location.hash;</script>
 <style>
 #tela{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--fundo);position:relative;overflow:hidden;padding:24px}
@@ -37,7 +37,7 @@
 .olho .fechado{display:none}
 .olho[aria-pressed="true"] .aberto{display:none}
 .olho[aria-pressed="true"] .fechado{display:block}
-.btn{width:100%;padding:13px;background:var(--primaria);color:var(--primaria-texto);border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:8px;transition:background .2s,transform .2s}
+.btn{width:100%;padding:13px;background:var(--grad-brand);color:var(--primaria-texto);border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:8px;transition:background .2s,transform .2s}
 .btn:hover{background:oklch(.78 .18 160.5);transform:translateY(-1px)}
 .btn:disabled{opacity:.6;cursor:wait;transform:none}
 .link{display:block;margin:20px auto 0;background:none;border:none;color:var(--primaria-forte);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}
@@ -63,8 +63,8 @@
   </button>
   <div class="caixa" id="caixa">
     <div class="topo">
-      <img class="marca-wasfit so-claro" src="assets/wasfit/wasfit-logo-light.webp" alt="WasFit">
-      <img class="marca-wasfit so-escuro" src="assets/wasfit/wasfit-logo-dark.webp" alt="WasFit">
+      <img class="marca-wasfit so-claro" src="assets/wasfit/wasfit-logo-deitado-fundo-claro.svg" alt="WasFit">
+      <img class="marca-wasfit so-escuro" src="assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit">
       <h1 id="titulo">Entrar no WasFit Hub</h1>
       <p id="subtitulo" hidden></p>
       <div class="traco"></div>
@@ -108,8 +108,8 @@
 </main>
 
 <script type="module">
-import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261228112829';
-import { telaSuspensa } from './tarefas/js/cobranca-regras.js?v=20261228112829';
+import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261228114256';
+import { telaSuspensa } from './tarefas/js/cobranca-regras.js?v=20261228114256';
 
 const $ = (id) => document.getElementById(id);
 const telas = ['form-login', 'form-esqueci', 'form-nova', 'sem-acesso', 'carregando'];

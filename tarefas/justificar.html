@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Justificar falta — WasFit</title>
-<link rel="icon" href="../assets/wasfit/favicon-64.png">
+<link rel="icon" type="image/svg+xml" href="../assets/wasfit/wasfit-favicon.svg"><link rel="icon" type="image/png" href="../assets/wasfit/favicon-64.png">
 <!-- Justificativa de falta (16/12/2026, Kaique: "caso o colaborador faltar, ele recebe uma mensagem com um link para subir o atestado
      ou o documento que justifique a falta, ou falar que não tem"). Abre pelo link do WhatsApp, sem senha: quem vale é o código depois
      do "#" (nunca vai para o servidor do site). Fala só com a função "ponto-justificar". Nunca mostra o documento de volta. -->
 <link rel="preconnect" href="https://rolmzfaaivyhycugljlm.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261228112829">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Work+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/marca.css?v=20261228114256">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
@@ -77,7 +77,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-erro" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"></div>
     <div class="selo atencao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
     <h2 id="erro-titulo">Link fechado</h2>
     <p class="sub" id="erro-texto"></p>
@@ -87,7 +87,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-escolha" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"><span class="academia"></span></div>
     <h2 id="esc-ola"></h2>
     <p class="sub" id="esc-dias"></p>
     <p class="prazo" id="esc-prazo"></p>
@@ -102,7 +102,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-doc" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"><span class="academia"></span></div>
     <h2>Seu documento</h2>
     <fieldset class="tipos" id="doc-tipos"><legend class="sub" style="margin-bottom:8px">Qual é o documento?</legend></fieldset>
     <h3>Foto ou arquivo</h3>
@@ -122,7 +122,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-sem" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"><span class="academia"></span></div>
     <h2>Faltei e não tenho documento</h2>
     <p class="sub">A falta fica registrada e a coordenação é avisada.</p>
     <label class="campo">Quer explicar o que aconteceu? (opcional)<textarea id="sem-texto" maxlength="500"></textarea></label>
@@ -134,7 +134,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-esqueci" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"><span class="academia"></span></div>
     <h2>Vim e esqueci de bater</h2>
     <p class="sub">Diga a hora que chegou e a que saiu. Vira um pedido de correção do ponto para a coordenação aprovar.</p>
     <div id="esq-turnos" class="escolhas"></div>
@@ -147,7 +147,7 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
 
 <section class="tela" id="tela-situacao" hidden>
   <div class="coluna">
-    <div class="topo"><img src="../assets/wasfit/wasfit-logo-dark.webp" alt="WasFit"><span class="academia"></span></div>
+    <div class="topo"><img src="../assets/wasfit/wasfit-logo-deitado-fundo-escuro.svg" alt="WasFit"><span class="academia"></span></div>
     <div class="selo" id="sit-selo"></div>
     <h2 id="sit-titulo"></h2>
     <p class="sub" id="sit-dias"></p>
@@ -157,6 +157,6 @@ h3{font-size:16px;font-weight:700;margin-top:6px}
   </div>
 </section>
 
-<script type="module" src="js/justificar.js?v=20261228112829"></script>
+<script type="module" src="js/justificar.js?v=20261228114256"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
-import { esc } from './ui.js?v=20261228112829';
-import { semFormula } from './planilha-segura.js?v=20261228112829';
-import { carregarExcel } from './bibliotecas.js?v=20261228112829';   // 09/12/2026: baixada só na hora de gerar o Excel
+import { esc } from './ui.js?v=20261228114256';
+import { semFormula } from './planilha-segura.js?v=20261228114256';
+import { carregarExcel } from './bibliotecas.js?v=20261228114256';   // 09/12/2026: baixada só na hora de gerar o Excel
 
 function baixar(blob, nome) {
   const a = document.createElement('a');
@@ -50,28 +50,28 @@ export function pdf(titulo, corpoHtml) {
   const w = window.open('', '_blank');
   if (!w) { alert('Permita pop-ups para gerar o PDF.'); return; }
   w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Work+Sans:wght@400..700&display=swap" rel="stylesheet">
   <style>
     @page{size:A4;margin:14mm}
     *{box-sizing:border-box}
-    body{font-family:'Geist',system-ui,sans-serif;color:#212B37;font-size:11px;margin:0}
-    header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #22C58B;padding-bottom:10px;margin-bottom:16px}
+    body{font-family:'Work Sans',system-ui,sans-serif;color:#0B1726;font-size:11px;margin:0}
+    header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #15EA9E;padding-bottom:10px;margin-bottom:16px}
     header img{height:38px}
-    header h1{font-size:18px;font-weight:700;margin:0}
-    header p{margin:2px 0 0;color:#788192}
-    h2{font-size:13px;font-weight:700;margin:18px 0 8px;break-after:avoid}
+    header h1{font-family:'Chakra Petch','Work Sans',sans-serif;font-size:18px;font-weight:700;margin:0;color:#0D1827}
+    header p{margin:2px 0 0;color:#475569}
+    h2{font-family:'Chakra Petch','Work Sans',sans-serif;font-size:13px;font-weight:700;margin:18px 0 8px;break-after:avoid;color:#0D1827}
     .numeros{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-    .numero{border:1px solid #E3E7EC;border-radius:8px;padding:8px}
-    .numero small{display:block;font-size:9px;text-transform:uppercase;color:#788192;font-weight:800}
-    .numero b{font-size:18px}
+    .numero{border:1px solid #D3EAF3;border-radius:10px;padding:8px}
+    .numero small{display:block;font-size:9px;text-transform:uppercase;color:#475569;font-weight:600}
+    .numero b{font-family:'Chakra Petch','Work Sans',sans-serif;font-size:18px;color:#0D1827}
     table{width:100%;border-collapse:collapse;margin-bottom:8px}
-    th{text-align:left;font-size:9px;text-transform:uppercase;color:#788192;border-bottom:2px solid #E3E7EC;padding:5px 6px}
-    td{border-bottom:1px solid #E3E7EC;padding:5px 6px}
+    th{text-align:left;font-size:9px;text-transform:uppercase;color:#475569;border-bottom:2px solid #D3EAF3;padding:5px 6px}
+    td{border-bottom:1px solid #D3EAF3;padding:5px 6px;font-variant-numeric:tabular-nums}
     tr{break-inside:avoid}
     img.grafico{width:100%;max-height:260px;object-fit:contain}
-    .insight{border:1px solid #E3E7EC;border-radius:6px;padding:6px 10px;margin-bottom:6px;background:#F7F9FB}
-    .insight small{display:block;color:#788192}
-    footer{margin-top:20px;color:#788192;font-size:9px}
+    .insight{border:1px solid #D3EAF3;border-radius:10px;padding:6px 10px;margin-bottom:6px;background:#ECF6F9}
+    .insight small{display:block;color:#475569}
+    footer{margin-top:20px;color:#475569;font-size:9px}
   </style></head><body>${corpoHtml}
   <footer>Gerado pelo WasFit Hub em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</footer>
   <script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);

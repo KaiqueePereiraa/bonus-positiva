@@ -2,7 +2,7 @@
 // marcas finas, grade discreta e tooltip no passar do mouse.
 // 09/12/2026 (velocidade): o Chart.js não vem mais em toda abertura da Central; é baixado aqui, quando uma tela com gráfico
 // importa este arquivo. Sem internet para a biblioteca, a tela abre normal e só o gráfico fica em branco.
-import { carregarGraficos } from './bibliotecas.js?v=20261228112829';
+import { carregarGraficos } from './bibliotecas.js?v=20261228114256';
 await carregarGraficos().catch((e) => console.warn(e));
 
 // Cores da WasFit, claras ou escuras conforme o tema na hora de desenhar
@@ -10,7 +10,7 @@ const escuro = () => document.documentElement.dataset.tema === 'escuro';
 const C = () => (escuro()
   ? { cor: '#3B82F6', destaque: '#2EE6A0', tinta: '#EDEDED', muda: '#9A9A9A', grade: '#2E2E2E', dica: '#262626' }
   : { cor: '#2563EB', destaque: '#16B981', tinta: '#1A1D23', muda: '#6B7080', grade: '#EBEBEB', dica: '#1A1D23' });
-const FONTE = 'Geist';
+const FONTE = 'Work Sans';
 const ativos = new WeakMap();
 
 function criar(canvas, config) {

@@ -1,38 +1,50 @@
-/* Identidade WasFit (26/11/2026) — a plataforma é da WasFit; a academia (ex.: Positiva) aparece pelo nome/logo da conta.
-   Tokens iguais aos do app.wasfit.com.br (Geist, verde-água oklch(.828 .183 160.5), cinzas neutros), com modo claro e escuro:
-   o modo escuro vale quando <html data-tema="escuro">. Os nomes antigos (--dark, --white, --navy...) continuam existindo e
-   apontam para os novos, então as telas mudam de tema sozinhas. */
+/* Identidade WasFit — Manual da Marca 2026 (aprovado pelo Kaique em 24/12/2026; aplicado na Central em 28/12/2026, Rodada 2 do
+   Felipe): as mesmas cores do app (claro "piscina de dia", escuro "água à noite"), Chakra Petch 700 nos títulos e números,
+   Work Sans no texto, cantos 20/14 e sombra suave. O modo escuro vale quando <html data-tema="escuro">. Os nomes antigos
+   (--dark, --white, --navy...) continuam existindo e apontam para os novos, então as telas mudam de tema sozinhas.
+   Papel de cada verde: --primaria = fundo de botão/selo (texto escuro por cima, nos dois temas); --primaria-forte = texto e
+   link verde (#056B48 no claro, #15EA9E no escuro). Cor tem um sentido só: vermelho = agir, âmbar = acompanhar, verde = destaque
+   ou número que abre lista; o "no padrão" (antigo azul) é neutro. */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   /* semânticos — modo claro */
-  --texto:oklch(14% .004 265);--superficie:#fff;--fundo:oklch(98.5% 0 0);--borda:oklch(90.5% 0 0);--suave:oklch(50% .01 260);
-  --muted:oklch(95.5% 0 0);--primaria:oklch(.828 .183 160.5);--primaria-forte:oklch(.5 .12 160.5);--primaria-texto:oklch(.218 0 0);
-  --lateral:oklch(97.8% 0 0);--lateral-texto:oklch(30% .008 265);--lateral-ativo:oklch(.93 .008 253.9);
-  --titulo:oklch(22% .01 265);
+  --texto:#0B1726;--superficie:#FFFFFF;--fundo:#E8F3F8;--borda:rgba(11,23,38,.12);--suave:#3E4C5C;--legenda:#475569;
+  --muted:#ECF6F9;--topo:#D3EAF3;--primaria:#15EA9E;--primaria-forte:#056B48;--primaria-texto:#06231A;
+  --limao:#4F8A14;--brilho:#2F7FA3;
+  --aviso-fundo:color-mix(in oklch,#F5B14C 16%,#FFFFFF);--aviso-borda:color-mix(in oklch,#F5B14C 55%,transparent);
+  --lateral:#D3EAF3;--lateral-texto:#3E4C5C;--lateral-ativo:#FFFFFF;
+  --titulo:#0D1827;
   /* nomes antigos → novos */
   --dark:var(--texto);--white:var(--superficie);--bg:var(--fundo);--card:var(--superficie);--line:var(--borda);--mid:var(--suave);
-  --navy:var(--titulo);--green:var(--primaria);--green-deep:var(--primaria-forte);--gray:oklch(62% 0 0);
-  --danger:oklch(57.7% .245 27.325);--warning:oklch(72% .17 58);--success:oklch(62% .155 155);--info:oklch(58% .19 258);
-  /* texto colorido (selos, setas ▲▼, avisos): versões que passam de 4,5:1 sobre o fundo — revisão de contraste 26/11 */
-  --texto-perigo:oklch(48% .2 27.3);--texto-aviso:oklch(48% .13 58);--texto-sucesso:oklch(48% .12 155);--texto-info:oklch(48% .19 258);
-  --texto-sobre-escuro:oklch(78% .01 250);
+  --navy:var(--titulo);--green:var(--primaria);--green-deep:var(--primaria-forte);--gray:#9AAABD;
+  --danger:#B3000B;--warning:#914600;--success:#0A9E6A;--info:#3E4C5C;
+  /* texto colorido (selos, setas ▲▼, avisos): passam de 4,5:1 sobre o fundo e sobre o cartão */
+  --texto-perigo:#B3000B;--texto-aviso:#914600;--texto-sucesso:#056B48;--texto-info:#3E4C5C;
+  --texto-sobre-escuro:#BAC7D4;
   --grad-brand:linear-gradient(100deg,#15EA9E 0%,#9EEA4E 100%);
   --grad-dark:linear-gradient(135deg,#0D1827 0%,#13283D 100%);
-  --radius:14px;--shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px -1px rgba(0,0,0,.07);
-  --fonte:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --radius:20px;--radius-p:14px;
+  --shadow:0 1px 2px rgba(11,23,38,.05),0 8px 24px -12px rgba(11,23,38,.16);
+  --fonte:'Work Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fonte-titulo:'Chakra Petch','Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:light;
 }
 :root[data-tema="escuro"]{
-  --texto:oklch(93.5% 0 0);--superficie:oklch(19% 0 0);--fundo:oklch(15% 0 0);--borda:oklch(27.5% 0 0);--suave:oklch(64% 0 0);
-  --muted:oklch(23% 0 0);--primaria-forte:oklch(.8 .17 160.5);
-  --lateral:oklch(15% 0 0);--lateral-texto:oklch(82% 0 0);--lateral-ativo:oklch(25.2% 0 0);
-  --titulo:oklch(90% 0 0);--gray:oklch(42% 0 0);
-  --texto-perigo:oklch(70% .19 27.3);--texto-aviso:var(--warning);--texto-sucesso:oklch(75% .15 155);--texto-info:oklch(72% .14 258);
-  --shadow:0 1px 2px rgba(0,0,0,.4);
+  --texto:#E4ECF4;--superficie:#0F1E30;--fundo:#04121B;--borda:rgba(169,184,200,.16);--suave:#BAC7D4;--legenda:#9AAABD;
+  --muted:#13283D;--topo:#0D1827;--primaria-forte:#15EA9E;
+  --limao:#BEF575;
+  --aviso-fundo:color-mix(in oklch,#F5B14C 10%,#0F1E30);--aviso-borda:color-mix(in oklch,#F5B14C 40%,transparent);
+  --lateral:#0D1827;--lateral-texto:#BAC7D4;--lateral-ativo:#13283D;
+  --titulo:#E4ECF4;--gray:#475569;
+  --danger:#FF8A7A;--warning:#F5B14C;--success:#15EA9E;--info:#9AAABD;
+  --texto-perigo:#FF8A7A;--texto-aviso:#F5B14C;--texto-sucesso:#15EA9E;--texto-info:#BAC7D4;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.6);
   color-scheme:dark;
 }
 html,body{background:var(--fundo)}
 body{font-family:var(--fonte);color:var(--texto);min-height:100vh;-webkit-font-smoothing:antialiased}
+/* títulos e números grandes: Chakra Petch 700, sem itálico (Manual 2026, pág. 10) */
+h1,h2,h3{font-family:var(--fonte-titulo);font-weight:700;font-style:normal}
 button,input,select,textarea{font-family:inherit}
 .logo-img{display:block;object-fit:contain}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

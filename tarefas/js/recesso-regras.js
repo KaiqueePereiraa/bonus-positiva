@@ -64,6 +64,28 @@ export function faixaPainel(recessos) {
   });
 }
 
+// 28/12/2026 (Rodada 2 do Felipe, visual novo): número zerado de quem está fora ganha "pausado no recesso · volta DD/MM" em vez
+// de um zero sem contexto. Só o que está acontecendo agora; unidade só quando a equipe inteira dela está fora (unidades_paradas,
+// 642) — num grupo de unidades, quando todas estão. Pessoa em dois recessos ao mesmo tempo: vale a volta mais tarde.
+export function pausasDoRecesso(recessos) {
+  const cons = new Map(); const uns = new Map();
+  const guardar = (m, id, fim, nome) => { const a = m.get(id); if (!a || fim > a.fim) m.set(id, { fim, nome }); };
+  for (const r of recessos || []) {
+    if (!r?.agora || !r.fim) continue;
+    (r.consultora_ids || []).forEach((id) => guardar(cons, id, r.fim, r.nome));
+    (r.unidades_paradas || []).forEach((id) => guardar(uns, id, r.fim, r.nome));
+  }
+  const texto = (x) => `pausado ${/f[ée]rias/i.test(x.nome || '') ? 'nas férias' : 'no recesso'} · volta ${ddmm(voltaDe(x.fim))}`;
+  return {
+    consultora: (id) => (cons.has(id) ? texto(cons.get(id)) : null),
+    unidade: (ids) => {
+      const lista = (ids || []).map((id) => uns.get(id));
+      if (!lista.length || lista.some((x) => !x)) return null;
+      return texto(lista.reduce((a, b) => (b.fim > a.fim ? b : a)));
+    },
+  };
+}
+
 // campos do modal (ui.js modal com ler: true): r-nome, r-inicio, r-fim, r-listas e p-<id> de cada pessoa
 export function lerFormRecesso(campos, pessoas) {
   const inicio = campos['r-inicio'] || ''; const fim = campos['r-fim'] || '';

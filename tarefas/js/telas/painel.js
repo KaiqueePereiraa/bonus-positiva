@@ -1,23 +1,23 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261228112829';
-import * as dados from '../dados.js?v=20261228112829';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, ehCelular, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261228112829';
-import { somarDias, semanaDe } from '../regras.js?v=20261228112829';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261228114256';
+import * as dados from '../dados.js?v=20261228114256';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, ehCelular, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261228114256';
+import { somarDias, semanaDe } from '../regras.js?v=20261228114256';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261228112829';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261228112829';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261228114256';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261228114256';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261228112829';
-import { cliqueProfessor, copiarRecado } from './_atencao.js?v=20261228112829';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261228112829';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261228114256';
+import { cliqueProfessor, copiarRecado } from './_atencao.js?v=20261228114256';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261228114256';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
   CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
-  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261228112829';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261228112829';
-import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228112829';
-import { faixaPainel } from '../recesso-regras.js?v=20261228112829';
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261228114256';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261228114256';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228114256';
+import { faixaPainel, pausasDoRecesso } from '../recesso-regras.js?v=20261228114256';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -68,7 +68,7 @@ export async function render(el, ctx) {
       <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Oportunidades</th><th>Vendas</th><th>Conversão</th><th>Situação</th></tr></thead><tbody>
       ${mes.map((u) => { const [cor, rot] = SIT[u.situacao]; return `<tr><td class="nome">${esc(u.nome)}</td>
         <td>${nc(u.atual?.oportunidades ?? 0, 'oportunidades', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.oportunidades ?? 0, 'oportunidades', 'anterior', u.unidades)}</span></td>
-        <td>${nc(u.atual?.vendas ?? 0, 'vendas', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.vendas ?? 0, 'vendas', 'anterior', u.unidades)}</span></td>
+        <td${(u.atual?.vendas ?? 0) ? '' : ` data-pausa-un="${esc((u.unidades || []).join(','))}"`}>${nc(u.atual?.vendas ?? 0, 'vendas', 'atual', u.unidades)}<span class="sub">antes ${nc(u.anterior?.vendas ?? 0, 'vendas', 'anterior', u.unidades)}</span></td>
         <td><b>${pc(u.taxa)}</b><span class="sub">antes ${pc(u.taxaAnt)}</span></td>
         <td><span class="selo ${cor}">${rot}</span><span class="sub">${esc(u.diagnostico)}</span></td></tr>`; }).join('')}
       </tbody></table></div>
@@ -84,10 +84,12 @@ export async function render(el, ctx) {
     <h2 style="font-size:18px;font-weight:800">${saudacao}, ${esc((ctx.perfil.nome || '').split(' ')[0])}! <span class="dica" style="font-weight:600">${esc(ctx.unidade ? ctx.nomeUnidade(ctx.unidade) : 'Todas as unidades')}</span></h2>
     <div id="painel-recesso"></div>
 
+    <!-- 28/12/2026 (Rodada 2 do Felipe, visual novo): o que pede ação vem primeiro, como o "Precisa de você" da aba Hoje do app;
+         os 3 cartões das áreas e os números do mês continuam logo abaixo, todos à vista e clicáveis (Kaique, 27/12) -->
+    <div class="cartao" id="atencao">${cartaoAtencao(at, ctx)}</div>
+
     <div class="sinais">${cards.map((s) => `<div class="sinal ${s.cor}" data-rota="${s.rota}">
       <small>${esc(s.area)}</small><b>${s.titulo}</b><p>${s.texto}</p>${s.acao ? `<span class="acao">O que fazer: ${esc(s.acao)}</span>` : ''}<a class="ir" href="${s.rota}">Ver o andamento da equipe →</a></div>`).join('')}</div>
-
-    <div class="cartao" id="atencao">${cartaoAtencao(at, ctx)}</div>
 
 
     ${cartaoMes()}
@@ -104,7 +106,7 @@ export async function render(el, ctx) {
           const ult = hojeContatos[c.id]?.ultimo;
           const sem = semanaDe_[c.id];
           return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${esc(c.unidade)}</span></td>
-            <td><span class="selo ${cor}">${(() => { const h = numLista(c.feitos_hoje, { pp: 'feitos_hoje', cons: c.id }); return c.minimo ? `${h} de ${c.minimo}` : `${h} · sem mínimo`; })()}</span></td>
+            <td${c.feitos_hoje ? '' : ` data-pausa-cons="${esc(c.id)}"`}><span class="selo ${cor}">${(() => { const h = numLista(c.feitos_hoje, { pp: 'feitos_hoje', cons: c.id }); return c.minimo ? `${h} de ${c.minimo}` : `${h} · sem mínimo`; })()}</span></td>
             <td>${pend ? numLista(pend, doBanco ? { pp: 'pend_cons', cons: c.id, banco: '1' } : { pp: 'pend_cons', cons: c.id }) : '<span class="selo azul" title="Não tem nada pendente: tem tempo para uma lista extra">livre</span>'}</td>
             <td>${c.atrasados ? `<b style="color:var(--danger)">${numLista(c.atrasados, { pp: 'atrasados', cons: c.id })}</b>` : '—'}</td>
             <td>${ult ? dataHora(ult).slice(-5) : '<span class="dica">nenhum hoje</span>'}</td>
@@ -129,7 +131,21 @@ export async function render(el, ctx) {
     ${linkResumo()}`;
   ligarLinkResumo(el, ctx);
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel
+  // 28/12/2026 (Rodada 2 do Felipe, 642): número zerado de quem está fora ganha "pausado no recesso · volta DD/MM" (o número
+  // continua lá e clicável); a unidade só quando a equipe inteira dela está fora
+  let pausas = null;
+  const marcarPausas = (raiz) => {
+    if (!pausas || !raiz) return;
+    raiz.querySelectorAll('[data-pausa-cons],[data-pausa-un]').forEach((td) => {
+      if (td.querySelector('.pausa')) return;
+      const txt = td.dataset.pausaCons ? pausas.consultora(td.dataset.pausaCons) : pausas.unidade(td.dataset.pausaUn.split(',').filter(Boolean));
+      if (txt) td.insertAdjacentHTML('beforeend', `<span class="sub pausa">🏖️ ${esc(txt)}</span>`);
+    });
+  };
   pRecesso.then((rs) => {
+    if (ctx.versaoTela !== minhaTela) return;
+    pausas = pausasDoRecesso(rs);
+    marcarPausas(el);
     const caixa = el.querySelector('#painel-recesso');
     if (caixa) caixa.innerHTML = faixaPainel(rs).map((f) => `<div class="faixa" style="margin:8px 0 12px"><div><b>${esc(f.titulo)}</b>${esc(f.texto)}
       <a href="#/configuracoes/recesso">Ver quem está fora →</a></div></div>`).join('');
@@ -152,7 +168,7 @@ export async function render(el, ctx) {
     const m = el.querySelector('#painel-mes');
     if (m) {
       const html = cartaoMes();
-      if (html) { m.outerHTML = html; ligarNumeros(el.querySelector('#painel-mes')); } else m.remove();
+      if (html) { m.outerHTML = html; ligarNumeros(el.querySelector('#painel-mes')); marcarPausas(el.querySelector('#painel-mes')); } else m.remove();
     }
     el.querySelectorAll('td[data-carteira]').forEach((td) => { td.innerHTML = celCarteira(todas[+td.dataset.carteira]); ligarNumeros(td); });
     const novo = await dados.atencaoLista(ctx.unidade, comLista).catch(() => null);
@@ -199,7 +215,7 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
-    import('./professores.js?v=20261228112829').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    import('./professores.js?v=20261228114256').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
     return;
   }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)

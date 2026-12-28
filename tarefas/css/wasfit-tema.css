@@ -9,7 +9,6 @@
 .lateral .marca .wasfit-logo{height:32px;width:auto}
 .menu a{color:var(--lateral-texto);font-weight:500;border-radius:12px}
 .menu a svg{color:var(--primaria-forte);opacity:1}
-:root:not([data-tema="escuro"]) .menu a svg{color:oklch(.7 .17 160.5)}
 .menu a:hover{background:var(--lateral-ativo);color:var(--texto)}
 .menu a.ativo{background:var(--lateral-ativo);color:var(--texto);font-weight:600}
 .menu .grupo{color:var(--suave);font-weight:500;letter-spacing:0;text-transform:none;font-size:12px}
@@ -75,7 +74,7 @@
 
 /* ── Botões e formulários ── */
 .btn{background:var(--primaria);color:var(--primaria-texto);font-weight:600;border-radius:10px}
-.btn:hover{background:oklch(.78 .18 160.5)}
+.btn:hover{background:color-mix(in oklch,var(--primaria) 88%,var(--primaria-texto))}
 .btn.sec{background:var(--superficie);color:var(--texto);box-shadow:inset 0 0 0 1px var(--borda)}
 .btn.sec:hover{box-shadow:inset 0 0 0 1px var(--primaria-forte);background:var(--superficie)}
 .btn.verde{background:var(--primaria);color:var(--primaria-texto)}
@@ -263,3 +262,42 @@ details.todas-medalhas[open]>summary{margin-bottom:10px}
 /* contato de outra unidade (30/11/2026): aviso de qual WhatsApp usar */
 .aviso-unidade{background:color-mix(in oklch,var(--warning) 16%,transparent);color:var(--texto-aviso);border-left:4px solid var(--warning);border-radius:8px;padding:10px 12px;margin:6px 0 14px;font-weight:600;line-height:1.4}
 .btn.wa.outra-unidade{white-space:normal}
+
+/* ── Manual da Marca 2026 na Central (28/12/2026, Rodada 2 do Felipe; Kaique: "pode aplicar 1") ──
+   As mesmas cores, fontes e formas do app: Chakra Petch 700 nos títulos e números grandes (sem itálico), Work Sans no texto,
+   cartões com cantos de 20px (os pequenos 14px) separados do fundo por sombra suave em vez de linha dura. Tabelas e números
+   continuam todos à vista e clicáveis (regra do Kaique, 27/12). */
+.topo h1,.cartao h2,.modal h2,.resumo-tit,.titulo-equipe,.lateral .marca strong{font-family:var(--fonte-titulo);font-style:normal;font-weight:700;letter-spacing:0}
+.topo h1{font-size:22px}
+.numero b,.sinal b,.seu-mes-grade b,.destaque b,.voce-grade b,.esc-num,.res-num,.anel-centro b,.anel-centro span,.missao-num b,.hud-num b,
+.chip-fogo b,.chip-circulos b,.placar .placar-titulo,.placar-titulo em,.festa b,.mais-um,.resumo-num,.barra-num,.hud-meta b{
+  font-family:var(--fonte-titulo);font-style:normal;font-weight:700;letter-spacing:0}
+.tabela td,.tabela th{font-family:var(--fonte)}
+.cartao,.numero,.sinal,.esc-card,.destaque,.cartao-tarefa{border-color:transparent;box-shadow:var(--shadow)}
+:root[data-tema="escuro"] .cartao,:root[data-tema="escuro"] .numero,:root[data-tema="escuro"] .sinal,:root[data-tema="escuro"] .esc-card,
+:root[data-tema="escuro"] .destaque,:root[data-tema="escuro"] .cartao-tarefa{border-color:var(--borda)}
+.cartao.fila-espera.vermelho{border-color:color-mix(in oklch,var(--texto-perigo) 45%,transparent)}
+.cartao.fila-espera.laranja{border-color:color-mix(in oklch,var(--texto-aviso) 45%,transparent)}
+.cartao[class],.sinal[class],.cartao-tarefa[class]{border-left-color:transparent}
+:root[data-tema="escuro"] .cartao[class],:root[data-tema="escuro"] .sinal[class],:root[data-tema="escuro"] .cartao-tarefa[class]{border-left-color:var(--borda)}
+.sinal[data-rota]:hover,.cartao-tarefa:hover{border-color:var(--primaria-forte)}
+.numero,.faixa,.destaque,.cartao-tarefa,.seu-mes-grade>div,.coluna{border-radius:var(--radius-p)}
+.cartao,.sinal,.esc-card,.modal,.resumo-card{border-radius:var(--radius)}
+.btn{border-radius:12px}
+.tabela th{color:var(--legenda)}
+.dica,.sub{color:var(--suave)}
+/* menu lateral: a faixa do topo da marca (#D3EAF3 no claro, #0D1827 no escuro), item ativo num cartão branco */
+.lateral{background:var(--lateral)}
+.menu a svg{color:var(--primaria-forte)}
+.menu a.ativo{background:var(--lateral-ativo);box-shadow:var(--shadow)}
+:root[data-tema="escuro"] .menu a.ativo{box-shadow:none}
+/* selo "no padrão" (antigo azul): neutro, a cor fica só para agir (vermelho), acompanhar (âmbar) e destaque (verde) */
+.selo.azul{background:color-mix(in oklch,var(--texto) 8%,transparent);color:var(--texto-info)}
+/* coluna do kanban: o cartão interno da marca */
+.coluna{background:var(--muted)}
+/* recesso: número zerado de quem está fora (642) — aviso calmo, sem cor de alerta */
+.sub.pausa{color:var(--legenda);font-weight:500}
+/* faixa de aviso (recesso, avisos do topo): o âmbar da marca bem claro, sem puxar para o rosa */
+.faixa,.aviso-lista{background:var(--aviso-fundo);border-color:var(--aviso-borda)}
+/* número clicável dentro do selo ("22 de 20", "0 · sem mínimo"): o espaço entre o número e o texto não some */
+.selo{column-gap:.28em}
