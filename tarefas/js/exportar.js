@@ -1,7 +1,7 @@
 // Exportação de relatórios: CSV, Excel (ExcelJS) e PDF (impressão do navegador).
-import { esc } from './ui.js?v=20261228094257';
-import { semFormula } from './planilha-segura.js?v=20261228094257';
-import { carregarExcel } from './bibliotecas.js?v=20261228094257';   // 09/12/2026: baixada só na hora de gerar o Excel
+import { esc } from './ui.js?v=20261228110057';
+import { semFormula } from './planilha-segura.js?v=20261228110057';
+import { carregarExcel } from './bibliotecas.js?v=20261228110057';   // 09/12/2026: baixada só na hora de gerar o Excel
 
 function baixar(blob, nome) {
   const a = document.createElement('a');
@@ -27,7 +27,7 @@ export function csv(nome, linhas) {
 export async function excel(nome, abas) {
   const ExcelJS = await carregarExcel();
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Wasfit gestão';
+  wb.creator = 'WasFit Hub';
   for (const aba of abas) {
     const ws = wb.addWorksheet(aba.nome.slice(0, 31));
     aba.linhas.forEach((l) => ws.addRow(l));
@@ -73,7 +73,7 @@ export function pdf(titulo, corpoHtml) {
     .insight small{display:block;color:#788192}
     footer{margin-top:20px;color:#788192;font-size:9px}
   </style></head><body>${corpoHtml}
-  <footer>Gerado pela Wasfit gestão em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</footer>
+  <footer>Gerado pelo WasFit Hub em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</footer>
   <script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);
   w.document.close();
 }

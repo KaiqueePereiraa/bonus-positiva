@@ -5,13 +5,13 @@
 <script>/* 25/12/2026: aberto sem o cadeado (http://) no wasfit.com.br, pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && /(^|\.)wasfit\.com\.br$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Painel master — Wasfit gestão</title>
+<title>Painel master — WasFit Hub</title>
 <link rel="icon" href="../assets/wasfit/favicon-64.png">
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261228094257">
-<link rel="stylesheet" href="master.css?v=20261228094257">
+<link rel="stylesheet" href="../shared/marca.css?v=20261228110057">
+<link rel="stylesheet" href="master.css?v=20261228110057">
 </head>
 <body>
 <header class="topo">
@@ -32,7 +32,7 @@
 
 <main class="conteudo" id="conteudo" aria-busy="true">
   <section class="cabeca">
-    <div><h1>Academias na Wasfit gestão</h1>
+    <div><h1>Academias no WasFit Hub</h1>
     <p class="dica" id="atualizado"><span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>Carregando…</span></span></p></div>
     <button class="btn" id="nova" type="button" hidden>+ Nova academia</button>
   </section>
@@ -124,6 +124,6 @@
   </form>
 </dialog>
 
-<script type="module" src="master.js?v=20261228094257"></script>
+<script type="module" src="master.js?v=20261228110057"></script>
 </body>
 </html>

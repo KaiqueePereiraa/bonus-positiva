@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <script>/* 25/12/2026: aberto sem o cadeado (http://) no wasfit.com.br, pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && /(^|\.)wasfit\.com\.br$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entrar — Wasfit gestão</title>
+<title>Entrar — WasFit Hub</title>
 <link rel="icon" href="assets/wasfit/favicon-64.png">
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261228094257">
+<link rel="stylesheet" href="shared/marca.css?v=20261228110057">
 <script>window.__hashInicial = location.hash;</script>
 <style>
 #tela{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--fundo);position:relative;overflow:hidden;padding:24px}
@@ -65,7 +65,7 @@
     <div class="topo">
       <img class="marca-wasfit so-claro" src="assets/wasfit/wasfit-logo-light.webp" alt="WasFit">
       <img class="marca-wasfit so-escuro" src="assets/wasfit/wasfit-logo-dark.webp" alt="WasFit">
-      <h1 id="titulo">Entrar na Wasfit gestão</h1>
+      <h1 id="titulo">Entrar no WasFit Hub</h1>
       <p id="subtitulo" hidden></p>
       <div class="traco"></div>
     </div>
@@ -108,8 +108,8 @@
 </main>
 
 <script type="module">
-import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261228094257';
-import { telaSuspensa } from './tarefas/js/cobranca-regras.js?v=20261228094257';
+import { sb, carregarPerfil, areasDoPerfil, traduzirErroAuth, sair } from './shared/sessao.js?v=20261228110057';
+import { telaSuspensa } from './tarefas/js/cobranca-regras.js?v=20261228110057';
 
 const $ = (id) => document.getElementById(id);
 const telas = ['form-login', 'form-esqueci', 'form-nova', 'sem-acesso', 'carregando'];
