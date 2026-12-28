@@ -1,7 +1,7 @@
 // Peças visuais da gamificação: anel do dia, trilha da semana, estante de conquistas e os efeitos
 // (confete, "+1" flutuante, número contando). Sem biblioteca: SVG + CSS (css/jogo.css).
 // Quem prefere menos movimento (prefers-reduced-motion) não vê confete nem contagem animada.
-import { esc } from './ui.js?v=20261228155356';
+import { esc } from './ui.js?v=20261228162350';
 
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -32,20 +32,24 @@ export function aneisSvg(c, { tam = 168, traco = 13, centro = '', sub = '' } = {
     <div class="anel-centro">${centro ? `<div class="anel-valor">${centro}</div>` : ''}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 }
 
-// Barra dos níveis do dia (mesma linguagem da meta da semana): marcos com nome e número de contatos, até 2 níveis
-// além do atual, e o recorde pessoal como marquinho (ou como texto, se estiver mais longe).
+// Barra dos níveis do dia em degraus (28/12/2026: os nomes soltos por posição ficavam um em cima do outro quando os níveis eram
+// próximos, ex.: 28, 29, 33). Cada nível é um degrau do mesmo tamanho, com a sua parte da barra (enche de onde o nível de antes
+// parou até o número dele), o ícone, o nome e o número embaixo. Até um nível além do próximo e no máximo 5 degraus (os últimos).
+// O recorde pessoal fica numa linha de texto embaixo.
+export const MAX_DEGRAUS = 5;
 export function barraNiveisHtml(c, feitos, recorde = 0) {
-  const ate = Math.min(c.niveis.length - 1, (c.proximo ? c.nivel : c.niveis.length) );   // índice do último marco mostrado
-  const mostrados = c.niveis.slice(0, ate + 1);
-  const max = mostrados[mostrados.length - 1].alvo;
-  const pos = (n) => Math.max(0, Math.min(100, (100 * n) / max));
-  const recDentro = recorde > 0 && recorde <= max;
+  const ate = Math.min(c.niveis.length - 1, (c.proximo ? c.nivel : c.niveis.length));   // índice do último nível mostrado
+  const ini = Math.max(0, ate + 1 - MAX_DEGRAUS);
+  const degraus = c.niveis.slice(ini, ate + 1).map((n, j) => {
+    const antes = ini + j > 0 ? c.niveis[ini + j - 1].alvo : 0;
+    const pct = feitos >= n.alvo ? 100 : feitos <= antes ? 0 : Math.round((100 * (feitos - antes)) / (n.alvo - antes));
+    const cls = feitos >= n.alvo ? 'ok' : n === c.proximo ? 'alvo' : '';
+    return `<li class="${cls}" title="${esc(n.nome)}: ${n.alvo} contatos${n.desc ? ` (${esc(n.desc)})` : ''}">
+      <span class="nd-seg"><i style="width:0" data-largura="${pct}%"></i></span>
+      <span class="nd-rot"><em aria-hidden="true">${n.icone || ''}</em> <span class="nd-nome">${esc(n.nome)}</span></span><small>${n.alvo}</small></li>`;
+  });
   return `<div class="niveis-dia">
-    <div class="nd-trilha"><div class="nd-fill" style="width:0" data-largura="${pos(feitos)}%"></div>
-      ${mostrados.map((n) => `<i class="${feitos >= n.alvo ? 'ok' : ''}" style="left:${pos(n.alvo)}%"></i>`).join('')}
-      ${recDentro ? `<i class="recorde" style="left:${pos(recorde)}%" title="Seu recorde: ${recorde} contatos num dia"></i>` : ''}</div>
-    <div class="nd-marcos">${mostrados.map((n, k) => (k < mostrados.length - 4 ? '' : `<span class="${feitos >= n.alvo ? 'ok' : ''} ${k === mostrados.length - 1 ? 'ultimo' : ''} ${k === 0 ? 'primeiro' : ''} ${n === c.proximo ? 'alvo' : ''}" style="left:${pos(n.alvo)}%">
-      <em class="nd-nome">${feitos >= n.alvo ? n.icone : ''} ${esc(n.nome)}</em><small>${n.alvo}</small></span>`)).join('')}</div>
+    <ol class="nd-degraus" style="--n:${degraus.length}" aria-label="Níveis do dia: ${feitos} contatos feitos">${degraus.join('')}</ol>
     ${recorde > 0 ? `<p class="nd-recorde">🏆 Seu recorde: <b>${recorde}</b> contatos num dia${feitos > recorde ? ' — <b>batido hoje!</b>' : feitos ? ` · faltam ${recorde - feitos + 1} para bater` : ''}</p>` : ''}
   </div>`;
 }

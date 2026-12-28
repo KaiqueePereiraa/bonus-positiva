@@ -301,3 +301,38 @@ details.todas-medalhas[open]>summary{margin-bottom:10px}
 .faixa,.aviso-lista{background:var(--aviso-fundo);border-color:var(--aviso-borda)}
 /* número clicável dentro do selo ("22 de 20", "0 · sem mínimo"): o espaço entre o número e o texto não some */
 .selo{column-gap:.28em}
+
+/* ── Placar do Meu dia igual ao cartão do app (28/12/2026). Kaique tirou o vidro: "esse ponto de luz verde na lateral, nada a ver…
+   refaça". Agora é um fundo marinho liso, sem luz, listras ou reflexo, com borda fina e sombra neutra. O anel não tem lente, e os
+   títulos, as barras e o botão não têm brilho. A sequência fica abaixo de uma linha fina, como no app. O cartão é escuro nos dois temas. */
+.placar{border-radius:22px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,#1B2636 0%,#151E2B 100%);
+  box-shadow:0 1px 2px rgba(11,23,38,.16),0 12px 28px -14px rgba(11,23,38,.4)}
+.placar::before,.placar::after{content:none}
+.placar .placar-titulo em,.placar.bateu .placar-titulo{text-shadow:none}
+.placar .anel-volta,.placar .anel.bateu .anel-volta{filter:none}
+.placar .trilha .bateu i,.placar .trilha .hoje-ok i{box-shadow:none}
+.placar .btn-comecar{box-shadow:none}
+.placar .btn-comecar::after{content:none}
+.placar-seq{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+.placar .caminho li,.placar .chip-escudos{background:rgba(255,255,255,.06);border:0}
+@media (max-width:760px){.placar{border-radius:20px}}
+
+/* ── "Precisa da sua atenção" organizado (28/12/2026, Kaique: "tá tudo muito embolado") ──
+   Cada aviso em blocos: o problema em título, a causa, a caixa "O que fazer", as etiquetas de quem e até quando, os professores
+   (um por linha, com as respostas ao lado) e a linha de botões. Vale no Painel, em Treinos dos alunos e em Esforço × resultado. */
+.lista-atencao li{padding:18px 0}
+.lista-atencao li .ai-titulo{display:block;font-size:15px;font-weight:700;line-height:1.35;color:var(--texto)}
+.lista-atencao li .ai-causa{margin:6px 0 0;max-width:88ch;font-size:13.5px;line-height:1.55;color:var(--suave)}
+.lista-atencao li .ai-acao{margin:12px 0 0;max-width:88ch;padding:10px 14px;border-radius:12px;
+  background:color-mix(in oklch,var(--primaria) 9%,var(--superficie));border:1px solid color-mix(in oklch,var(--primaria) 24%,transparent)}
+.lista-atencao li .ai-rotulo{display:block;margin:0 0 3px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--primaria-forte)}
+.lista-atencao li .ai-acao p{margin:0;font-size:14px;line-height:1.55;color:var(--texto)}
+.lista-atencao li .ai-etiquetas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lista-atencao li .ai-chip{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.5;color:var(--texto);background:var(--muted)}
+.lista-atencao li .ai-profs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:6px;margin-top:12px;max-width:88ch}
+.lista-atencao li .prof-resposta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0;padding:8px 12px;border-radius:10px;border:1px solid var(--borda);font-size:13.5px;color:var(--texto)}
+.lista-atencao li .ai-prof-nome{display:inline;margin:0;font-size:13.5px;font-weight:600;color:var(--texto)}
+.lista-atencao li .ai-prof-botoes{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 0 auto}
+.lista-atencao li .ai-botoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.lista-atencao li .ai-botoes .btn,.lista-atencao li .ai-prof-botoes .btn{margin-left:0}
+@media (max-width:760px){.lista-atencao li .ai-prof-botoes{margin-left:0}}

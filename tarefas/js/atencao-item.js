@@ -5,9 +5,9 @@
 //   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
 //   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
 // Puro (sem banco nem página): testado em tests/atencao-item.test.js.
-import { esc, dataHora } from './ui.js?v=20261228155356';
-import { numLista } from './telas/_pessoas.js?v=20261228155356';
-import { linkWhatsApp, normalizarTelefone } from './regras.js?v=20261228155356';
+import { esc, dataHora } from './ui.js?v=20261228162350';
+import { numLista } from './telas/_pessoas.js?v=20261228162350';
+import { linkWhatsApp, normalizarTelefone } from './regras.js?v=20261228162350';
 
 export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
 const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"
@@ -63,18 +63,18 @@ function dadosNum(a) {
 
 const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
 
+// os professores do aviso, um por linha: o nome à esquerda e as respostas (ou a resposta dada, com o Desfazer) ao lado
 function linhasProfessores(a) {
   const ps = Array.isArray(a.professores) ? a.professores : [];
   const un = esc(a.unidade);
+  let linhas = [];
   if (a.tipo === 'prof-parado') {
-    return ps.map((p) => `<span class="prof-resposta">${esc(p.nome)} (${plural(p.alunos ?? 0, 'aluno', 'alunos')}): ${Object.entries(PROF_SIT)
-      .map(([s, rot]) => `<button class="btn sec peq" data-prof-sit="${s}" data-un="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}">${rot}</button>`).join('')}</span>`).join('');
+    linhas = ps.map((p) => `<div class="prof-resposta"><span class="ai-prof-nome">${esc(p.nome)} (${plural(p.alunos ?? 0, 'aluno', 'alunos')})</span><span class="ai-prof-botoes">${Object.entries(PROF_SIT)
+      .map(([s, rot]) => `<button class="btn sec peq" data-prof-sit="${s}" data-un="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}">${rot}</button>`).join('')}</span></div>`);
+  } else if (a.tipo === 'prof-saiu' || a.tipo === 'prof-continua') {
+    linhas = ps.map((p) => `<div class="prof-resposta"><span class="ai-prof-nome">${esc(p.nome)}</span><span class="ai-chip">respondido "${PROF_SIT[p.situacao] || PROF_SIT[a.tipo.slice(5)]}"</span><span class="ai-prof-botoes"><button class="btn sec peq" data-prof-desfazer="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}" aria-label="Desfazer a resposta sobre ${esc(p.nome)}">Desfazer</button></span></div>`);
   }
-  if (a.tipo === 'prof-saiu' || a.tipo === 'prof-continua') {
-    return ps.map((p) => `<span class="prof-resposta">${esc(p.nome)}: respondido "${PROF_SIT[p.situacao] || PROF_SIT[a.tipo.slice(5)]}"
-      <button class="btn sec peq" data-prof-desfazer="${un}" data-prof="${esc(p.id_professor)}" data-nome="${esc(p.nome)}">Desfazer a resposta sobre ${esc(p.nome)}</button></span>`).join('');
-  }
-  return '';
+  return linhas.length ? `<div class="ai-profs">${linhas.join('')}</div>` : '';
 }
 
 // o recado pronto para a consultora (620/621, aviso "as listas de X dão menos resultado"): com o celular dela, abre o WhatsApp com o
@@ -83,8 +83,8 @@ function botaoRecado(r, celular) {
   if (!r?.texto) return '';
   const para = esc(r.para || 'a consultora');
   const url = linkWhatsApp(normalizarTelefone(r.telefone), r.texto, { celular });
-  return url ? ` <a class="btn sec peq" href="${esc(url)}" target="_blank" rel="noopener">Enviar recado a ${para} pelo WhatsApp</a>`
-    : ` <button class="btn sec peq" data-copiar-recado="${esc(r.texto)}">Copiar recado para ${para}</button>`;
+  return url ? `<a class="btn sec peq" href="${esc(url)}" target="_blank" rel="noopener">Enviar recado a ${para} pelo WhatsApp</a>`
+    : `<button class="btn sec peq" data-copiar-recado="${esc(r.texto)}">Copiar recado para ${para}</button>`;
 }
 
 // ref_fixo = "semana:AAAA-MM-DD" (o começo do ciclo): a conferência é 4 semanas depois (DD/MM)
@@ -107,16 +107,21 @@ export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSe
   };
   const prazo = textoPrazo(a.prazo, hora, diaSemana);
   // escalado (555): a causa já diz "Aberto há N dias; o aviso não mudou nada."
-  const meta = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', a.escalado ? '' : textoAberto(a.aberto_dias)].filter(Boolean).join(' · ');
+  const etiquetas = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', a.escalado ? '' : textoAberto(a.aberto_dias)].filter(Boolean);
   const volta = a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã';
   const conferencia = fimDoCiclo(a.ref_fixo);   // 620/621: o ✓ Feito vale até a conferência do ciclo de 4 semanas
   const botaoFeito = !comFeito || !a.chave ? ''
-    : feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
-      : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="${conferencia ? 'Já cuidei disso: o sistema confere em 4 semanas se melhorou' : 'Já cuidei disso: some até o padrão se repetir'}">✓ Feito</button>`;
-  return `<li class="${feito ? 'feito' : ''}"><b>${campo('problema')}</b>${a.causa ? `<span>${campo('causa')}</span>` : ''}
-    ${!feito && a.acao ? `<span>O que fazer: ${esc(a.acao)}</span>` : ''}${!feito && meta ? `<span class="meta-atencao">${meta}</span>` : ''}${!feito ? linhasProfessores(a) : ''}
-    ${feito ? `<span>✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. ${conferencia ? `Volta em ${conferencia} se não melhorar.` : `Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.`}</span>` : ''}
-    ${a.rota && !feito && a.rota !== rotaAtual ? ` <a href="${esc(a.rota)}">Abrir →</a>` : ''}${a.ver_como && !feito ? ` <button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : ''}${!feito ? botaoRecado(a.recado, celular) : ''}${botaoFeito}</li>`;
+    : feito ? `<button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
+      : `<button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="${conferencia ? 'Já cuidei disso: o sistema confere em 4 semanas se melhorou' : 'Já cuidei disso: some até o padrão se repetir'}">✓ Feito</button>`;
+  const botoes = [
+    a.rota && !feito && a.rota !== rotaAtual ? `<a class="btn peq ai-abrir" href="${esc(a.rota)}">Abrir →</a>` : '',
+    a.ver_como && !feito ? `<button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : '',
+    !feito ? botaoRecado(a.recado, celular) : '',
+    botaoFeito,
+  ].filter(Boolean).join('');
+  // 28/12/2026 (Kaique: "tá tudo muito embolado"): cada parte no seu bloco — o problema em título, a causa (com o número que abre
+  // a lista), a caixa "O que fazer", as etiquetas de quem e até quando, os professores e a linha de botões
+  return `<li class="${feito ? 'feito' : ''}"><b class="ai-titulo">${campo('problema')}</b>${a.causa ? `<p class="ai-causa">${campo('causa')}</p>` : ''}${!feito && a.acao ? `<div class="ai-acao"><span class="ai-rotulo">O que fazer</span><p>${esc(a.acao)}</p></div>` : ''}${!feito && etiquetas.length ? `<div class="ai-etiquetas">${etiquetas.map((e) => `<span class="ai-chip">${e}</span>`).join('')}</div>` : ''}${!feito ? linhasProfessores(a) : ''}${feito ? `<p class="ai-causa">✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. ${conferencia ? `Volta em ${conferencia} se não melhorar.` : `Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.`}</p>` : ''}${botoes ? `<div class="ai-botoes">${botoes}</div>` : ''}</li>`;
 }
 
 // 555 (M1 da auditoria, 25/12/2026): o aviso aberto há 3+ dias úteis sem piorar vem do banco com "continua" e sai dos 5 de cima para

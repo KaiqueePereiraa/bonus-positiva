@@ -257,10 +257,10 @@ body[data-rota="meu-dia"] .hud{display:none}
 .chip-fogo.chama-apagada i{filter:grayscale(1);opacity:.5}
 .chip-fogo:not(.chama-apagada) i{filter:none;opacity:1;animation:chama 1.4s ease-in-out infinite;display:inline-block;transform-origin:50% 90%}
 .chip-fogo.chama-acesa{background:linear-gradient(90deg,rgba(255,170,60,.22),rgba(255,210,90,.12));color:#FFE2B8;box-shadow:inset 0 0 0 1.5px rgba(255,170,60,.45)}
-.chip-fogo.chama-forte{background:linear-gradient(90deg,rgba(255,80,40,.35),rgba(255,150,60,.18));color:#FFD3C2;box-shadow:inset 0 0 0 1.5px rgba(255,90,50,.6),0 0 14px rgba(255,90,50,.25)}
-.chip-fogo.chama-azul{background:linear-gradient(90deg,rgba(60,150,255,.35),rgba(120,220,255,.15));color:#CFE9FF;box-shadow:inset 0 0 0 1.5px rgba(90,170,255,.7),0 0 16px rgba(90,170,255,.35)}
+.chip-fogo.chama-forte{background:linear-gradient(90deg,rgba(255,80,40,.35),rgba(255,150,60,.18));color:#FFD3C2;box-shadow:inset 0 0 0 1.5px rgba(255,90,50,.6)}
+.chip-fogo.chama-azul{background:linear-gradient(90deg,rgba(60,150,255,.35),rgba(120,220,255,.15));color:#CFE9FF;box-shadow:inset 0 0 0 1.5px rgba(90,170,255,.7)}
 .chip-fogo.chama-azul i{filter:hue-rotate(190deg) saturate(1.6)}
-.chip-fogo.chama-roxa{background:linear-gradient(90deg,rgba(160,80,255,.38),rgba(220,120,255,.16));color:#EBD6FF;box-shadow:inset 0 0 0 1.5px rgba(180,110,255,.75),0 0 18px rgba(180,110,255,.4)}
+.chip-fogo.chama-roxa{background:linear-gradient(90deg,rgba(160,80,255,.38),rgba(220,120,255,.16));color:#EBD6FF;box-shadow:inset 0 0 0 1.5px rgba(180,110,255,.75)}
 .chip-fogo.chama-roxa i{filter:hue-rotate(250deg) saturate(1.7)}
 .chip-fogo.chama-lendaria{background:linear-gradient(90deg,#FFB800,#FF6A3D,#C04BFF,#3FA9FF);background-size:300% 100%;color:#fff;
   box-shadow:0 0 22px rgba(255,184,0,.55);animation:arco 4s linear infinite}
@@ -402,21 +402,19 @@ body[data-rota="meu-dia"] .hud{display:none}
   .fam-medalhas small{font-size:10px}
 }
 
-/* ── Barra dos níveis do dia (opção D, 19/11/2026) ── */
-.niveis-dia{margin:2px 0 4px;max-width:560px}
-.nd-trilha{position:relative;height:12px;background:rgba(255,255,255,.14);border-radius:8px;margin-top:4px}
-.nd-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#7FB85A,#BEF575);box-shadow:0 0 12px rgba(190,245,117,.45);transition:width 1.1s cubic-bezier(.22,1,.36,1) .15s}
-.nd-trilha i{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:rgba(255,255,255,.4)}
-.nd-trilha i.ok{background:#fff}
-.nd-trilha i.recorde{width:0;height:0;top:-9px;margin-left:-6px;background:none;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #F5D76E}
-.nd-marcos{position:relative;height:36px;margin-top:6px;font-size:11px;font-weight:800;color:rgba(255,255,255,.65)}
-.nd-marcos span{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center}
-.nd-marcos span.ultimo{transform:translateX(-100%);text-align:right}
-.nd-marcos span.ok{color:var(--neon)}
-.nd-marcos small{display:block;font-size:10px;font-weight:700;opacity:.8}
-.nd-recorde{margin:0;font-size:12px;color:#F5D76E}
+/* ── Barra dos níveis do dia em degraus (opção D de 19/11/2026; degraus desde 28/12/2026: nomes nunca se sobrepõem) ── */
+.niveis-dia{margin:4px 0 2px;max-width:700px;min-width:0}
+.nd-degraus{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
+.nd-degraus li{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center;color:rgba(255,255,255,.6)}
+.nd-seg{display:block;width:100%;height:8px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.1)}
+.nd-seg i{display:block;height:100%;border-radius:inherit;background:var(--neon);transition:width 1s cubic-bezier(.22,1,.36,1)}
+.nd-rot{font-size:12px;font-weight:700;line-height:1.2;text-wrap:balance}
+.nd-rot em{font-style:normal;margin-right:3px;filter:grayscale(1);opacity:.5}
+.nd-degraus li small{font-size:11px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+.nd-degraus li.ok{color:var(--neon)}
+.nd-degraus li.ok em,.nd-degraus li.alvo em{filter:none;opacity:1}
+.nd-degraus li.alvo{color:#fff}
+.nd-degraus li.alvo .nd-seg{box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}
+.nd-recorde{margin:10px 0 0;font-size:12px;color:#F5D76E}
 .nd-recorde b{color:#FFE9A3}
-@media (max-width:760px){.niveis-dia{grid-column:1 / -1}.nd-marcos{font-size:10px}.nd-marcos small{font-size:9px}}
-.nd-nome{font-style:normal}
-.nd-marcos span.alvo{color:#fff}
-@media (max-width:760px){.nd-marcos span:not(.alvo):not(.ultimo) .nd-nome{display:none}.nd-marcos span:not(.alvo):not(.ultimo) small{font-size:10px;font-weight:800}}
+@media (max-width:760px){.niveis-dia{grid-column:1 / -1}.nd-degraus{gap:4px}.nd-rot{font-size:10.5px}.nd-degraus li small{font-size:10px}}

@@ -5,7 +5,7 @@
 <script>/* 25/12/2026: aberto sem o cadeado (http://) no wasfit.com.br, pula na hora para o mesmo endereço com https:// */if (location.protocol === 'http:' && /(^|\.)wasfit\.com\.br$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bônus — WasFit Hub</title>
-<link rel="icon" type="image/svg+xml" href="../assets/wasfit/wasfit-favicon.svg"><link rel="icon" type="image/png" href="../assets/wasfit/favicon-64.png">
+<link rel="icon" type="image/svg+xml" href="../assets/wasfit/wasfit-favicon.svg?v=2"><link rel="icon" type="image/png" href="../assets/wasfit/favicon-64.png?v=2">
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}
 // (07/12/2026, Kaique: "Agora construa a parte de bônus dentro da central de tarefas. Vai desativar aquela aba separada.") O Bônus
 // abre DENTRO da Central (tarefas/index.html#/bonus, numa moldura). Aberto direto (favorito, link antigo, link do WhatsApp), vai
@@ -14,10 +14,10 @@
 if(dentro){document.documentElement.classList.add('dentro');return}
 var q=new URLSearchParams(location.search),p=new URLSearchParams();['mes','aba'].forEach(function(k){if(q.get(k))p.set(k,q.get(k))});
 var s=p.toString();location.replace('../tarefas/index.html#/bonus'+(s?'/'+s:''))})();</script>
-<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261228155356"></script>
-<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261228155356"></script>
+<script src="../shared/vendor/chart.js-4.4.0.umd.js?v=20261228162350"></script>
+<script src="../shared/vendor/supabase-umd-2.45.4/supabase.js?v=20261228162350"></script>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Work+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261228155356">
+<link rel="stylesheet" href="../shared/marca.css?v=20261228162350">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fonte);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -675,7 +675,7 @@ html.dentro #login-screen.parado #carregando-msg{color:var(--texto)}
 
 <script type="module">
 // Bônus configurável (27/11/2026): regras por academia (bonus_config) calculadas pelo motor compartilhado
-import * as motor from '../shared/bonus-motor.js?v=20261228155356';
+import * as motor from '../shared/bonus-motor.js?v=20261228162350';
 window.BonusMotor = motor;
 window.dispatchEvent(new Event('bonus-motor'));
 </script>
@@ -1361,7 +1361,7 @@ let chartCmp2 = null;
 // ══════════════════════════════════════════════
 async function doLogout() {
   // 25/12/2026 (auditoria ver mais #5): apaga o que o Bônus guarda neste navegador antes de sair (o mesmo do Sair da Central)
-  try { (await import('../shared/limpar-ao-sair.js?v=20261228155356')).apagarDadosDoBonus(); } catch (e) { /* sai mesmo assim */ }
+  try { (await import('../shared/limpar-ao-sair.js?v=20261228162350')).apagarDadosDoBonus(); } catch (e) { /* sai mesmo assim */ }
   await db.auth.signOut();
   sairDaPagina('../index.html');
 }
@@ -4233,7 +4233,7 @@ async function montarRegrasBonus() {
     }
     const versoes = lidas.data;
     const [{ montarEditorBonus }, { data: unidades }, { data: planosEvo }] = await Promise.all([
-      import('../shared/bonus-config-editor.js?v=20261228155356'),
+      import('../shared/bonus-config-editor.js?v=20261228162350'),
       db.from('unidades').select('id, nome, grupo, ordem').order('ordem'),
       db.rpc('bonus_planos_evo').then((r) => r, () => ({ data: [] })),   // 499: nomes dos planos da EVO para escolher (falhar não segura o editor)
     ]);
