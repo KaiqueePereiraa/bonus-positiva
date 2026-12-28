@@ -3,12 +3,12 @@
 // 592/593: trocar de plano (subir vale na hora com a diferença do mês; descer e trocar de lado valem no próximo vencimento),
 // adicionar, desativar e reativar unidade, cancelar a assinatura e desfazer. Toda troca passa pela prévia do banco e pelo
 // aceite dos Termos (item 9.4; cancelamento 9.5). Com a troca automática desligada, vira pedido à WasFit.
-import * as dados from '../dados.js?v=20261227231456';
-import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261227231456';
+import * as dados from '../dados.js?v=20261227232622';
+import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261227232622';
 import {
   linhaPlano, linhasFaturas, diaMesAno, PLANOS_HUB, ROTULO_PLANO, reais, valorPlano,
   TERMOS_VERSAO, MOTIVOS_CANCELAR, textoPrevia, textoResultado, textoUnidade,
-} from '../plano-regras.js?v=20261227231456';
+} from '../plano-regras.js?v=20261227232622';
 
 const PAGAR_SITUACOES = ['aguardando_pagamento', 'feita'];
 const DESFAZER_SITUACOES = ['pedido', 'agendada', 'aguardando_pagamento'];
