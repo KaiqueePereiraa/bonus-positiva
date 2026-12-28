@@ -109,9 +109,24 @@ export function resumoRetencao(lista, n, { mesNome = '', modo = 'carteira', unid
   }
 }
 
+// 28/12/2026 (documento do Felipe, OS-10): leituraCompleta = a leitura com os números do próprio professor — a saída dele e, na
+// experimental, quantos viraram cliente; com MIN_EXPERIMENTAIS ou mais, comparado com a unidade (FOLGA_CONVERSAO pontos para
+// "acima"/"abaixo"). A Central mostra a leituraCompleta; o app continua com a leitura de antes até a próxima versão do iPhone
+// (o exemplo de demonstração dele, em revisão na Apple, é conferido byte a byte em tests/widget-professores.test.js).
+export const FOLGA_CONVERSAO = 10;
+function frasExperimental(p, conversao, conversaoUnidade) {
+  if (!p.experimentais) return '';
+  const base = ` Na aula experimental, ${p.viraram_cliente} de ${p.experimentais} ${p.viraram_cliente === 1 ? 'virou' : 'viraram'} cliente`;
+  if (p.experimentais < MIN_EXPERIMENTAIS || conversao == null || conversaoUnidade == null) return `${base}.`;
+  const onde = conversao > conversaoUnidade + FOLGA_CONVERSAO ? 'acima' : conversao < conversaoUnidade - FOLGA_CONVERSAO ? 'abaixo' : 'perto';
+  return `${base} (${br(conversao)}%), ${onde} da unidade (${br(conversaoUnidade)}%).`;
+}
+
 export function avaliarUnidade(u, antes) {
   const media = pct(u.sairam, u.alunos);
   const ant = new Map((antes?.professores || []).map((p) => [p.professor, p]));
+  const doGrupo = (u.professores || []).filter((p) => p.professor !== SEM_PROFESSOR);
+  const convUnidade = pct(doGrupo.reduce((t, p) => t + (p.viraram_cliente || 0), 0), doGrupo.reduce((t, p) => t + (p.experimentais || 0), 0));
   const linhas = (u.professores || []).map((p) => {
     const taxa = pct(p.sairam, p.alunos);
     const a = ant.get(p.professor);
@@ -119,8 +134,8 @@ export function avaliarUnidade(u, antes) {
     const conversao = pct(p.viraram_cliente, p.experimentais);
     let status = 'poucos';
     if (p.professor === SEM_PROFESSOR) {
-      return { ...p, taxa, taxaAnt, conversao, status: 'sem_professor',
-        leitura: `${p.alunos} aluno${p.alunos === 1 ? '' : 's'} sem professor responsável na EVO: defina o professor no cadastro (aba Conexões) para entrarem na carteira de alguém.` };
+      const leitura = `${p.alunos} aluno${p.alunos === 1 ? '' : 's'} sem professor responsável na EVO: defina o professor no cadastro (aba Conexões) para entrarem na carteira de alguém.`;
+      return { ...p, taxa, taxaAnt, conversao, status: 'sem_professor', leitura, leituraCompleta: leitura };
     }
     if (p.alunos >= MIN_ALUNOS && taxa != null && media != null) {
       status = taxa > media + FOLGA ? 'perde_mais' : taxa < media - FOLGA ? 'perde_menos' : 'na_media';
@@ -130,7 +145,9 @@ export function avaliarUnidade(u, antes) {
     else if (status === 'perde_menos') leitura = `Segura bem a turma: ${br(taxa)}% de saída contra ${br(media)}% da unidade.`;
     else if (status === 'na_media') leitura = `Saída dentro da média da unidade (${br(media)}%).`;
     else leitura = p.alunos ? `Poucos alunos para avaliar (${p.alunos}).` : 'Sem turmas no período (só experimentais).';
-    return { ...p, taxa, taxaAnt, conversao, status, leitura };
+    let leituraCompleta = status === 'na_media' ? `Saída de ${br(taxa)}% no mês, perto da média da unidade (${br(media)}%).` : leitura;
+    if (status === 'perde_mais' || status === 'perde_menos' || status === 'na_media') leituraCompleta += frasExperimental(p, conversao, convUnidade);
+    return { ...p, taxa, taxaAnt, conversao, status, leitura, leituraCompleta };
   });
   const experimentais = linhas.reduce((t, p) => t + p.experimentais, 0);
   const viraram = linhas.reduce((t, p) => t + p.viraram_cliente, 0);

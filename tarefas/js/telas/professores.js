@@ -7,14 +7,14 @@
 // 06/12/2026 (Kaique: "não deixar ele escondido… pode colocar separado construa"): os treinos (cartão Treinos e o 1º treino do aluno
 // novo) saíram do fim desta tela e viraram a tela Treinos dos alunos (telas/treinos.js, item próprio no menu). Aqui ficam a retenção e
 // a aula experimental; onde a academia tem treinos, o topo aponta para lá.
-import * as dados from '../dados.js?v=20261228110057';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261228110057';
+import * as dados from '../dados.js?v=20261228112829';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261228112829';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, textoModo, semCarteiraNoMes, linhasAlunos, chaveUM, unidadesDuas, nomeProfessor, avisoAgenda,
   funilExperimental, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor, LISTAS_EXPERIMENTAL, resumoExperimental,
-  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores, textoAgendaTurmas } from '../professores-regras.js?v=20261228110057';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261228110057';
+  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores, textoAgendaTurmas } from '../professores-regras.js?v=20261228112829';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261228112829';
 // 07/12/2026 (noite): o cartão do bônus dos professores saiu daqui para a tela Bônus professores (telas/bonus-professores.js)
-import * as contatoProf from './_contato-professores.js?v=20261228110057';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
+import * as contatoProf from './_contato-professores.js?v=20261228112829';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -109,7 +109,7 @@ function cartaoUnidade(u, ctx, rotuloAnt, agenda, funil) {
       <td>${p.alunos ? nr(p.em_risco, 'em_risco', p) : '—'}</td>
       <td>${p.experimentais ? `${ne(p.viraram_cliente, 'exp_viraram', p)} de ${ne(p.experimentais, 'exp_fizeram', p)} viraram cliente<span class="sub">${pc(p.conversao)}</span>` : '<span class="dica">nenhuma</span>'}</td>
       <td><span class="selo ${cor}">${rot}</span></td></tr>
-      <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
+      <tr><td colspan="8" class="dica" style="padding-top:0">💡 ${esc(p.leituraCompleta || p.leitura)}</td></tr>`; }).join('') || `<tr><td colspan="8">${vazio('Sem professores com turmas lidas neste mês.')}</td></tr>`}
     </tbody></table></div>
     <p class="dica">Clique em qualquer número sublinhado para ver a lista de quem está nele (código e nome da EVO).
     Aula experimental: cada interessado que agenda entra numa turma, e a turma tem um professor — é assim que a experimental fica com ele. Só conta quem veio à aula (falta não conta). ${txtFunil ? `<b>${txtFunil}</b>` : u.experimentais ? `Na unidade, ${numLista(u.experimentais, { exp: 'exp_fizeram', unidade: u.unidade, modo: u.modo || 'carteira', todos: 1 })} no mês e ${pc(u.conversaoUnidade)} viraram cliente.` : 'Nenhuma registrada neste mês ainda.'} Vem da agenda da EVO (o interessado fica inscrito na aula).${avisoAgenda(agenda) ? ` <b>${esc(avisoAgenda(agenda))}</b>` : ''}</p></div>`;
