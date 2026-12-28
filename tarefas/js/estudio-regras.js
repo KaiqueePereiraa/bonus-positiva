@@ -125,3 +125,15 @@ export function coresDaLogo(px) {
   const segunda = cores.find((c) => longe(c, cores[0]));
   return segunda ? [hex(cores[0]), hex(segunda)] : [hex(cores[0])];
 }
+
+// 591 (27/12/2026): contador do mês no topo do Estúdio. hoje = 'AAAA-MM-DD' (São Paulo). cota_desde (592): dia em que o
+// Estúdio começou neste mês (cota proporcional); de outro mês, não aparece.
+export function textoContadorEstudio(e, hoje) {
+  const limite = Number(e?.limite_mes ?? 12), restam = Math.max(limite - Number(e?.usados_mes || 0), 0);
+  const m = Number(String(hoje).slice(5, 7));
+  const renova = `renova em 01/${String((m % 12) + 1).padStart(2, '0')}`;
+  if (restam === 0) return `As ${limite} criações deste mês foram usadas · ${renova}`;
+  const desde = e?.cota_desde && String(e.cota_desde).slice(0, 7) === String(hoje).slice(0, 7) && Number(String(e.cota_desde).slice(8, 10)) > 1
+    ? ` (o Estúdio começou dia ${Number(String(e.cota_desde).slice(8, 10))})` : '';
+  return `${restam === 1 ? 'Resta' : 'Restam'} ${restam} de ${limite} neste mês${desde} · ${renova}`;
+}

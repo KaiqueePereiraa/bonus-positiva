@@ -5,20 +5,21 @@
 // 21/12/2026 (Kaique: "pode corrigir"): pergunta se usa o app da WasFit (sem ele, WhatsApp e Kanban saem), logo por arquivo,
 // nome da EVO obrigatório para consultora, convites guardados até ativar, mensagem pronta para o suporte da EVO, planos da EVO
 // no Bônus (499) e o que mais dá para configurar na Revisão. Regras em ../trilha-regras.js.
-import * as dados from '../dados.js?v=20261227222811';
-import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261227222811';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261227222811';
-import { cartaoChaves } from './_evo-chave.js?v=20261227222811';
-import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261227222811';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261227222811';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261227222811';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261227222811';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261227222811';
-import { montarBonusProfessores } from './_professores-config.js?v=20261227222811';
-import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261227222811';
+import * as dados from '../dados.js?v=20261227224922';
+import { esc, toast, erro, carregando, confirmar, modal } from '../ui.js?v=20261227224922';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261227224922';
+import { cartaoChaves } from './_evo-chave.js?v=20261227224922';
+import { continuarPassoEvo } from '../evo-chave-regras.js?v=20261227224922';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261227224922';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261227224922';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261227224922';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, resumoTrilhaProfessores } from '../professores-regras.js?v=20261227224922';
+import { montarBonusProfessores } from './_professores-config.js?v=20261227224922';
+import { cartaoEnvio, whatsappEstado, resumoEnvio } from './_whatsapp-envio.js?v=20261227224922';
 import { usaWasfit, usaWasfitMarcado, passosVisiveis, passosPendentes, perfilDoConvite, juntarPendente, tirarPendente, enviarPendentes, mensagemSuporteEvo,
-  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261227222811';
-import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261227222811';
+  checarLogo, caminhoLogo } from '../trilha-regras.js?v=20261227224922';
+import { faltaNomeNaEvo, nomeForaDaEvo } from '../nomes-evo.js?v=20261227224922';
+import { montarEmpresa } from './_empresa.js?v=20261227224922';   // 590 (27/12/2026): CNPJ obrigatório no passo Academia
 
 const PASSOS = [
   { id: 'academia', titulo: 'Academia', frase: 'Nome, logo e unidades. Unidades que trabalham juntas formam uma equipe.' },
@@ -67,7 +68,7 @@ export async function render(el, ctx, params = []) {
     const i = vs.findIndex((p) => p.id === atual);
     return `<div class="cartao" style="margin-bottom:14px">
       <p style="margin-bottom:10px">${t.configurada ? '✅ <b>Academia ativa.</b> Você pode rever qualquer passo; tudo também fica em Configurações e no Bônus → Configurações.'
-        : `Bem-vindo à Wasfit gestão! Em ${vs.length} passos a <b>${esc(t.conta?.nome || 'sua academia')}</b> fica pronta. Pode parar quando quiser: continua daqui.`}</p>
+        : `Bem-vindo ao WasFit Hub! Em ${vs.length} passos a <b>${esc(t.conta?.nome || 'sua academia')}</b> fica pronta. Pode parar quando quiser: continua daqui.`}</p>
       <div class="linha-acoes" style="flex-wrap:wrap;gap:6px">${vs.map((p, k) => `<button class="btn ${p.id === atual ? 'verde' : 'sec'} peq" data-passo="${p.id}">${feito(p.id) ? '✓ ' : `${k + 1}. `}${esc(p.titulo)}</button>`).join('')}</div>
       <p class="dica" style="margin-top:10px"><b>Passo ${i + 1} de ${vs.length} — ${esc(vs[i].titulo)}.</b> ${esc(vs[i].frase)}</p>
       ${t.configurada ? '' : '<p style="margin-top:8px"><button class="btn sec peq" data-depois="1">Fazer depois</button> <span class="dica">a trilha volta a abrir no próximo acesso</span></p>'}</div>`;
@@ -76,7 +77,7 @@ export async function render(el, ctx, params = []) {
     <button class="btn verde" data-salvar="1">${rotulo}</button>${pular ? '<button class="btn sec" data-pular="1">Pular por agora</button>' : ''}</div>`;
 
   // ── 1. Academia ──
-  function passoAcademia(box) {
+  async function passoAcademia(box) {
     let linhas = (t.unidades || []).map((u) => ({ id: u.id, nome: u.nome, grupo: u.grupo || '' }));
     if (!linhas.length) linhas = [{ id: null, nome: '', grupo: '' }];
     const removidas = [];
@@ -104,12 +105,14 @@ export async function render(el, ctx, params = []) {
           <span class="dica">Os avisos ficam só na Central e os passos WhatsApp e Kanban saem daqui. Dá para mudar depois neste passo.</span></label></fieldset>
       ${campoLogo('claro', 'tr-logo', 'Logo (para fundo claro)', https(t.conta?.logo_claro))}
       ${campoLogo('escuro', 'tr-logo-esc', 'Logo para o modo escuro', https(t.conta?.logo_escuro))}
+      <div id="tr-empresa"></div>
       <h3 style="margin:16px 0 6px">Unidades</h3>
       <p class="dica">Unidades com a mesma equipe dividem as listas entre as consultoras e, no Bônus, têm a meta e o bônus de equipe juntos. Unidade que trabalha sozinha: "Sozinha".</p>
       <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Equipe</th><th></th></tr></thead><tbody id="tr-unidades"></tbody></table></div>
       <button class="btn sec peq" id="tr-mais-un" style="margin-top:8px">+ Unidade</button>
       ${rodape('Salvar e continuar', false)}</div>`;
     desenharUn();
+    const empresa = await montarEmpresa(box.querySelector('#tr-empresa'));
     box.querySelector('#tr-unidades').addEventListener('input', (e) => {
       const tr = e.target.closest('tr'); if (!tr) return;
       linhas[+tr.dataset.k][e.target.dataset.campo] = e.target.value;
@@ -146,6 +149,7 @@ export async function render(el, ctx, params = []) {
       const resposta = box.querySelector('input[name="tr-usa-wasfit"]:checked')?.value;
       if (!resposta) return toast('Responda se a academia usa o app da WasFit.', 'erro');
       e.target.disabled = true;
+      if (!(await empresa.salvar())) { e.target.disabled = false; return; }
       try {
         await dados.trilhaAcademia(nome, box.querySelector('#tr-logo').value.trim(), box.querySelector('#tr-logo-esc').value.trim());
         for (const id of removidas) await dados.trilhaUnidadeRemover(id);

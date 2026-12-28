@@ -35,6 +35,7 @@ export const ICONES = {
   medalha: '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>',   // bônus recepção
   taca: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',   // bônus dos professores
   dinheiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',   // retorno em R$
+  cartao: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',   // plano e pagamento (591)
   bandeira: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',   // primeiros passos
   balao: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',   // 09/12/2026: Feedbacks dos alunos
   prancheta: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',   // painel do professor
@@ -87,6 +88,8 @@ export const ROTAS = {
   estudio: { titulo: 'Estúdio', modulo: 'estudio', icone: 'claquete', quem: 'admin', grupo: 'extras', soComEstudio: true, frase: 'Peça vídeos e imagens para o Instagram com a cara da academia e receba pronto aqui.' },
   historico: { titulo: 'Histórico', modulo: 'historico', icone: 'hist', quem: 'admin', grupo: 'ajustes', frase: 'Tudo o que foi feito na plataforma: quem fez, quando e o quê.' },
   configuracoes: { titulo: 'Configurações', modulo: 'configuracoes', icone: 'conf', quem: 'admin', grupo: 'ajustes', frase: 'Equipe, unidades e grupos, mensagens, WhatsApp e a conexão com a EVO.' },
+  // 591 (27/12/2026): plano do WasFit Hub, faturas e troca de plano. Também na academia só com o Estúdio (para poder subir).
+  plano: { titulo: 'Plano e pagamento', modulo: 'plano', icone: 'cartao', quem: 'admin', grupo: 'ajustes', tambemSoEstudio: true, frase: 'Seu plano, as faturas e a troca de plano.' },
 };
 
 // quem pode abrir a tela (perfil = { ehAdmin, souSuper, temBonus, ehProfessor }). O professor (ou o gestor vendo como professor) abre só as
@@ -104,7 +107,7 @@ export function itensDoMenu({ ehAdmin, souSuper, temBonus, trilha = false, temTr
   const ordem = Object.keys(GRUPOS);
   return Object.entries(ROTAS)
     .filter(([, r]) => r.grupo && podeVer(r, { ehAdmin, souSuper, temBonus, ehProfessor }) && (!r.soNaTrilha || trilha) && (!r.soComTreinos || temTreinos) && (!r.soComEstudio || temEstudio))
-    .filter(([, r]) => !soEstudio || r.soComEstudio)   // 27/12/2026 (Asaas): academia só com o Estúdio vê só o Estúdio
+    .filter(([, r]) => !soEstudio || r.soComEstudio || r.tambemSoEstudio)   // 27/12/2026 (Asaas): academia só com o Estúdio vê só o Estúdio (e o plano, 591)
     .sort(([, a], [, b]) => ordem.indexOf(a.grupo) - ordem.indexOf(b.grupo))   // sort estável: dentro do grupo, a ordem de ROTAS
     .map(([rota, r]) => ({ rota, titulo: r.titulo, icone: r.icone, grupo: r.grupo, tituloGrupo: GRUPOS[r.grupo], href: r.externo || `#/${rota}`, externo: !!r.externo }));
 }

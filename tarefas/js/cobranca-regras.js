@@ -59,3 +59,18 @@ export function janelaCoordenadorSuspenso(conta) {
     link: conta.pagar_link,
   };
 }
+
+/**
+ * 594 (27/12/2026): de 3 dias antes até o dia do vencimento, uma janela leve "Mensalidade vence em breve" com Pagar agora
+ * (só gestor e coordenador recebem vence_logo do banco). Não aparece para o master, com a academia suspensa ou quando a janela
+ * de atraso já está aparecendo.
+ */
+export function janelaVenceLogo(conta) {
+  if (!conta || conta.master || conta.ativa === false || !conta.vence_logo) return null;
+  if (Array.isArray(conta.atraso) && conta.atraso.length) return null;
+  const v = conta.vence_logo;
+  return { titulo: 'Mensalidade vence em breve', texto: `A mensalidade do WasFit Hub de R$ ${reais(v.valor)} vence em ${dm(v.vencimento)}.`, link: v.link || null };
+}
+
+/** Chave do localStorage que guarda o dia em que a janela já apareceu (uma vez por dia neste aparelho). */
+export const chaveVenceLogo = (conta) => `wasfit_vence_logo_${conta}`;

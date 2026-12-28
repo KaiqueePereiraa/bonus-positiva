@@ -10,8 +10,8 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/marca.css?v=20261227222811">
-<link rel="stylesheet" href="master.css?v=20261227222811">
+<link rel="stylesheet" href="../shared/marca.css?v=20261227224922">
+<link rel="stylesheet" href="master.css?v=20261227224922">
 </head>
 <body>
 <header class="topo">
@@ -37,6 +37,8 @@
     <button class="btn" id="nova" type="button" hidden>+ Nova academia</button>
   </section>
   <section class="numeros" id="numeros" aria-label="Resumo"></section>
+  <section class="cartao" id="planos" hidden aria-labelledby="pl-titulo"></section>
+  <section class="cartao" id="trocas" hidden aria-labelledby="tr-titulo"></section>
   <section class="cartao">
     <form class="busca" id="busca" role="search">
       <label for="busca-email">Achar pelo e-mail de alguém da equipe</label>
@@ -81,6 +83,7 @@
     <label class="campo">Plano<input id="ed-plano" placeholder="ex.: Gestão 3 unidades" maxlength="60"></label>
     <label class="campo">Valor mensal (R$)<input id="ed-valor" type="number" min="0" step="0.01" placeholder="ex.: 897"></label>
     <label class="campo">Licença vence em<input id="ed-vence" type="date"></label>
+    <label class="campo">CNPJ<input id="ed-cnpj" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off"></label>
     <p class="dica">Deixe a data em branco para não mostrar aviso de vencimento para o gestor.</p>
     <label class="campo checkbox" id="ed-wa-caixa"><input type="checkbox" id="ed-wa-oficial"> Enviar pelo número oficial da WasFit</label>
     <p class="dica" id="ed-wa-dica">Só as mensagens da equipe (Seu dia, resumo das 22h, avisos). Desligada, a equipe recebe pelo número que a academia cadastrou; os alunos recebem sempre pelo número da academia.</p>
@@ -98,6 +101,7 @@
     <div class="dupla"><label class="campo">Plano<input id="nv-plano" maxlength="60" placeholder="ex.: Gestão 2 unidades"></label>
       <label class="campo">Valor mensal (R$)<input id="nv-valor" type="number" min="0" step="0.01"></label></div>
     <label class="campo">Licença vence em<input id="nv-vence" type="date"></label>
+    <label class="campo">CNPJ (opcional: o gestor confirma na trilha)<input id="nv-cnpj" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off"></label>
     <h3 class="sub-titulo">Gestor (admin geral)</h3>
     <label class="campo">Nome<input id="nv-gnome" required maxlength="80"></label>
     <label class="campo">E-mail<input id="nv-gemail" type="email" required></label>
@@ -119,6 +123,6 @@
   </form>
 </dialog>
 
-<script type="module" src="master.js?v=20261227222811"></script>
+<script type="module" src="master.js?v=20261227224922"></script>
 </body>
 </html>

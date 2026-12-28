@@ -1,8 +1,8 @@
 // Estúdio (22/12/2026): a academia pede vídeo ou imagem, acompanha e baixa pronto. #/estudio · #/estudio/novo · #/estudio/identidade · #/estudio/historico
 // Só aparece em academia liberada pelo dono da WasFit, para administrador e coordenador; antes de liberar, só o dono vê (prévia, sem enviar).
-import * as dados from '../dados.js?v=20261227222811';
-import { esc, dataHora, modal, confirmar, toast, erro, vazio, plural, carregando } from '../ui.js?v=20261227222811';
-import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos } from '../estudio-regras.js?v=20261227222811';
+import * as dados from '../dados.js?v=20261227224922';
+import { esc, dataHora, modal, confirmar, toast, erro, vazio, carregando } from '../ui.js?v=20261227224922';
+import { TIPOS, JEITOS, SITUACOES, EXTENSOES, explicar, avisoDeApagar, ordenar, problemaDosArquivos, diaDoPrazo, tamanho, coresDaLogo, MAIS_CORES, CAMINHOS, problemaDosPrints, coresNovas, MAX_DESENHOS, faltando, nomeDoDesenho, passos, textoContadorEstudio } from '../estudio-regras.js?v=20261227224922';
 
 const PROMESSA = 'Seu pedido vai para produção e costuma voltar em até 2 dias úteis; com a fila cheia, pode levar mais. A data prevista aparece antes de você enviar. Avisamos no WhatsApp quando estiver pronto.';
 const GUARDA = 'Os arquivos ficam disponíveis por 2 dias depois da entrega e então são apagados. Baixe e guarde o que for usar. O registro escrito e uma miniatura ficam no histórico.';
@@ -37,7 +37,8 @@ function lista(el, ctx, e, aviso) {
         <div class="linha-acoes"><a class="btn" href="#/estudio/identidade">Preencher identidade</a>${e.previa ? '<a class="btn sec" href="#/estudio/novo">Ver a tela de pedido</a>' : ''}</div></div>`
     : `<div class="cartao est-topo"><div><h2>Peça um vídeo ou uma imagem</h2>
         <p>${PROMESSA}</p>
-        <p class="dica">${acabou ? `Os ${e.limite_mes} pedidos deste mês já foram usados. Ajustes não contam.` : `${plural(e.limite_mes - e.usados_mes, 'pedido disponível', 'pedidos disponíveis')} neste mês.`} Depois da entrega, os arquivos ficam aqui por 2 dias.</p></div>
+        <p class="est-contador"><b>${esc(textoContadorEstudio(e, ctx.hoje()))}</b></p>
+        <p class="dica">Ajustes não contam. Depois da entrega, os arquivos ficam aqui por 2 dias.</p></div>
         <div class="linha-acoes">${acabou ? '<button class="btn" type="button" disabled>Novo pedido</button>' : '<a class="btn" href="#/estudio/novo">Novo pedido</a>'}<a class="btn sec" href="#/estudio/identidade">Identidade da academia</a>${e.liberado ? '<a class="btn sec" href="#/estudio/historico">Histórico</a>' : ''}</div></div>`;
   el.innerHTML = `${aviso}${topo}<div id="est-lista">${pedidos.length ? pedidos.map((p) => cartao(p, e)).join('') : e.marca ? `<div class="cartao">${vazio(e.liberado ? 'Nenhum pedido em andamento. Os anteriores estão no histórico.' : 'Nenhum pedido ainda.')}</div>` : ''}</div>`;
   const de = (b) => pedidos.find((p) => p.id === b.closest('[data-pedido]').dataset.pedido);

@@ -1,10 +1,10 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261227222811';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261227222811';
-import { nomesUnicos } from './estudio-regras.js?v=20261227222811';
-import { todasAsLinhas } from './paginas.js?v=20261227222811';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
-import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227222811';
+import { sb } from '../../shared/sessao.js?v=20261227224922';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261227224922';
+import { nomesUnicos } from './estudio-regras.js?v=20261227224922';
+import { todasAsLinhas } from './paginas.js?v=20261227224922';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227224922';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -54,7 +54,8 @@ export const minhasUnidadesCoord = () => rpc('minhas_unidades_coord');
 export const historico = (de, ate, unidade) => rpc('historico', { p_de: de, p_ate: ate, p_unidade: unidade || null });
 // 26/11 (isolamento 1.4): as mensagens das listas são por academia — a RPC devolve a config da academia ativa (ou a padrão)
 export const controles = async () => (await rpc('controles_da_conta')) || [];
-export const unidades = async () => ok(await sb.from('unidades').select('*').order('ordem'));
+// 592 (27/12/2026): unidade desativada some das telas (a tela Plano e pagamento usa plano_estado().unidades_lista)
+export const unidades = async () => ok(await sb.from('unidades').select('*').is('desativada_em', null).order('ordem'));
 export const salvarUnidade = async (id, campos) => ok(await sb.from('unidades').update(campos).eq('id', id));
 // (21/12/2026, 498) comparação entre as consultoras ligada/desligada na unidade (o banco confere se a pessoa coordena a unidade)
 export const salvarComparacao = (unidade, ligada) => rpc('unidade_comparacao_salvar', { p_unidade: unidade, p_ligada: ligada });
@@ -518,7 +519,27 @@ export async function subirLogo(caminho, arquivo) {
 }
 export const trilhaUnidadeSalvar = (id, nome, grupo) => rpc('trilha_unidade_salvar', { p_id: id || null, p_nome: nome, p_grupo: grupo || null });
 export const trilhaUnidadeRemover = (id) => rpc('trilha_unidade_remover', { p_id: id });
+// 590 (27/12/2026): CNPJ e dados da empresa. A consulta pelo número vai à função cnpj (só o número sai; nada é guardado lá).
+export const empresaEstado = () => rpc('empresa_estado', {});
+export const empresaSalvar = (empresa) => rpc('empresa_salvar', { p: empresa });
+export async function consultarCnpj(cnpj) {
+  const { data, error } = await sb.functions.invoke('cnpj', { body: { cnpj } });
+  if (error) return { ok: false, motivo: 'indisponivel' };
+  return data;
+}
 export const trilhaAtivar = () => rpc('trilha_ativar', {});
+// 591 (27/12/2026): plano do WasFit Hub, unidades, faturas e se a troca sai sozinha ou vira pedido à WasFit
+export const planoEstado = () => rpc('plano_estado', {});
+// 592/593 (27/12/2026): troca de plano, unidades e cancelamento. O banco decide; depois de pedir, a função asaas escreve no Asaas
+// (com a troca automática desligada, a troca vira pedido à WasFit e a função não chama o Asaas)
+export const planoTrocaPrevia = (p) => rpc('plano_troca_previa', { p });
+export const planoTrocaPedir = (p) => rpc('plano_troca_pedir', { p });
+export const planoTrocaDesfazer = (id) => rpc('plano_troca_desfazer', { p_id: id });
+export async function asaasTroca(acao, trocaId) {
+  const { data, error } = await sb.functions.invoke('asaas', { body: { acao, troca_id: trocaId } });
+  if (error) return { ok: false, erro: 'indisponivel' };
+  return data;
+}
 
 // Feedback dos alunos (353, 09/12/2026): o retorno que a consultora ouviu → coordenador → explicação → resposta ao aluno
 export const feedbacksDosItens = async (ids) => (ids?.length ? rpc('feedbacks_dos_itens', { p_itens: ids }) : []);

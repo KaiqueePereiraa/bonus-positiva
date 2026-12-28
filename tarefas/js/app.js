@@ -1,18 +1,19 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261227222811';
-import * as dados from './dados.js?v=20261227222811';
-import { seloLicenca } from './conta-regras.js?v=20261227222811';
-import { hojeSP } from './regras.js?v=20261227222811';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261227222811';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE, NOMES_CONTROLE } from './ui.js?v=20261227222811';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261227222811';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261227222811';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261227222811';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu, tituloContador } from './menu-regras.js?v=20261227222811';
-import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso } from './cobranca-regras.js?v=20261227222811';
-import { consultoraVeComparacao } from './comparacao.js?v=20261227222811';
-import { ligarAppCelular } from './app-celular.js?v=20261227222811';
-import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227222811';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261227224922';
+import * as dados from './dados.js?v=20261227224922';
+import { seloLicenca } from './conta-regras.js?v=20261227224922';
+import { hojeSP } from './regras.js?v=20261227224922';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261227224922';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE, NOMES_CONTROLE } from './ui.js?v=20261227224922';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261227224922';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261227224922';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261227224922';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu, tituloContador } from './menu-regras.js?v=20261227224922';
+import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso, janelaVenceLogo, chaveVenceLogo } from './cobranca-regras.js?v=20261227224922';
+import { avisoEmpresa } from './cnpj-regras.js?v=20261227224922';
+import { consultoraVeComparacao } from './comparacao.js?v=20261227224922';
+import { ligarAppCelular } from './app-celular.js?v=20261227224922';
+import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227224922';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -24,7 +25,7 @@ let temTreinos = false;     // 06/12/2026: a academia tem treinos lidos da EVO �
 // e a academia está com o Bônus ligado (academia nova começa desligada: o item só aparece quando o gestor liga; antes o login escondia)
 let bonusDaAcademia = true;
 const temBonus = () => areasDoPerfil(perfilReal).bonus && bonusDaAcademia && (!verComoId || areasDoPerfil(perfil).bonus);
-const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor }) && (!soEstudio || !!r.soComEstudio);
+const podeVer = (r) => podeVerPerfil(r, { ehAdmin, souSuper, temBonus: temBonus(), ehProfessor: modoProfessor }) && (!soEstudio || !!r.soComEstudio || !!r.tambemSoEstudio);   // 591: o plano também
 
 const $ = (id) => document.getElementById(id);
 const icone = (n) => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -311,7 +312,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261227222811`);
+    const tela = await import(`./telas/${modulo}.js?v=20261227224922`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -417,7 +418,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261227222811`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261227224922`).catch(() => {});
 }
 try {
   await carregarBase();
@@ -525,5 +526,31 @@ if (ehAdmin) {
     const r = await modal(j.titulo, `<p>${esc(j.texto)}</p>`,
       { acoes: [...(j.link ? [{ rotulo: 'Pagar agora', valor: 'pagar' }] : []), { rotulo: 'Entendi', valor: 'ok', classe: 'sec' }] });
     if (r === 'pagar') window.open(j.link, '_blank', 'noopener');
+  }
+  // 594 (27/12/2026): mensalidade vencendo em até 3 dias — janela leve, uma vez por dia neste aparelho
+  const v = !j && !verComoId && !verComoProf ? janelaVenceLogo(contaAbertura) : null;
+  if (v) {
+    const chave = chaveVenceLogo(contaAbertura?.id || '');
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    let mostrar = true;
+    try { mostrar = localStorage.getItem(chave) !== hoje; } catch { /* sem armazenamento: mostra */ }
+    if (mostrar) {
+      try { localStorage.setItem(chave, hoje); } catch { /* sem armazenamento */ }
+      const r = await modal(v.titulo, `<p>${esc(v.texto)}</p>`,
+        { acoes: [...(v.link ? [{ rotulo: 'Pagar agora', valor: 'pagar' }] : []), { rotulo: 'Entendi', valor: 'ok', classe: 'sec' }] });
+      if (r === 'pagar') window.open(v.link, '_blank', 'noopener');
+    }
+  }
+}
+// 590 (27/12/2026): academia que já existia sem o CNPJ completo — faixa no topo para o gestor, sem bloquear nada
+{
+  const aviso = !verComoId && !verComoProf ? avisoEmpresa({ ...(contaAbertura || {}), souSuper }) : null;
+  if (aviso) {
+    const f = document.createElement('p');
+    f.className = 'faixa';
+    f.style.margin = '0 0 12px';
+    f.innerHTML = `${esc(aviso)} <a href="#/configuracoes/empresa">Completar agora</a>`;
+    document.querySelector('.principal')?.prepend(f);
+    f.querySelector('a').addEventListener('click', () => f.remove());
   }
 }

@@ -339,6 +339,7 @@ table:not(.mostra-feitos) tr.ja-feito{display:none !important}
 .est-amostras{display:inline-flex;gap:4px}.est-amostras i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .est-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px}
 .est-topo>div:first-child{flex:1 1 380px;max-width:640px}.est-topo h2{margin:0 0 6px}.est-topo .dica{margin-top:4px}
+.est-contador{margin:12px 0 0;font-size:17px;line-height:1.35}   /* 591: contador do mês */
 #est-lista h2{margin:0}
 .est-hist{border-top:1px solid var(--line)}.est-hist:first-child{margin-top:14px}
 .est-hist>summary{display:flex;gap:14px;align-items:center;padding:14px 0;cursor:pointer;list-style:none}.est-hist>summary::-webkit-details-marker{display:none}

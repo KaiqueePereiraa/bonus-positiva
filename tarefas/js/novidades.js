@@ -190,4 +190,8 @@ export const NOVIDADES = [
   { em: '2026-12-26', para: 'todos', texto: 'A política de privacidade (versão 1.3) agora explica o app WasFit Hub e as fotos e vídeos enviados ao Estúdio, que são apagados 2 dias depois da entrega.' },
   { em: '2026-12-27', para: 'gestor', texto: 'Cobrança pelo Asaas: cada academia vê só o que comprou (Coordenador, Estúdio ou os dois), com aviso de pagamento em atraso e 3 dias para pagar.' },
   { em: '2026-12-27', para: 'gestor', texto: 'Números conferidos: no Painel, Pendentes e Atrasados de cada consultora vêm da mesma conta (atrasado é parte do pendente); no Retorno em R$, a tabela de cada unidade conta só as listas dela e soma o mesmo que o total; o Esforço × resultado ganhou a faixa "Na média".' },
+  { em: '2026-12-27', para: 'gestor', texto: 'Plano e pagamento: o gestor troca o plano sozinho (subir vale na hora, descer vale no próximo vencimento), ativa ou desativa unidades e cancela, sempre vendo antes o valor novo e a data em que vale.', coord: 'Plano e pagamento mostra o plano da academia e as unidades cobradas; a troca e o cancelamento são do gestor.' },
+  { em: '2026-12-27', para: 'gestor', texto: 'Três dias antes do vencimento da mensalidade do WasFit Hub aparece um aviso com o botão Pagar agora (uma vez por dia).' },
+  { em: '2026-12-27', para: 'gestor_geral', texto: 'Configurações → Empresa e plano pede o CNPJ da academia e preenche sozinho a razão social e o endereço (tudo editável).' },
+  { em: '2026-12-27', para: 'gestor', texto: 'O Estúdio mostra quantas criações ainda dá para fazer no mês.' },
 ];

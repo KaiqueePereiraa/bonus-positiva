@@ -2,12 +2,14 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261227222811';
-import { saude, resumo, filtrar, FILTROS, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas, textoLigarAsaas, textoDesligarAsaas } from './master-regras.js?v=20261227222811';
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261227222811';
-import { podeVer } from './equipe-regras.js?v=20261227222811';
-import { montarEquipe } from './equipe.js?v=20261227222811';
-import { montarEstudio } from './estudio.js?v=20261227222811';
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261227224922';
+import { saude, resumo, filtrar, FILTROS, FILTROS_PLANO, contarPlanos, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas, textoLigarAsaas, textoDesligarAsaas, linhaPedido, estadoEscrita } from './master-regras.js?v=20261227224922';
+import { ROTULO_PLANO, PLANOS_HUB } from '../tarefas/js/plano-regras.js?v=20261227224922';   // 591
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261227224922';
+import { podeVer } from './equipe-regras.js?v=20261227224922';
+import { montarEquipe } from './equipe.js?v=20261227224922';
+import { montarEstudio } from './estudio.js?v=20261227224922';
+import { cnpjValido, formatarCnpj, limparCnpj } from '../tarefas/js/cnpj-regras.js?v=20261227224922';   // 590
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,8 +39,44 @@ function numeros(r) {
   ].join('');
 }
 
+// 591 (27/12/2026): quantas academias em cada plano (cada número filtra a lista) e, para dono/master, os preços dos planos.
+let catalogo = null;
+function planos() {
+  const box = $('planos');
+  const cont = contarPlanos(contas);
+  box.hidden = false;
+  box.innerHTML = `<div class="hist-cabeca"><h2 id="pl-titulo">Planos</h2></div>
+    <div class="filtros" role="group" aria-label="Academias por plano">${FILTROS_PLANO.map(([id, rot]) => `<button type="button" data-plano="${id}" class="${id === filtro ? 'ativo' : ''}"
+      title="Mostrar as academias deste plano">${esc(rot)} <span class="cont">${cont[id.slice(6)]}</span></button>`).join('')}</div>
+    ${pode.editar ? `<details id="pl-precos"><summary><b>Preços dos planos</b> <span class="dica">valem para quem for ligado ao Asaas daqui em diante</span></summary>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Plano</th><th>1ª unidade (R$)</th><th>Cada unidade a mais (R$)</th></tr></thead><tbody>
+      ${PLANOS_HUB.map((p) => `<tr><td>${esc(ROTULO_PLANO[p])}</td>
+        <td><input type="number" min="0" step="0.01" data-cat="${p}:primeira" value="${catalogo?.[p]?.primeira ?? ''}"></td>
+        <td><input type="number" min="0" step="0.01" data-cat="${p}:extra" value="${catalogo?.[p]?.extra ?? ''}"></td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="dica">Preço zerado: a academia ligada a esse plano não troca de plano sozinha (vira pedido para a WasFit).</p>
+      <div class="linha"><button class="btn sec" type="button" id="pl-salvar">Salvar preços</button></div></details>` : ''}`;
+  box.querySelectorAll('[data-plano]').forEach((b) => { b.onclick = () => { filtro = filtro === b.dataset.plano ? 'todas' : b.dataset.plano; const agora = Date.now(); planos(); filtros(agora); linhas(agora); }; });
+  const salvar = box.querySelector('#pl-salvar');
+  if (salvar) salvar.onclick = async () => {
+    const p = {};
+    for (const plano of PLANOS_HUB) {
+      const v = (k) => Number(box.querySelector(`[data-cat="${plano}:${k}"]`).value || 0);
+      p[plano] = { primeira: v('primeira'), extra: v('extra') };
+    }
+    salvar.disabled = true;
+    const { error } = await sb.rpc('master_catalogo_salvar', { p });
+    salvar.disabled = false;
+    if (error) { $('msg').textContent = error.message; return; }
+    catalogo = p;
+    $('msg').textContent = '';
+    alert('Preços salvos. Valem para as academias ligadas ao Asaas daqui em diante; quem já está ligado continua com a tabela que tem.');
+  };
+}
+
 function filtros(agora) {
-  $('filtros').innerHTML = FILTROS.map(([id, rot]) => `<button type="button" role="tab" aria-selected="${id === filtro}" data-f="${id}" class="${id === filtro ? 'ativo' : ''}">${rot} <span class="cont">${filtrar(contas, id, agora).length}</span></button>`).join('');
+  const lista = [...FILTROS, ...FILTROS_PLANO.filter(([id]) => id === filtro)];   // 591: o filtro de plano aparece quando escolhido no cartão Planos
+  $('filtros').innerHTML = lista.map(([id, rot]) => `<button type="button" role="tab" aria-selected="${id === filtro}" data-f="${id}" class="${id === filtro ? 'ativo' : ''}">${rot} <span class="cont">${filtrar(contas, id, agora).length}</span></button>`).join('');
 }
 
 function linhas(agora) {
@@ -52,7 +90,7 @@ function linhas(agora) {
         <div><b>${esc(c.nome)}</b><span class="sub">${c.casa ? 'sua academia' : `desde ${new Date(c.criado_em).toLocaleDateString('pt-BR')}`}${c.atual ? ' · você está aqui' : ''}</span></div></td>
       <td>${c.apagada_em ? '<span class="saude inativa">Apagada</span>' : c.encerrada_em ? `<span class="saude vermelho">Encerrada</span><span class="sub">apaga em ${new Date(`${c.apagar_em}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>`
         : `<span class="saude ${s.nivel}">${SAUDE[s.nivel]}</span><span class="sub" title="${esc(s.motivos.join(' · '))}">${esc(s.motivos[0])}</span>`}</td>
-      <td>${c.plano ? esc(c.plano) : '<span class="dica">—</span>'}${!pode.dinheiro ? '' : `<span class="sub">${Number(c.valor_mensal) > 0 ? `${reais(c.valor_mensal)}/mês` : 'sem valor'}</span>`}${pode.dinheiro && c.cobranca_aberta ? `<span class="sub" style="color:${c.cobranca_aberta.status === 'vencida' ? 'var(--texto-perigo)' : 'inherit'}">${c.cobranca_aberta.status === 'vencida' ? 'cobrança vencida' : 'cobrança aberta'} · ${reais(c.cobranca_aberta.valor)}</span>` : ''}${c.bloqueio_motivo ? `<span class="sub" style="color:var(--texto-perigo)">bloqueada: ${esc(c.bloqueio_motivo)}</span>` : ''}</td>
+      <td>${planoHtml(c)}${!pode.dinheiro ? '' : `<span class="sub">${Number(c.valor_mensal) > 0 ? `${reais(c.valor_mensal)}/mês` : 'sem valor'}</span>`}${pode.dinheiro && c.cobranca_aberta ? `<span class="sub" style="color:${c.cobranca_aberta.status === 'vencida' ? 'var(--texto-perigo)' : 'inherit'}">${c.cobranca_aberta.status === 'vencida' ? 'cobrança vencida' : 'cobrança aberta'} · ${reais(c.cobranca_aberta.valor)}</span>` : ''}${c.bloqueio_motivo ? `<span class="sub" style="color:var(--texto-perigo)">bloqueada: ${esc(c.bloqueio_motivo)}</span>` : ''}</td>
       <td>${sl ? `<span class="selo ${sl.cor}" title="${esc(sl.dica)}">${esc(sl.texto)}</span>` : '<span class="dica">sem data</span>'}</td>
       <td>${configHtml(trilhas.get(c.id))}</td>
       <td>${n(c.unidades || 0, 'unidade', 'unidades')}<span class="sub">${n(c.usuarios || 0, 'usuário', 'usuários')} · ${n(c.consultoras || 0, 'consultora', 'consultoras')}</span></td>
@@ -60,6 +98,15 @@ function linhas(agora) {
       <td>${haQuanto(c.ultimo_login, agora)}</td>
       <td class="acoes">${pode.editar || (c.ativa !== false && !c.encerrada_em) ? `<button class="btn ${c.atual ? '' : 'sec'}" data-entrar="${esc(c.id)}">${c.atual ? 'Continuar' : 'Entrar'}</button>` : ''}${pode.editar ? `<button class="btn sec" data-editar="${esc(c.id)}">Editar</button>` : ''}</td></tr>`;
   }).join('') || `<tr><td colspan="9" class="vazio">Nenhuma academia neste filtro.</td></tr>`;
+}
+
+// 591: plano do Hub (rótulo), unidades que paga e os selos "mais unidades do que paga" e "preço combinado"
+function planoHtml(c) {
+  const rot = ROTULO_PLANO[c.plano_hub] || (c.plano ? esc(c.plano) : '—');
+  const pagas = c.unidades_cobradas ? `<span class="sub">paga ${n(c.unidades_cobradas, 'unidade', 'unidades')}</span>` : '';
+  const selos = [c.unidades_a_mais ? '<span class="saude amarelo" title="A academia tem mais unidades do que o plano cobre">mais unidades do que paga</span>' : '',
+    pode.dinheiro && c.fora_da_tabela ? '<span class="saude inativa" title="A mensalidade no Asaas é diferente da tabela desta academia">preço combinado</span>' : ''].filter(Boolean);
+  return `<b>${rot}</b>${c.plano_hub && c.plano && c.plano_hub !== 'a_mao' ? `<span class="sub">${esc(c.plano)}</span>` : ''}${pagas}${selos.map((s) => `<span class="sub">${s}</span>`).join('')}`;
 }
 
 // Trilha do 1º acesso: configurada, ou "passo X de 8" (+ pedido de chave da EVO, que a WasFit coloca)
@@ -70,6 +117,64 @@ function configHtml(t) {
   const pe = t.pedido_evo ? '<span class="sub">⚠️ pediu as chaves da EVO</span>' : '';
   if (!t.n_feitos) return `<span class="saude amarelo">Não começou</span><span class="sub">trilha do 1º acesso</span>${pe}`;
   return `<span class="saude amarelo">Passo ${t.n_feitos + 1} de ${t.n_passos}</span><span class="sub">em: ${esc(PASSOS[t.passo] || t.passo || '—')}</span>${pe}`;
+}
+
+// 592/593 (27/12/2026): pedidos de troca de plano que a WasFit faz à mão (a seção some sem pedidos) e, para dono/master,
+// a troca automática no Asaas: testar no ambiente de teste e só então ligar
+async function trocas() {
+  const box = $('trocas');
+  const [{ data: lista, error }, est] = await Promise.all([sb.rpc('master_trocas'),
+    pode.editar ? sb.rpc('master_asaas_escrita_estado') : Promise.resolve({ data: null })]);
+  if (error) { box.hidden = true; return; }
+  const abertos = (lista || []).filter((t) => t.situacao === 'pedido' || t.situacao === 'erro');
+  const e = pode.editar ? estadoEscrita(est?.data) : null;
+  if (!abertos.length && !e) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="hist-cabeca"><h2 id="tr-titulo">Troca de plano</h2></div>
+    ${e ? `<div class="linha" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <span><b>Troca automática no Asaas:</b> ${e.ligada ? 'ligada' : 'desligada'}. <span class="dica">${esc(e.texto)}</span></span>
+      <button class="btn sec" type="button" id="tr-testar">Testar no ambiente de teste</button>
+      ${e.ligada ? '<button class="btn sec" type="button" id="tr-desligar">Desligar troca automática</button>'
+        : `<button class="btn" type="button" id="tr-ligar"${e.podeLigar ? '' : ' disabled'} title="${e.podeLigar ? '' : 'Rode o teste antes'}">Ligar troca automática</button>`}
+    </div>` : ''}
+    ${abertos.length ? `<h3>Pedidos para a WasFit fazer (${abertos.length})</h3>
+      <ul class="tr-pedidos">${abertos.map((t) => `<li data-id="${esc(t.id)}">${esc(linhaPedido(t))}
+        ${pode.editar ? `<span class="linha" style="display:inline-flex;gap:6px;margin-left:8px">
+          <button class="btn" type="button" data-tr="feito">Feito</button><button class="btn sec" type="button" data-tr="recusar">Recusar</button></span>` : ''}</li>`).join('')}</ul>`
+      : '<p class="dica">Nenhum pedido de troca esperando a WasFit.</p>'}`;
+  box.querySelectorAll('[data-tr]').forEach((b) => {
+    b.onclick = async () => {
+      const id = b.closest('li').dataset.id;
+      const feito = b.dataset.tr === 'feito';
+      const nota = prompt(feito ? 'Feito: o que foi feito no Asaas? (opcional)' : 'Recusar: motivo (opcional)') ;
+      if (nota === null) return;
+      b.disabled = true;
+      const { error: err } = await sb.rpc('master_troca_pedido_fechar', { p_id: id, p_feito: feito, p_nota: nota });
+      if (err) { b.disabled = false; $('msg').textContent = err.message; return; }
+      trocas();
+    };
+  });
+  const testar = box.querySelector('#tr-testar');
+  if (testar) testar.onclick = async () => {
+    testar.disabled = true;
+    testar.textContent = 'Testando…';
+    const { data: r, error: err } = await sb.functions.invoke('asaas', { body: { acao: 'teste_sandbox' } });
+    if (err) $('msg').textContent = err.message || 'Não foi possível rodar o teste.';
+    else if (r?.motivo === 'sem_chave_teste') $('msg').textContent = 'Falta a chave do ambiente de teste do Asaas (ASAAS_SANDBOX_API_KEY).';
+    else $('msg').textContent = r?.ok ? 'Teste aprovado no ambiente de teste do Asaas.' : 'O teste falhou: veja o motivo no bloco da troca automática.';
+    trocas();
+  };
+  const ligar = box.querySelector('#tr-ligar');
+  const desligar = box.querySelector('#tr-desligar');
+  const mudar = async (botao, ligarSim) => {
+    if (ligarSim && !confirm('Ligar a troca automática? A partir daqui, a troca de plano pedida pela academia muda a assinatura e cria a cobrança da diferença no Asaas de verdade.')) return;
+    botao.disabled = true;
+    const { error: err } = await sb.rpc('master_asaas_escrita', { p_ligar: ligarSim });
+    if (err) { botao.disabled = false; $('msg').textContent = err.message; return; }
+    trocas();
+  };
+  if (ligar) ligar.onclick = () => mudar(ligar, true);
+  if (desligar) desligar.onclick = () => mudar(desligar, false);
 }
 
 async function historico() {
@@ -98,11 +203,14 @@ async function carregar() {
   trilhas = new Map(((tr && !tr.error && tr.data) || []).map((t) => [t.conta_id, t]));
   const agora = Date.now();
   numeros(resumo(contas, agora));
+  if (pode.editar && !catalogo) { const { data: cat } = await sb.rpc('master_catalogo'); catalogo = cat || null; }
+  planos();
   filtros(agora);
   linhas(agora);
   $('atualizado').textContent = `Atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${n(contas.length, 'academia', 'academias')} no sistema`;
   $('conteudo').setAttribute('aria-busy', 'false');
   if (pode.editar) historico();
+  trocas().catch(() => { $('trocas').hidden = true; });   // 592: pedidos de troca (a equipe toda vê; só dono/master fecha)
   montarEstudio($('estudio'), sb).catch((e) => { $('msg').textContent = e?.message || 'Não foi possível carregar o Estúdio.'; });   // só o dono recebe dados
   if (pode.equipe && !equipeMontada) { equipeMontada = true; montarEquipe($('equipe'), sb).catch((e) => { $('msg').textContent = e?.message || 'Não foi possível carregar a equipe.'; }); }
 }
@@ -127,6 +235,7 @@ function editar(c) {
   $('ed-plano').value = c.plano || '';
   $('ed-valor').value = c.valor_mensal ?? '';
   $('ed-vence').value = c.licenca_vence || '';
+  $('ed-cnpj').value = c.cnpj ? formatarCnpj(c.cnpj) : '';   // 590
   // 460 (14/12/2026): número oficial da WasFit para a equipe — só dono/master (o botão Editar só aparece para eles; o banco
   // também recusa quem não é master)
   $('ed-wa-oficial').checked = !!c.whatsapp_oficial;
@@ -166,6 +275,14 @@ function editar(c) {
     const { error } = await sb.rpc('master_conta_salvar', { p_conta: c.id, p_ativa: $('ed-ativa').value === 'true', p_plano: $('ed-plano').value,
       p_licenca_vence: $('ed-vence').value || null, p_valor_mensal: valor });
     if (error) { $('msg').textContent = error.message; return; }
+    // 590: CNPJ pelo master (pode repetir o de outra academia: mesma empresa, duas contas)
+    const cnpj = limparCnpj($('ed-cnpj').value);
+    if (cnpj && cnpj !== (c.cnpj || '')) {
+      if (!cnpjValido(cnpj)) { $('msg').textContent = 'CNPJ com os dígitos errados: não foi salvo.'; return; }
+      const { data: rc, error: eC } = await sb.rpc('master_empresa_salvar', { p_conta: c.id, p: { cnpj } });
+      if (eC || !rc?.ok) { $('msg').textContent = eC?.message || 'CNPJ não foi salvo.'; return; }
+      if (rc.repetido) alert('CNPJ salvo. Outra academia já usa este CNPJ (mesma empresa, duas contas).');
+    }
     if (pode.editar && $('ed-wa-oficial').checked !== !!c.whatsapp_oficial) {
       const { error: eWa } = await sb.rpc('master_whatsapp_oficial', { p_conta: c.id, p_ligar: $('ed-wa-oficial').checked });
       if (eWa) { $('msg').textContent = eWa.message; return; }
@@ -187,7 +304,7 @@ else {
     else { $('atualizado').textContent = ''; $('msg').textContent = 'Não foi possível carregar as academias. Atualize a página.'; }
   }
 }
-$('filtros').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; const agora = Date.now(); filtros(agora); linhas(agora); });
+$('filtros').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; const agora = Date.now(); planos(); filtros(agora); linhas(agora); });
 $('linhas').addEventListener('click', (e) => {
   const bE = e.target.closest('[data-entrar]'), bD = e.target.closest('[data-editar]');
   if (bE) entrar(contas.find((c) => c.id === bE.dataset.entrar), bE);
@@ -221,12 +338,15 @@ $('nova-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = $('nv-nome').value.trim(), gnome = $('nv-gnome').value.trim(), gemail = $('nv-gemail').value.trim().toLowerCase();
   if (!nome || !gnome || !/^\S+@\S+\.\S+$/.test(gemail)) { $('nv-msg').textContent = 'Preencha o nome da academia, o nome e o e-mail do gestor.'; return; }
+  const cnpj = limparCnpj($('nv-cnpj').value);   // 590: opcional
+  if (cnpj && !cnpjValido(cnpj)) { $('nv-msg').textContent = 'Confira o CNPJ: os dígitos não batem (ou deixe em branco).'; return; }
   const casa = contas.find((c) => c.casa);
   botao.disabled = true; $('nv-msg').textContent = 'Criando…';
   try {
     const valor = $('nv-valor').value === '' ? null : Number($('nv-valor').value);
     const { data: id, error: e1 } = await sb.rpc('master_criar_conta', { p_nome: nome, p_plano: $('nv-plano').value, p_valor_mensal: valor, p_licenca_vence: $('nv-vence').value || null });
     if (e1) throw e1;
+    if (cnpj) await sb.rpc('master_empresa_salvar', { p_conta: id, p: { cnpj } });   // 590: falhar aqui não impede o convite
     const { error: e2 } = await sb.rpc('master_entrar_conta', { p_conta: id });   // o convite entra na academia ativa do master
     if (e2) throw e2;
     try {
@@ -274,6 +394,7 @@ async function cobrancaHtml(c) {
         <span><span class="saude ${COR_ASAAS[st.cor] || ''}">${esc(st.texto)}</span> <button class="btn sec" type="button" data-cob="asaas-desligar" data-id="${esc(a.id)}">Desligar</button></span></li>`;
     }).join('')}</ul>` : '<p class="dica">Nenhuma assinatura do Asaas ligada a esta academia.</p>'}
     ${c.wasbot ? `<p class="dica">App da WasFit (Wasbot): ${esc(c.wasbot)}</p>` : ''}
+    ${ligada ? precoHtml(c) : ''}
     ${cobreTudo ? '' : '<div class="linha"><button class="btn sec" type="button" data-cob="asaas-ligar">Ligar ao Asaas</button></div>'}
     <div id="asaas-escolher"></div>`;
   const manual = ligada
@@ -312,7 +433,15 @@ async function cobrancaHtml(c) {
     try {
       if (b.dataset.cob === 'asaas-ligar') { await escolherAssinatura(c, b); return; }
       let r;
-      if (b.dataset.cob === 'asaas-escolher') r = await sb.rpc('master_asaas_ligar', { p_conta: c.id, p_assinatura: b.dataset.id });
+      if (b.dataset.cob === 'asaas-escolher') {
+        r = await sb.rpc('master_asaas_ligar', { p_conta: c.id, p_assinatura: b.dataset.id });
+        const un = Number($('asaas-unidades')?.value || 0);   // 591: só muda se o master trocou as unidades cobradas
+        if (!r.error && un > 0 && un !== Math.max(c.unidades || 0, 1)) r = await sb.rpc('master_conta_preco_salvar', { p_conta: c.id, p_unidades: un, p_tabela: null });
+      } else if (b.dataset.cob === 'preco') {   // 591: unidades cobradas e tabela própria da academia
+        const tabela = {};
+        for (const pl of PLANOS_HUB) tabela[pl] = { primeira: Number(box.querySelector(`[data-pr="${pl}:primeira"]`).value || 0), extra: Number(box.querySelector(`[data-pr="${pl}:extra"]`).value || 0) };
+        r = await sb.rpc('master_conta_preco_salvar', { p_conta: c.id, p_unidades: Number($('pr-un').value) || null, p_tabela: tabela });
+      }
       else if (b.dataset.cob === 'asaas-desligar') r = await sb.rpc('master_asaas_desligar', { p_assinatura: b.dataset.id });
       else if (b.dataset.cob === 'salvar-regra') r = await sb.rpc('master_conta_cobranca', { p_conta: c.id, p_dia: +$('cb-dia').value || 10, p_tolerancia: +$('cb-tol').value || 0, p_automatica: $('cb-auto').checked });
       else if (b.dataset.cob === 'nova') r = await sb.rpc('master_cobranca_criar', { p_conta: c.id, p_referencia: `${$('cb-mes').value}-01` });
@@ -321,6 +450,20 @@ async function cobrancaHtml(c) {
       await recarregar();
     } catch (err) { $('msg').textContent = err?.message || 'Não foi possível.'; b.disabled = false; }
   };
+}
+
+// 591: preço da academia ligada ao Asaas — unidades cobradas e a tabela dela (cópia do catálogo do dia em que foi ligada).
+// A tabela nova vale para as próximas trocas; a mensalidade no Asaas não muda aqui (o selo "preço combinado" mostra a diferença).
+function precoHtml(c) {
+  const t = c.preco_tabela || catalogo || {};
+  return `<h4 class="sub-titulo" style="font-size:14px">Preço desta academia</h4>
+    <p class="dica">${c.preco_tabela ? `Pela tabela: ${reais(c.valor_calculado)}/mês.${c.fora_da_tabela ? ' A mensalidade no Asaas é diferente (preço combinado): a troca de plano vira pedido para a WasFit.' : ''}`
+      : 'Ainda sem tabela: ao salvar, ela é criada com os preços dos planos de hoje.'}</p>
+    <label class="campo">Unidades cobradas<input id="pr-un" type="number" min="1" max="999" value="${c.unidades_cobradas ?? Math.max(c.unidades || 0, 1)}"></label>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Plano</th><th>1ª unidade (R$)</th><th>Unidade a mais (R$)</th></tr></thead><tbody>
+    ${PLANOS_HUB.map((p) => `<tr><td>${esc(ROTULO_PLANO[p])}</td><td><input type="number" min="0" step="0.01" data-pr="${p}:primeira" value="${t[p]?.primeira ?? 0}"></td>
+      <td><input type="number" min="0" step="0.01" data-pr="${p}:extra" value="${t[p]?.extra ?? 0}"></td></tr>`).join('')}</tbody></table></div>
+    <div class="linha"><button class="btn sec" type="button" data-cob="preco">Salvar preço</button></div>`;
 }
 
 // "Ligar ao Asaas": lê de novo as assinaturas no Asaas (função asaas, só leitura) e mostra as do WasFit Hub ainda sem academia.
@@ -336,13 +479,16 @@ async function escolherAssinatura(c, botao) {
   const { data, error } = await sb.rpc('master_asaas_assinaturas');
   botao.disabled = false;
   if (error) { alvo.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
-  const livres = (data || []).filter((a) => !a.conta_id);
-  const linha = (a) => `<li style="${a.pode_ligar ? '' : 'opacity:.55'}"><span><b>${esc(a.cliente_nome || 'Cliente sem nome')}</b> · ${esc(a.descricao || '—')} · ${reais(a.valor)}${a.ciclo === 'MONTHLY' ? '/mês' : ''}${a.situacao !== 'ACTIVE' ? ' · <span class="dica">cancelada no Asaas</span>' : ''}</span>
+  // 591: as do mesmo CNPJ da academia primeiro, marcadas
+  const livres = (data || []).filter((a) => !a.conta_id).map((a) => ({ ...a, mesmo: (a.contas_mesmo_cnpj || []).includes(c.id) }))
+    .sort((x, y) => Number(y.mesmo) - Number(x.mesmo));
+  const linha = (a) => `<li style="${a.pode_ligar ? '' : 'opacity:.55'}"><span><b>${esc(a.cliente_nome || 'Cliente sem nome')}</b>${a.mesmo ? ' <span class="saude verde">mesmo CNPJ</span>' : ''} · ${esc(a.descricao || '—')} · ${reais(a.valor)}${a.ciclo === 'MONTHLY' ? '/mês' : ''}${a.situacao !== 'ACTIVE' ? ' · <span class="dica">cancelada no Asaas</span>' : ''}</span>
     <span>${a.pode_ligar ? `<button class="btn sec" type="button" data-cob="asaas-escolher" data-id="${esc(a.id)}" data-div="${esc((a.divisoes || []).join(','))}">Ligar a esta academia</button>`
       : `<span class="dica">${a.situacao === 'DELETED' ? 'Apagada no Asaas.' : 'A descrição precisa ter Coordenador e/ou Estúdio.'}</span>`}</span></li>`;
   alvo.innerHTML = `${aviso ? `<p class="msg">${aviso}</p>` : ''}${!(data || []).length ? '<p class="dica">Nenhuma assinatura WasFit Hub no Asaas ainda.</p>'
     : !livres.length ? '<p class="dica">Todas as assinaturas do WasFit Hub no Asaas já estão ligadas a uma academia.</p>'
-    : `<p class="dica">Escolha a assinatura de ${esc(c.nome)}:</p><ul class="cob-lista">${livres.map(linha).join('')}</ul>`}`;
+    : `<label class="campo">Unidades cobradas<input id="asaas-unidades" type="number" min="1" max="999" value="${Math.max(c.unidades || 0, 1)}"></label>
+      <p class="dica">Escolha a assinatura de ${esc(c.nome)}:</p><ul class="cob-lista">${livres.map(linha).join('')}</ul>`}`;
 }
 
 $('hist-meses').addEventListener('change', () => { if (pode.editar) historico(); });

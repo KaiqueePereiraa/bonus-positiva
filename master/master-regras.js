@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261227222811';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261227224922';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -53,7 +53,18 @@ export function resumo(contas, agora = Date.now()) {
 export const FILTROS = [
   ['todas', 'Todas'], ['ativas', 'Ativas'], ['inativas', 'Inativas'], ['risco', 'Precisam de atenção'], ['licenca', 'Licença vencendo ou vencida'],
 ];
+// 591 (27/12/2026): plano do WasFit Hub de cada academia (master_painel.plano_hub). Sem plano conhecido = 'sem'.
+export const FILTROS_PLANO = [['plano:coordenador', 'Coordenador'], ['plano:estudio', 'Estúdio'], ['plano:os_dois', 'Coordenador + Estúdio'],
+  ['plano:a_mao', 'Cobrada à mão'], ['plano:sem', 'Sem plano']];
+const planoDe = (c) => (['coordenador', 'estudio', 'os_dois', 'a_mao'].includes(c?.plano_hub) ? c.plano_hub : 'sem');
+export function contarPlanos(contas) {
+  const r = { coordenador: 0, estudio: 0, os_dois: 0, a_mao: 0, sem: 0 };
+  for (const c of contas || []) r[planoDe(c)] += 1;
+  return r;
+}
+
 export function filtrar(contas, filtro, agora = Date.now()) {
+  if (String(filtro).startsWith('plano:')) return contas.filter((c) => planoDe(c) === filtro.slice(6));
   if (filtro === 'ativas') return contas.filter((c) => c.ativa !== false);
   if (filtro === 'inativas') return contas.filter((c) => c.ativa === false);
   if (filtro === 'risco') return contas.filter((c) => ['vermelho', 'amarelo'].includes(saude(c, agora).nivel));
@@ -156,4 +167,34 @@ export function textoDesligarAsaas(nome, id, ligadas) {
   }
   const saem = (sai?.divisoes || []).filter((d) => !outras.some((o) => (o.divisoes || []).includes(d))).map((d) => `o ${NOME_DIVISAO[d] || d}`);
   return `Desligar esta assinatura do Asaas de ${nome}? A academia continua cobrada pelo Asaas pelas outras assinaturas${saem.length ? `, e ${saem.join(' e ')} fica desligado` : ''}.`;
+}
+
+// 592 (27/12/2026): uma linha por pedido de troca de plano que a WasFit faz à mão (ou que deu erro no Asaas)
+const ROTULO = { coordenador: 'Coordenador', estudio: 'Estúdio', os_dois: 'Coordenador + Estúdio', a_mao: 'Cobrada à mão', sem: 'Sem plano' };
+const diaMesSP = (ts) => (ts ? new Date(ts).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }) : '');
+export function linhaPedido(t) {
+  const de = ROTULO[t.plano_de] || t.plano_de || '?';
+  let mudanca;
+  if (t.tipo === 'cancelar') mudanca = `${de} → cancelar`;
+  else if (t.tipo === 'unidade_mais' || t.tipo === 'unidade_menos') {
+    const nova = t.tipo === 'unidade_mais' && t.unidade_nome ? ` (nova: ${t.unidade_nome})` : t.unidade_nome ? ` (sai: ${t.unidade_nome})` : '';
+    mudanca = `${de}, ${t.unidades_de} → ${t.unidades_para} unidades${nova}`;
+  } else mudanca = `${de} → ${ROTULO[t.plano_para] || t.plano_para || '?'}`;
+  const porque = t.erro ? ` — erro: ${t.erro}` : t.motivo_pedido ? ` — motivo: ${t.motivo_pedido}` : '';
+  return `${t.academia}: ${mudanca} (pedido em ${diaMesSP(t.criada_em)})${porque}`;
+}
+
+// 593 (27/12/2026): a troca automática no Asaas só liga depois de um teste aprovado no ambiente de teste
+export function estadoEscrita(e) {
+  const ligada = e?.escrita_ligada === true;
+  if (e?.sandbox_ok_em) {
+    const d = new Date(e.sandbox_ok_em);
+    const dia = d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+    const hora = d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+    return { ligada, podeLigar: true, texto: `Teste aprovado em ${dia} às ${hora}.` };
+  }
+  const falhou = Array.isArray(e?.sandbox_resultado?.passos) ? e.sandbox_resultado.passos.find((p) => p.ok === false) : null;
+  if (falhou) return { ligada, podeLigar: false, texto: `O último teste falhou em "${falhou.passo}": ${falhou.erro || 'sem detalhe'}.` };
+  if (e?.sandbox_resultado?.motivo === 'sem_chave_teste') return { ligada, podeLigar: false, texto: 'Falta a chave do ambiente de teste do Asaas.' };
+  return { ligada, podeLigar: false, texto: 'Ainda não testada no ambiente de teste do Asaas.' };
 }

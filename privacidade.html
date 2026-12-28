@@ -10,7 +10,7 @@
 <script>try{if(localStorage.getItem('wasfit_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/marca.css?v=20261227222811">
+<link rel="stylesheet" href="shared/marca.css?v=20261227224922">
 <style>
 /* Página gerada a partir de docs/lgpd/*.md (não editar à mão: mudar o .md e gerar de novo) */
 #tela{min-height:100vh;background:var(--fundo);position:relative;padding:72px 16px 48px}
@@ -58,7 +58,7 @@ nav.docs a:hover{border-color:var(--primaria-forte)}
       <img class="marca-wasfit so-escuro" src="assets/wasfit/wasfit-logo-dark.webp" alt="WasFit">
     </a>
     <h1>Política de privacidade da Wasfit gestão</h1>
-    <p class="versao">Versão 1.3 · 26/12/2026</p>
+    <p class="versao">Versão 1.4 · 27/12/2026</p>
     <nav class="docs" aria-label="Documentos"><a href="termos.html">Termos de uso</a><a href="privacidade.html" aria-current="page">Política de privacidade</a></nav>
     <div class="texto">
 <h2 id="1-sobre-esta-pol-tica">1. Sobre esta política</h2>
@@ -112,8 +112,9 @@ nav.docs a:hover{border-color:var(--primaria-forte)}
 <li>as peças prontas entregues à academia.</li>
 </ul>
 <p>A equipe de produção da WasFit usa esses arquivos só para fazer a peça pedida.</p>
+<p><strong>A academia cliente (a empresa que paga)</strong>: CNPJ, razão social, nome fantasia, endereço com CEP, situação na Receita Federal, e-mail e telefone do financeiro, o plano contratado, as cobranças (valor, vencimento, situação e link de pagamento) e o histórico das trocas de plano e do cancelamento (quem pediu, quando, o motivo e a versão dos Termos aceita). Não guardamos a lista de sócios. Quando a academia é <strong>MEI</strong>, a razão social pode ter o nome e até o CPF do dono: nesse caso tratamos esses dados como dados pessoais, com o mesmo cuidado dos demais.</p>
 <p><strong>Quem visita a plataforma</strong>: dados técnicos de acesso (endereço IP, navegador, horário), registrados pelos serviços que hospedam o site e o banco.</p>
-<p><strong>A plataforma não pede</strong> CPF, documentos, endereço nem dados de saúde. Mesmo assim:</p>
+<p><strong>A plataforma não pede</strong> CPF, documentos, endereço nem dados de saúde de pessoas (o CNPJ e o endereço pedidos são os da empresa da academia). Mesmo assim:</p>
 <ul>
 <li>nas <strong>listas livres</strong>, a academia pode enviar planilhas com colunas a mais, que ficam guardadas junto da pessoa (o e-mail, por exemplo);</li>
 <li>nas <strong>ausências da equipe</strong>, pode ser registrado que a pessoa estava de atestado.</li>
@@ -127,11 +128,13 @@ nav.docs a:hover{border-color:var(--primaria-forte)}
 <li>calcular o bônus da equipe e permitir a contestação;</li>
 <li>mandar avisos e resumos por WhatsApp à equipe;</li>
 <li>entender os motivos de quem não fechou;</li>
-<li>dar acesso seguro, prestar suporte e manter o histórico de quem fez o quê.</li>
+<li>dar acesso seguro, prestar suporte e manter o histórico de quem fez o quê;</li>
+<li>cobrar a academia cliente pelo plano contratado, aplicar a troca de plano e o cancelamento pedidos pelo gestor e avisar antes do vencimento.</li>
 </ul>
+<p><strong>Consulta do CNPJ</strong>: no cadastro, o CNPJ digitado é consultado num serviço público de dados abertos da Receita Federal (BrasilAPI; se ele não responder, OpenCNPJ) para preencher sozinho a razão social, o nome fantasia, o endereço e a situação. Sai da plataforma <strong>só o número</strong> do CNPJ; o gestor confere e pode corrigir tudo.</p>
 <p>Não vendemos dados, não usamos para propaganda e não fazemos perfil de ninguém para terceiros.</p>
 <h2 id="5-bases-legais-lgpd-art-7">5. Bases legais (LGPD, art. 7º)</h2>
-<div class="tabela"><table><thead><tr><th>Uso</th><th>Base legal provável</th></tr></thead><tbody><tr><td>Cobrança, renovação e assinatura de contrato</td><td>execução de contrato; exercício regular de direitos</td></tr><tr><td>Contato com interessados e lembrete de aula experimental</td><td>procedimentos preliminares a um contrato, a pedido da pessoa</td></tr><tr><td>Retenção (risco de abandono), relacionamento e análise de motivos</td><td>legítimo interesse da academia</td></tr><tr><td>Gestão da equipe, metas e bônus</td><td>execução do contrato com a pessoa da equipe; legítimo interesse</td></tr><tr><td>Login, segurança e histórico</td><td>legítimo interesse; cumprimento de obrigação legal</td></tr></tbody></table></div>
+<div class="tabela"><table><thead><tr><th>Uso</th><th>Base legal provável</th></tr></thead><tbody><tr><td>Cobrança, renovação e assinatura de contrato</td><td>execução de contrato; exercício regular de direitos</td></tr><tr><td>Contato com interessados e lembrete de aula experimental</td><td>procedimentos preliminares a um contrato, a pedido da pessoa</td></tr><tr><td>Retenção (risco de abandono), relacionamento e análise de motivos</td><td>legítimo interesse da academia</td></tr><tr><td>Gestão da equipe, metas e bônus</td><td>execução do contrato com a pessoa da equipe; legítimo interesse</td></tr><tr><td>Login, segurança e histórico</td><td>legítimo interesse; cumprimento de obrigação legal</td></tr><tr><td>Dados da empresa, cobrança do plano, troca e cancelamento</td><td>execução de contrato; cumprimento de obrigação legal</td></tr></tbody></table></div>
 <h2 id="6-seus-direitos">6. Seus direitos</h2>
 <p>Você pode pedir, a qualquer momento:</p>
 <ul>
@@ -147,12 +150,12 @@ nav.docs a:hover{border-color:var(--primaria-forte)}
 <p>Se você não quiser mais receber o lembrete de aula experimental pelo WhatsApp, responda à própria mensagem ou fale com a academia, que tira o seu número dos lembretes.</p>
 <h2 id="7-com-quem-compartilhamos">7. Com quem compartilhamos</h2>
 <p>Usamos fornecedores que fazem partes do serviço (suboperadores). Cada um recebe só o necessário:</p>
-<div class="tabela"><table><thead><tr><th>Fornecedor</th><th>Para quê</th><th>Onde</th></tr></thead><tbody><tr><td>Supabase</td><td>banco de dados, login, arquivos, rotinas automáticas, e-mails de convite e de senha</td><td>EUA</td></tr><tr><td>GitHub Pages</td><td>hospedagem das telas (não recebe dados de alunos)</td><td>EUA</td></tr><tr><td>Cloudflare</td><td>guarda das fotos, vídeos e peças do Estúdio até serem apagados (seção 9)</td><td>global</td></tr><tr><td>WasFit atendimento (WhatsApp)</td><td>envio das mensagens automáticas e eventos do kanban</td><td>Brasil</td></tr><tr><td>EVO (W12)</td><td>sistema da academia, de onde os dados são lidos</td><td>Brasil</td></tr><tr><td>Google Fonts e jsDelivr</td><td>fonte e bibliotecas das telas (recebem o IP de quem abre a página)</td><td>global</td></tr><tr><td>Empresa de cobrança</td><td>cobrança da academia cliente (quando entrar)</td><td>Brasil</td></tr></tbody></table></div>
+<div class="tabela"><table><thead><tr><th>Fornecedor</th><th>Para quê</th><th>Onde</th></tr></thead><tbody><tr><td>Supabase</td><td>banco de dados, login, arquivos, rotinas automáticas, e-mails de convite e de senha</td><td>EUA</td></tr><tr><td>GitHub Pages</td><td>hospedagem das telas (não recebe dados de alunos)</td><td>EUA</td></tr><tr><td>Cloudflare</td><td>guarda das fotos, vídeos e peças do Estúdio até serem apagados (seção 9)</td><td>global</td></tr><tr><td>WasFit atendimento (WhatsApp)</td><td>envio das mensagens automáticas e eventos do kanban</td><td>Brasil</td></tr><tr><td>EVO (W12)</td><td>sistema da academia, de onde os dados são lidos</td><td>Brasil</td></tr><tr><td>Google Fonts e jsDelivr</td><td>fonte e bibliotecas das telas (recebem o IP de quem abre a página)</td><td>global</td></tr><tr><td>Asaas</td><td>cobrança da academia cliente: assinatura, cobranças e página de pagamento (PIX, boleto ou cartão). Recebe os dados da empresa e do financeiro</td><td>Brasil</td></tr><tr><td>BrasilAPI e OpenCNPJ</td><td>consulta pública do CNPJ no cadastro (recebem só o número do CNPJ)</td><td>global</td></tr></tbody></table></div>
 <p>Também podemos compartilhar dados quando a lei ou uma autoridade exigir.</p>
 <h2 id="8-transfer-ncia-internacional">8. Transferência internacional</h2>
 <p>O banco de dados e alguns fornecedores ficam fora do Brasil, principalmente nos EUA. A transferência segue o art. 33 da LGPD, com as garantias contratuais dos fornecedores e fornecedores com padrões de segurança reconhecidos.</p>
 <h2 id="9-por-quanto-tempo-guardamos">9. Por quanto tempo guardamos</h2>
-<div class="tabela"><table><thead><tr><th>O quê</th><th>Prazo</th></tr></thead><tbody><tr><td>Planilhas originais enviadas pela academia</td><td>apagadas na limpeza trimestral, depois de 3 meses (podem ficar até cerca de 6 meses)</td></tr><tr><td>Dados técnicos do atendimento por WhatsApp (pacote bruto recebido)</td><td>30 dias</td></tr><tr><td>Registros técnicos das rotinas automáticas</td><td>3 meses</td></tr><tr><td>Registro das mensagens de WhatsApp enviadas pela plataforma (telefone e texto)</td><td>6 meses; depois fica só o tipo, a situação e a data do envio</td></tr><tr><td>Celular do aluno no retorno (feedback) enviado à academia</td><td>6 meses depois de o retorno ser respondido ou guardado</td></tr><tr><td>Fotos, vídeos e peças do Estúdio</td><td>apagados 2 dias depois da entrega da peça (ou do cancelamento do pedido); pedido começado e não enviado, em 1 dia</td></tr><tr><td>Listas, anotações, resultados, cadastros, kanban, bônus e histórico</td><td>enquanto a academia usar a plataforma, para comparar períodos (ex.: um ano com o outro); apagados quando a academia encerra a conta</td></tr><tr><td>Dados da academia depois do encerramento</td><td>exportação em até <strong>30 dias</strong>; exclusão em até <strong>30 dias</strong> depois, salvo o que a lei mandar guardar</td></tr><tr><td>Cópias de segurança do fornecedor</td><td>expiram no prazo do fornecedor (em geral, até 30 dias)</td></tr></tbody></table></div>
+<div class="tabela"><table><thead><tr><th>O quê</th><th>Prazo</th></tr></thead><tbody><tr><td>Planilhas originais enviadas pela academia</td><td>apagadas na limpeza trimestral, depois de 3 meses (podem ficar até cerca de 6 meses)</td></tr><tr><td>Dados técnicos do atendimento por WhatsApp (pacote bruto recebido)</td><td>30 dias</td></tr><tr><td>Registros técnicos das rotinas automáticas</td><td>3 meses</td></tr><tr><td>Registro das mensagens de WhatsApp enviadas pela plataforma (telefone e texto)</td><td>6 meses; depois fica só o tipo, a situação e a data do envio</td></tr><tr><td>Celular do aluno no retorno (feedback) enviado à academia</td><td>6 meses depois de o retorno ser respondido ou guardado</td></tr><tr><td>Fotos, vídeos e peças do Estúdio</td><td>apagados 2 dias depois da entrega da peça (ou do cancelamento do pedido); pedido começado e não enviado, em 1 dia</td></tr><tr><td>Listas, anotações, resultados, cadastros, kanban, bônus e histórico</td><td>enquanto a academia usar a plataforma, para comparar períodos (ex.: um ano com o outro); apagados quando a academia encerra a conta</td></tr><tr><td>Dados da empresa da academia, cobranças e histórico das trocas de plano</td><td>enquanto a academia for cliente; depois do encerramento, as cobranças ficam pelo prazo que a lei mandar guardar</td></tr><tr><td>Dados da academia depois do encerramento</td><td>exportação em até <strong>30 dias</strong>; exclusão em até <strong>30 dias</strong> depois, salvo o que a lei mandar guardar</td></tr><tr><td>Cópias de segurança do fornecedor</td><td>expiram no prazo do fornecedor (em geral, até 30 dias)</td></tr></tbody></table></div>
 <h2 id="10-seguran-a">10. Segurança</h2>
 <ul>
 <li>Cada academia só vê os próprios dados, e cada pessoa da equipe vê só o que o papel dela permite.</li>

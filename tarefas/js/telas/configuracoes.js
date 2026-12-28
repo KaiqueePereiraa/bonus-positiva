@@ -1,24 +1,26 @@
 // Configurações (só admin): usuários, unidades e grupos, kanban (dias do monitoramento), feriados, motivos, mensagens e WhatsApp.
-import * as dados from '../dados.js?v=20261227222811';
-import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261227222811';
-import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227222811';
-import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261227222811';
-import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261227222811';
-import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261227222811';
-import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261227222811';
-import { cartaoChaves } from './_evo-chave.js?v=20261227222811';
-import { juntarChaves } from '../evo-chave-regras.js?v=20261227222811';
-import { blocoLigarBonus } from './_bonus-ligar.js?v=20261227222811';
-import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261227222811';
-import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261227222811';
-import { montarEditorCadencia } from './_cadencia-editor.js?v=20261227222811';
-import { montarBonusProfessores } from './_professores-config.js?v=20261227222811';
-import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261227222811';
-import { cartaoEnvio } from './_whatsapp-envio.js?v=20261227222811';
-import { celularesDaPessoa } from '../widget-regras.js?v=20261227222811';
+import * as dados from '../dados.js?v=20261227224922';
+import { normalizarTelefone, diaDaSemana, hojeSP } from '../regras.js?v=20261227224922';
+import { esc, dataLonga, dataHora, diaSemana, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227224922';
+import { diasDe, horasDe, texto as regraTexto, PADRAO as REGRA_PADRAO } from '../kanban-regras.js?v=20261227224922';
+import { nomeForaDaEvo, faltaNomeNaEvo, completarNomeBonus } from '../nomes-evo.js?v=20261227224922';
+import { MODOS_PROFESSORES, limitePrazo, lerPrazo, opcoesTipo, tiposParaSalvar, nomeProfessor } from '../professores-regras.js?v=20261227224922';
+import { PLANOS_ESPECIAIS_PADRAO } from '../../../shared/bonus-motor.js?v=20261227224922';
+import { cartaoChaves } from './_evo-chave.js?v=20261227224922';
+import { juntarChaves } from '../evo-chave-regras.js?v=20261227224922';
+import { blocoLigarBonus } from './_bonus-ligar.js?v=20261227224922';
+import { montarEditorBonus } from '../../../shared/bonus-config-editor.js?v=20261227224922';
+import { textoCadencia, configComCadencia } from '../cadencia.js?v=20261227224922';
+import { montarEditorCadencia } from './_cadencia-editor.js?v=20261227224922';
+import { montarBonusProfessores } from './_professores-config.js?v=20261227224922';
+import { textoHorario, lerHorario, camposHorario, formHorario, avisosDoHorario, blocoHorarioCadastro, horarioDoCadastro, faltaDiaNoHorario } from '../horario-regras.js?v=20261227224922';
+import { cartaoEnvio } from './_whatsapp-envio.js?v=20261227224922';
+import { celularesDaPessoa } from '../widget-regras.js?v=20261227224922';
+import { montarEmpresa } from './_empresa.js?v=20261227224922';
+import { linhaPlano } from '../plano-regras.js?v=20261227224922';
 
 // 26/11: abre na 1ª aba (Usuários); a licença (só o master admin) foi para o fim
-const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['conta', 'Conta e licença']];
+const ABAS = [['usuarios', 'Usuários'], ['rodizio', 'Unidades e grupos'], ['kanban', 'Comercial e kanban'], ['horarios', 'Horários e ponto'], ['feriados', 'Feriados'], ['motivos', 'Motivos'], ['mensagens', 'Mensagens'], ['whatsapp', 'WhatsApp'], ['professores', 'Professores'], ['evo', 'EVO'], ['privacidade', 'Privacidade (LGPD)'], ['bonus', 'Bônus'], ['empresa', 'Empresa e plano'], ['conta', 'Conta e licença']];
 
 // coordenador de unidade: só a equipe e as unidades dele (o resto vale para todas e fica com o administrador geral)
 const ABAS_COORD = ['usuarios', 'rodizio', 'kanban', 'horarios'];
@@ -30,7 +32,7 @@ export async function render(el, ctx, [aba = 'usuarios']) {
   el.innerHTML = `<div class="cartao"><div class="abas">${abas.map(([id, r]) => `<button data-aba="${id}" class="${id === aba ? 'ativo' : ''}">${r}</button>`).join('')}</div><div id="aba"></div></div>`;
   el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/configuracoes/${b.dataset.aba}`; }));
   const alvo = el.querySelector('#aba');
-  const fn = { conta, usuarios, rodizio, kanban, horarios, feriados, motivos, mensagens, whatsapp, professores, evo, privacidade, bonus }[aba] || usuarios;
+  const fn = { conta, usuarios, rodizio, kanban, horarios, feriados, motivos, mensagens, whatsapp, professores, evo, privacidade, bonus, empresa }[aba] || usuarios;
   await fn(alvo, ctx);
 }
 
@@ -54,6 +56,17 @@ async function bonus(el, ctx) {
     salvar: (mes, regras) => dados.bonusConfigSalvar(mes, regras),
     aoSalvar: async () => { toast(ligado ? 'Regras do Bônus salvas.' : 'Regras do Bônus salvas. Agora você pode ligar o Bônus.'); await bonus(el, ctx); },
   });
+}
+
+// ── Empresa e plano (590, 27/12/2026; só o administrador geral): o plano do WasFit Hub (a tela Plano e pagamento tem o
+// resto) e os dados da empresa (CNPJ de quem paga), o mesmo formulário do passo Academia da trilha.
+async function empresa(el) {
+  el.innerHTML = `<div id="cf-plano"></div><div id="cf-empresa"></div>`;
+  dados.planoEstado().then((e) => {   // 591: a linha do plano (o resto fica em Plano e pagamento)
+    el.querySelector('#cf-plano').innerHTML = `<h3 style="margin:0 0 6px">Plano do WasFit Hub</h3>
+      <p><b>${esc(linhaPlano(e))}</b> · <a href="#/plano">Ver plano e faturas</a></p>`;
+  }).catch(() => {});
+  await montarEmpresa(el.querySelector('#cf-empresa'), { botao: true });
 }
 
 // ── Conta e licença (só o administrador da WasFit): academia, plano e vencimento da licença (aparece no topo para o gestor) ──
@@ -134,7 +147,7 @@ async function horarios(el, ctx) {
   // 11/12/2026: o ponto (celular da recepção, códigos, tolerância) fica logo abaixo dos horários — telas/ponto-config.js
   const ponto = document.createElement('div');
   el.append(ponto);
-  import('./ponto-config.js?v=20261227222811').then((m) => m.montar(ponto, ctx)).catch(erro);
+  import('./ponto-config.js?v=20261227224922').then((m) => m.montar(ponto, ctx)).catch(erro);
 }
 
 // ── Kanban: quanto tempo sem ação é Normal, Atrasado e Crítico (padrão e, se quiser, por coluna) ──
@@ -236,7 +249,7 @@ async function kanban(el, ctx) {
   // Quem é quem (usuário da WasFit → pessoa) e webhooks de cada unidade (só o admin geral), vindos da aba Kanban de Análises
   const ganchos = ctx?.ehSuper ? await dados.kanbanWebhooks().catch(() => []) : [];
   const etiquetas = await dados.kanbanEtiquetasPessoas().catch(() => null);   // (495) nome da etiqueta → consultora
-  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261227222811');
+  const { configWasfit, ligarConfigWasfit } = await import('./kanban.js?v=20261227224922');
   const extra = document.createElement('div');
   extra.className = 'config-wasfit';
   extra.innerHTML = configWasfit(r, ganchos, etiquetas);

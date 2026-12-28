@@ -137,3 +137,7 @@ dialog .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .est-arq a{color:var(--texto);font-weight:600}
 .est-dlg textarea{font:inherit;font-size:15px;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--borda);background:var(--superficie);color:var(--texto)}
 .est-config{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;font-size:14px}
+/* 592 (27/12/2026): pedidos de troca de plano */
+.tr-pedidos{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.tr-pedidos li{padding:10px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--borda);line-height:1.45}
+.tr-pedidos .btn{padding:6px 12px;font-size:13px}
