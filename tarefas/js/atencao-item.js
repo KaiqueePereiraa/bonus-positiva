@@ -5,9 +5,9 @@
 //   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
 //   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
 // Puro (sem banco nem página): testado em tests/atencao-item.test.js.
-import { esc, dataHora } from './ui.js?v=20261228154639';
-import { numLista } from './telas/_pessoas.js?v=20261228154639';
-import { linkWhatsApp, normalizarTelefone } from './regras.js?v=20261228154639';
+import { esc, dataHora } from './ui.js?v=20261228155356';
+import { numLista } from './telas/_pessoas.js?v=20261228155356';
+import { linkWhatsApp, normalizarTelefone } from './regras.js?v=20261228155356';
 
 export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
 const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"

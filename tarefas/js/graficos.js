@@ -2,7 +2,7 @@
 // marcas finas, grade discreta e tooltip no passar do mouse.
 // 09/12/2026 (velocidade): o Chart.js não vem mais em toda abertura da Central; é baixado aqui, quando uma tela com gráfico
 // importa este arquivo. Sem internet para a biblioteca, a tela abre normal e só o gráfico fica em branco.
-import { carregarGraficos } from './bibliotecas.js?v=20261228154639';
+import { carregarGraficos } from './bibliotecas.js?v=20261228155356';
 await carregarGraficos().catch((e) => console.warn(e));
 
 // Cores do Manual da Marca 2026 (28/12/2026), claras ou escuras conforme o tema na hora de desenhar; série no verde da marca
