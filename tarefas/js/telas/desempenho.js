@@ -2,18 +2,18 @@
 // (21/12/2026, 498) o coordenador pode desligar a comparação na unidade: aí a consultora vê só "Você contra você mesma".
 // O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o esforço × resultado: desde 28/12/2026 (620/621)
 // os alunos das listas de cada consultora comparados com os das colegas nas mesmas listas e semanas, com o aviso pronto por cima.
-import * as dados from '../dados.js?v=20261228162350';
-import { esc, dataCurta, vazio, carregando, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261228162350';
-import { somarDias, semanaDe } from '../regras.js?v=20261228162350';
-import { diagnostico, resumoAtividade, resumoContatos } from '../painel-regras.js?v=20261228162350';
-import { htmlItem, agoraSP } from '../atencao-item.js?v=20261228162350';
-import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228162350';
-import { linhasPessoas, linhasUnidades } from '../desempenho-listas.js?v=20261228162350';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261228162350';
-import { copiarRecado } from './_atencao.js?v=20261228162350';
-import { destaques, voceVsVoce } from '../jogo.js?v=20261228162350';
-import { animar } from '../jogo-visual.js?v=20261228162350';
-import { consultoraVeComparacao } from '../comparacao.js?v=20261228162350';
+import * as dados from '../dados.js?v=20261228164817';
+import { esc, dataCurta, vazio, carregando, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261228164817';
+import { somarDias, semanaDe } from '../regras.js?v=20261228164817';
+import { diagnostico, resumoAtividade, resumoContatos } from '../painel-regras.js?v=20261228164817';
+import { htmlItem, agoraSP } from '../atencao-item.js?v=20261228164817';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228164817';
+import { linhasPessoas, linhasUnidades } from '../desempenho-listas.js?v=20261228164817';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261228164817';
+import { copiarRecado } from './_atencao.js?v=20261228164817';
+import { destaques, voceVsVoce } from '../jogo.js?v=20261228164817';
+import { animar } from '../jogo-visual.js?v=20261228164817';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261228164817';
 
 let periodo = 'semana_passada';
 
