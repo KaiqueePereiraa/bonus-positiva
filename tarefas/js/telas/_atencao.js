@@ -1,11 +1,11 @@
 // Cliques comuns do "Precisa da sua atenção" lido do banco (resumo da Central novo, tarefa 6, 07/12/2026), no Painel e na tela Treinos
 // dos alunos: as respostas sobre o professor que parou de montar treino (Saiu, Férias, Continua na academia e o Desfazer; o banco
 // confere que é o super ou o coordenador da unidade) e o número que abre os alunos que ainda estão na carteira de quem saiu.
-import * as dados from '../dados.js?v=20261228010957';
-import { toast, erro } from '../ui.js?v=20261228010957';
-import { PROF_SIT } from '../atencao-item.js?v=20261228010957';
-import { abrirLista, nomeArquivo } from './_pessoas.js?v=20261228010957';
-import { linhasTreinoAlunos, linhasComProfessor, COLUNAS_TREINO_ALUNOS, nomeProfessor } from '../professores-regras.js?v=20261228010957';
+import * as dados from '../dados.js?v=20261228011025';
+import { toast, erro } from '../ui.js?v=20261228011025';
+import { PROF_SIT } from '../atencao-item.js?v=20261228011025';
+import { abrirLista, nomeArquivo } from './_pessoas.js?v=20261228011025';
+import { linhasTreinoAlunos, linhasComProfessor, COLUNAS_TREINO_ALUNOS, nomeProfessor } from '../professores-regras.js?v=20261228011025';
 
 const FEITO = {
   saiu: (n) => `Pronto: ${n} marcado como "Saiu". Aparece o aviso de passar os alunos para outro professor.`,
@@ -57,4 +57,14 @@ function abrirAlunosCarteira(d, esperado, ctx) {
       arquivo: `alunos-para-passar-${nomeArquivo(nomes.map(nomeProfessor).join('-'))}-${nomeArquivo(nomeUn)}.csv`,
     };
   }, 'Buscando os alunos na EVO…');
+}
+
+// 620/621 (28/12/2026): "Copiar recado para X" (a consultora sem celular cadastrado) — o Painel e a tela Desempenho
+export async function copiarRecado(e) {
+  const b = e.target.closest('[data-copiar-recado]');
+  if (!b) return false;
+  e.preventDefault();
+  try { await navigator.clipboard.writeText(b.dataset.copiarRecado); toast('Recado copiado. Cole no WhatsApp da consultora.'); }
+  catch { toast('Não deu para copiar: selecione o texto e copie.', 'erro'); }
+  return true;
 }

@@ -1,10 +1,10 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261228010957';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261228010957';
-import { nomesUnicos } from './estudio-regras.js?v=20261228010957';
-import { todasAsLinhas } from './paginas.js?v=20261228010957';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
-import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261228010957';
+import { sb } from '../../shared/sessao.js?v=20261228011025';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261228011025';
+import { nomesUnicos } from './estudio-regras.js?v=20261228011025';
+import { todasAsLinhas } from './paginas.js?v=20261228011025';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261228011025';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -420,6 +420,9 @@ export async function minhaMetaSemana() {
   return m;
 }
 export const desempenho = (de, ate) => rpc('desempenho', { p_de: de, p_ate: ate });
+// 620 (28/12/2026): esforço × resultado — os alunos das listas de cada consultora comparados com os das colegas (só a gestão)
+export const desempenhoListas = (unidade) => rpc('desempenho_listas', { p_unidade: unidade || null });
+SO_LEITURA.add('desempenho_listas');
 // folgas/atestados/faltas (coordenador marca; RLS: a consultora lê só as dela)
 export const ausencias = async (de, ate) => ok(await sb.from('ausencias').select('consultora_id,data,motivo,obs,protege_sequencia').gte('data', de).lte('data', ate).order('data'));
 // 602: Férias e recesso (Configurações → Férias e recesso; aviso no Painel)

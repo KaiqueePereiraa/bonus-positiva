@@ -1,23 +1,23 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261228010957';
-import * as dados from '../dados.js?v=20261228010957';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261228010957';
-import { somarDias, semanaDe } from '../regras.js?v=20261228010957';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261228011025';
+import * as dados from '../dados.js?v=20261228011025';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, ehCelular, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261228011025';
+import { somarDias, semanaDe } from '../regras.js?v=20261228011025';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261228010957';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261228010957';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261228011025';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261228011025';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261228010957';
-import { cliqueProfessor } from './_atencao.js?v=20261228010957';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261228010957';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261228011025';
+import { cliqueProfessor, copiarRecado } from './_atencao.js?v=20261228011025';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261228011025';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
   CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
-  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261228010957';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261228010957';
-import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228010957';
-import { faixaPainel } from '../recesso-regras.js?v=20261228010957';
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261228011025';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261228011025';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228011025';
+import { faixaPainel } from '../recesso-regras.js?v=20261228011025';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -199,7 +199,7 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
-    import('./professores.js?v=20261228010957').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    import('./professores.js?v=20261228011025').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
     return;
   }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
@@ -271,7 +271,7 @@ const FALTOU = { painel: 'operação e consultoras', comercial: 'conversão da E
   treinos: 'treinos', bonus: 'Bônus', bonus_professores: 'Bônus dos professores', contato_professores: 'lista de 15 dias dos professores',
   professores_situacao: 'professor parado', feedbacks: 'retornos dos alunos', equipe: 'meta, conversão e experimentais da equipe',
   fila_lenta: 'tempo da fila "Em espera"', retorno_listas: 'resultado das listas', saidas: 'saídas acima do normal', alunos_novos: 'vinda dos alunos novos',
-  saidas_listas: 'saídas fora das listas', insights: 'fila, listas e saídas' };
+  saidas_listas: 'saídas fora das listas', insights: 'fila, listas e saídas', lista_ref: 'resultado das listas por consultora' };
 function cartaoAtencao(at, ctx) {
   if (!at || at.erro) {
     return `<h2>Precisa da sua atenção</h2><p class="dica">Não deu para montar a lista agora (${esc(at?.erro || 'sem resposta do banco')}). Recarregue a página em alguns minutos.</p>`;
@@ -279,7 +279,7 @@ function cartaoAtencao(at, ctx) {
   const abertos = at.abertos || [], marcados = at.marcados || [];
   const { primeiros, resto, continuam } = dividirAtencao(abertos);
   const novos = primeiros.length + resto.length;
-  const op = { nomeDe: ctx.nomeDe, ...agoraSP() };
+  const op = { nomeDe: ctx.nomeDe, ...agoraSP(), celular: ehCelular() };
   const item = (a, feito) => htmlItem(a, { ...op, feito });
   const faltou = (at.faltou || []).map((f) => FALTOU[f] || f);
   const resolvidos = textoResolvidos(at.resolvidos);
@@ -308,6 +308,7 @@ function ligarAtencao(caixa, at, ctx, comListaDe, abrir) {
     if (nb) { e.preventDefault(); abrir(nb); return; }
     const v = e.target.closest('[data-ver-como]');
     if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
+    if (await copiarRecado(e)) return;
     const b = e.target.closest('[data-feito],[data-desfazer],[data-ver-feitos],[data-ver-mais],[data-ver-continuam]');
     if (!b) return;
     if (b.hasAttribute('data-ver-feitos')) { verFeitos = !verFeitos; redesenhar(); return; }

@@ -5,8 +5,9 @@
 //   • "Quem", "Até quando" (o banco diz o prazo; a tela escreve conforme a hora) e "aberto há N dias" (histórico do dia, 346);
 //   • professor parado: as respostas Saiu, Férias e Continua na academia; passar os alunos: "Desfazer a resposta".
 // Puro (sem banco nem página): testado em tests/atencao-item.test.js.
-import { esc, dataHora } from './ui.js?v=20261228010957';
-import { numLista } from './telas/_pessoas.js?v=20261228010957';
+import { esc, dataHora } from './ui.js?v=20261228011025';
+import { numLista } from './telas/_pessoas.js?v=20261228011025';
+import { linkWhatsApp, normalizarTelefone } from './regras.js?v=20261228011025';
 
 export const PROF_SIT = { saiu: 'Saiu', ferias: 'Férias', continua: 'Continua na academia' };
 const DE_NOITE = 18;   // a partir das 18h o dia de trabalho acabou: o que era "hoje" passa a ser "até amanhã"
@@ -76,9 +77,28 @@ function linhasProfessores(a) {
   return '';
 }
 
+// o recado pronto para a consultora (620/621, aviso "as listas de X dão menos resultado"): com o celular dela, abre o WhatsApp com o
+// texto (no computador, o WhatsApp Web); sem celular cadastrado, o botão copia o recado (painel.js e desempenho.js tratam o clique)
+function botaoRecado(r, celular) {
+  if (!r?.texto) return '';
+  const para = esc(r.para || 'a consultora');
+  const url = linkWhatsApp(normalizarTelefone(r.telefone), r.texto, { celular });
+  return url ? ` <a class="btn sec peq" href="${esc(url)}" target="_blank" rel="noopener">Enviar recado a ${para} pelo WhatsApp</a>`
+    : ` <button class="btn sec peq" data-copiar-recado="${esc(r.texto)}">Copiar recado para ${para}</button>`;
+}
+
+// ref_fixo = "semana:AAAA-MM-DD" (o começo do ciclo): a conferência é 4 semanas depois (DD/MM)
+function fimDoCiclo(ref) {
+  const m = /^semana:(\d{4})-(\d{2})-(\d{2})$/.exec(String(ref || ''));
+  if (!m) return '';
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 28));
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 // opções: feito (marcado como feito: riscado, com quem marcou e o Desfazer), nomeDe(id) → nome de quem marcou, hora e diaSemana (SP),
-// comFeito (a tela marca "✓ Feito"? a tela Treinos não), rotaAtual (o "Abrir →" não aparece para a própria tela)
-export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSemana = 3, comFeito = true, rotaAtual = null } = {}) {
+// comFeito (a tela marca "✓ Feito"? a tela Treinos não), rotaAtual (o "Abrir →" não aparece para a própria tela), celular (o recado
+// abre o app do WhatsApp em vez do WhatsApp Web)
+export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSemana = 3, comFeito = true, rotaAtual = null, celular = false } = {}) {
   const p = !feito && partesNum(a);
   const campo = (c) => {
     const t = c === 'problema' ? (a.problema ?? a.texto) : a[c];
@@ -89,13 +109,14 @@ export function htmlItem(a, { feito = false, nomeDe = () => '', hora = 12, diaSe
   // escalado (555): a causa já diz "Aberto há N dias; o aviso não mudou nada."
   const meta = [a.quem ? `Quem: ${esc(a.quem)}` : '', prazo ? `Até quando: ${prazo}` : '', a.escalado ? '' : textoAberto(a.aberto_dias)].filter(Boolean).join(' · ');
   const volta = a.periodo === 'semana' ? 'na próxima semana' : a.periodo === 'mes' ? 'no próximo mês' : 'amanhã';
+  const conferencia = fimDoCiclo(a.ref_fixo);   // 620/621: o ✓ Feito vale até a conferência do ciclo de 4 semanas
   const botaoFeito = !comFeito || !a.chave ? ''
     : feito ? ` <button class="btn sec peq" data-desfazer="${esc(a.chave)}" data-ref="${esc(a.ref)}">Desfazer</button>`
-      : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="Já cuidei disso: some até o padrão se repetir">✓ Feito</button>`;
+      : ` <button class="btn sec peq" data-feito="${esc(a.chave)}" data-ref="${esc(a.ref)}" title="${conferencia ? 'Já cuidei disso: o sistema confere em 4 semanas se melhorou' : 'Já cuidei disso: some até o padrão se repetir'}">✓ Feito</button>`;
   return `<li class="${feito ? 'feito' : ''}"><b>${campo('problema')}</b>${a.causa ? `<span>${campo('causa')}</span>` : ''}
     ${!feito && a.acao ? `<span>O que fazer: ${esc(a.acao)}</span>` : ''}${!feito && meta ? `<span class="meta-atencao">${meta}</span>` : ''}${!feito ? linhasProfessores(a) : ''}
-    ${feito ? `<span>✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.</span>` : ''}
-    ${a.rota && !feito && a.rota !== rotaAtual ? ` <a href="${esc(a.rota)}">Abrir →</a>` : ''}${a.ver_como && !feito ? ` <button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : ''}${botaoFeito}</li>`;
+    ${feito ? `<span>✓ Marcado como feito por ${esc(nomeDe(a.feito?.feito_por))} em ${dataHora(a.feito?.feito_em)}. ${conferencia ? `Volta em ${conferencia} se não melhorar.` : `Volta ${volta} se continuar${a.valor != null ? ', ou antes se piorar' : ''}.`}</span>` : ''}
+    ${a.rota && !feito && a.rota !== rotaAtual ? ` <a href="${esc(a.rota)}">Abrir →</a>` : ''}${a.ver_como && !feito ? ` <button class="btn sec peq" data-ver-como="${esc(a.ver_como)}">👁 Ver a tela dela</button>` : ''}${!feito ? botaoRecado(a.recado, celular) : ''}${botaoFeito}</li>`;
 }
 
 // 555 (M1 da auditoria, 25/12/2026): o aviso aberto há 3+ dias úteis sem piorar vem do banco com "continua" e sai dos 5 de cima para

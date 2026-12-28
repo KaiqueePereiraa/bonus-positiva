@@ -1,18 +1,23 @@
 // Desempenho — ranking aberto (todas veem todas): mínimo cumprido, dias com a meta batida, contatos e resultados.
 // (21/12/2026, 498) o coordenador pode desligar a comparação na unidade: aí a consultora vê só "Você contra você mesma".
-// O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o quadro esforço × resultado
-// dos últimos 30 dias (cada consultora comparada com a mediana da equipe).
-import * as dados from '../dados.js?v=20261228010957';
-import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261228010957';
-import { somarDias, semanaDe } from '../regras.js?v=20261228010957';
-import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261228010957';
-import { destaques, voceVsVoce } from '../jogo.js?v=20261228010957';
-import { animar } from '../jogo-visual.js?v=20261228010957';
-import { consultoraVeComparacao } from '../comparacao.js?v=20261228010957';
+// O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o esforço × resultado: desde 28/12/2026 (620/621)
+// os alunos das listas de cada consultora comparados com os das colegas nas mesmas listas e semanas, com o aviso pronto por cima.
+import * as dados from '../dados.js?v=20261228011025';
+import { esc, dataCurta, vazio, carregando, ehCelular, NOMES_CONTROLE } from '../ui.js?v=20261228011025';
+import { somarDias, semanaDe } from '../regras.js?v=20261228011025';
+import { diagnostico, resumoAtividade, resumoContatos } from '../painel-regras.js?v=20261228011025';
+import { htmlItem, agoraSP } from '../atencao-item.js?v=20261228011025';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261228011025';
+import { linhasPessoas, linhasUnidades } from '../desempenho-listas.js?v=20261228011025';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261228011025';
+import { copiarRecado } from './_atencao.js?v=20261228011025';
+import { destaques, voceVsVoce } from '../jogo.js?v=20261228011025';
+import { animar } from '../jogo-visual.js?v=20261228011025';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261228011025';
 
 let periodo = 'semana_passada';
 
-export async function render(el, ctx) {
+export async function render(el, ctx, params = []) {
   const hoje = ctx.hoje();
   const seg = semanaDe(hoje).inicio;
   const PERIODOS = {
@@ -44,9 +49,10 @@ export async function render(el, ctx) {
           ${j.atividade ? `<div style="margin-left:22px">🔎 O que fez nesse dia: ${esc(a.texto)}${a.alerta ? `<div style="color:var(--texto-perigo);font-weight:700">⚠️ ${esc(a.alerta)}</div>` : ''}</div>` : ''}</div>`; }).join('')}</td></tr>` : ''}`).join('')}
       </tbody></table></div>` : vazio('Ainda não há dias fechados neste período. O fechamento acontece todo dia útil às 23h55.')}</div>`
       : `<p class="dica" style="margin:4px 2px 16px">Nesta unidade, cada uma acompanha os próprios números: o período comparado com o anterior.</p>`}
-    ${painel ? quadroEsforco(painel, unidade) : ''}`;
+    ${ctx.ehAdmin ? `<div class="cartao" id="esforco-listas">${carregando('Comparando os alunos das listas de cada consultora…', 'medio')}</div>` : ''}`;
   animar(el);
-  el.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { periodo = b.dataset.p; render(el, ctx); }));
+  if (ctx.ehAdmin) ligarEsforco(el.querySelector('#esforco-listas'), ctx, unidade, painel, params[0] || null);
+  el.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { periodo = b.dataset.p; render(el, ctx, params); }));
 }
 
 // Período anterior de mesmo tamanho (para "quem mais evoluiu" e "você contra você mesma")
@@ -81,19 +87,64 @@ function quadroVoce(eu, antes, deAnt, ateAnt) {
     <p class="dica" style="margin-top:10px">A única comparação que importa de verdade: com você mesma no período anterior.</p></div>`;
 }
 
-// Esforço (contatos) × resultado (% que deu certo) nos últimos 30 dias, comparando cada uma com a mediana da equipe
-function quadroEsforco(p, unidade) {
-  const todas = p.unidades.filter((u) => !unidade || u.id === unidade).flatMap((u) => u.consultoras);
-  const comDados = todas.filter((c) => c.decididos_30d >= 5);
-  if (comDados.length < 2) return '';   // aparece quando houver pelo menos 2 consultoras com 5+ contatos com resultado
-  const medC = mediana(comDados.map((c) => c.contatos_30d));
-  const medT = mediana(comDados.map((c) => c.positivos_30d / c.decididos_30d));
-  return `<div class="cartao"><h2>Esforço × resultado <span class="selo cinza">últimos 30 dias</span></h2>
-    <p class="dica" style="margin-bottom:12px">Comparado com a própria equipe (mediana: ${medC} contatos e ${Math.round(medT * 100)}% de resultado das listas da Central —
-      não é a conversão de vendas do Comercial). "Na média" = até 15% da mediana dos contatos e até 5 pontos da mediana do resultado.
-      Quem tem menos de 5 contatos com resultado fica de fora (poucos dados).</p>
-    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Como está</th><th>O que fazer</th></tr></thead><tbody>
-    ${comDados.map((c) => { const q = quadrante(c, medC, medT); return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${c.contatos_30d} contatos · ${Math.round(100 * c.positivos_30d / c.decididos_30d)}% de resultado das listas</span></td>
-      <td>${q.icone} <b>${esc(q.nome)}</b></td><td class="dica">${esc(q.acao)}</td></tr>`; }).join('')}
-    </tbody></table></div></div>`;
+// Esforço × resultado (620/621, 28/12/2026): o aviso pronto por cima (o mesmo do Painel, com o recado) e todos os números embaixo.
+// Cada consultora é comparada com as colegas nas mesmas listas, unidade e semana de entrada (8 semanas); a unidade, com ela mesma.
+// O número de alunos abre a lista de quem entrou na conta (atencao_pessoas, a mesma função do aviso). A linha da consultora do
+// "Abrir →" do Painel (#/desempenho/<id>) fica destacada.
+async function ligarEsforco(caixa, ctx, unidade, painel, destaque) {
+  if (!caixa) return;
+  let r;
+  try { r = await dados.desempenhoListas(unidade); }
+  catch (e) {
+    if (caixa.isConnected) caixa.innerHTML = `<h2>Esforço × resultado</h2><p class="dica">Não deu para comparar agora (${esc(e?.message || 'sem resposta do banco')}). Recarregue a página em alguns minutos.</p>`;
+    return;
+  }
+  if (!caixa.isConnected) return;
+  const contatos = Object.fromEntries((painel?.unidades || []).flatMap((u) => u.consultoras || []).map((c) => [c.id, c.contatos_30d]));
+  caixa.innerHTML = cartaoEsforco(r, contatos, ctx, destaque);
+  caixa.addEventListener('click', async (e) => {
+    const nb = e.target.closest('[data-av]');
+    if (nb) { e.preventDefault(); abrirAlunos(nb, ctx); return; }
+    const v = e.target.closest('[data-ver-como]');
+    if (v) { try { sessionStorage.setItem('central_ver_como', v.dataset.verComo); } catch { return; } history.replaceState(null, '', '#/meu-dia'); location.reload(); return; }
+    await copiarRecado(e);
+  });
+  const linha = destaque && [...caixa.querySelectorAll('tr[data-perfil]')].find((tr) => tr.dataset.perfil === destaque);
+  if (linha) linha.scrollIntoView({ block: 'center' });
+}
+
+function abrirAlunos(b, ctx) {
+  const chave = b.dataset.av;
+  const esperado = Number(b.textContent) || null;
+  const tx = textosAviso(chave, ctx.nomeUnidade);
+  abrirLista(tx.titulo, async () => {
+    const ps = (await dados.atencaoPessoas(chave))?.pessoas || [];
+    return { resumo: resumoContatos(ps.length, esperado, tx.um, tx.varios, { repete: false }), cab: cabAviso(chave), linhas: linhasAviso(chave, ps, ctx.nomeUnidade),
+      daEvo: false, arquivo: `${nomeArquivo(tx.titulo)}.csv` };
+  }, 'Buscando a lista…');
+}
+
+const ICONE = { alerta: '⚠️', aviso: '👀', ref: '⭐', neutro: '' };
+function cartaoEsforco(r, contatos, ctx, destaque) {
+  const ps = linhasPessoas(r, contatos), us = linhasUnidades(r), avisos = r?.avisos || [];
+  const op = { ...agoraSP(), comFeito: false, celular: ehCelular() };
+  const conclui = (v, extra = '') => `${v ? `${ICONE[v.tom] || ''} ${v.tom === 'neutro' ? esc(v.texto) : `<b>${esc(v.texto)}</b>`}` : '—'}${extra}`;
+  const sub = (t) => (t ? `<span class="sub">${esc(t)}</span>` : '');
+  return `<h2>Esforço × resultado <span class="selo cinza">alunos das listas · ${dataCurta(r?.inicio)} a ${dataCurta(r?.fim)}</span></h2>
+    ${avisos.length ? `<ul class="lista-atencao">${avisos.map((a) => htmlItem(a, { ...op, rotaAtual: a.rota, feito: !!a.feito, nomeDe: ctx.nomeDe || (() => '') })).join('')}</ul>`
+      : r?.pausados ? '' : '<p class="dica">Nenhuma consultora abaixo das colegas duas segundas seguidas. 🎉</p>'}
+    ${r?.pausados ? `<p class="dica">⏸️ ${r.pausados === 1 ? '1 aviso pausado' : `${r.pausados} avisos pausados`}: a consultora está de férias ou recesso. Volta ao Painel quando ela voltar (a linha dela na tabela mostra até quando).</p>` : ''}
+    <p class="dica" style="margin:12px 0">Cada consultora é comparada com as colegas <b>nas mesmas listas, na mesma unidade e na mesma semana</b> em que o aluno entrou
+      (não é a conversão de vendas). Conta só o aluno com resultado registrado; folga, falta, atestado e recesso tiram o aluno da conta dela.
+      Vira aviso no Painel quando fica abaixo duas segundas seguidas e a diferença não cabe no acaso.</p>
+    ${ps.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Contatos (30 dias)</th><th>Alunos das listas</th><th>Deram certo</th><th>Com as colegas seriam</th><th>O que o sistema conclui</th></tr></thead><tbody>
+      ${ps.map((p) => `<tr data-perfil="${esc(p.perfil)}" class="${p.perfil === destaque ? 'eu' : ''}"><td class="nome">${esc(p.nome)}${sub(`${ctx.nomeUnidade(p.unidade)}${p.ativa ? '' : ' · inativa'}`)}${p.listas.map(sub).join('')}</td>
+        <td>${p.contatos ?? '—'}</td><td>${numLista(p.n, { av: p.chave })}</td><td>${p.deram}${sub(p.taxas)}</td><td>${p.n ? p.seriam : '—'}</td>
+        <td>${conclui(p.veredito, `${p.esperando ? sub(`${p.esperando} ainda sem resultado registrado`) : ''}${p.ausentes ? sub(`${p.ausentes} fora da conta (folga, falta, atestado ou recesso)`) : ''}`)}</td></tr>`).join('')}
+      </tbody></table></div>` : vazio('Ainda não há alunos das listas com resultado nas últimas 8 semanas.')}
+    ${us.length ? `<h3 style="margin-top:18px">A unidade contra ela mesma <span class="selo cinza">últimas 4 semanas × as 8 antes</span></h3>
+      <p class="dica" style="margin-bottom:8px">Para a unidade sem colegas para comparar (uma consultora só, ou listas que ninguém mais recebe): as mesmas listas, comparadas com o ritmo das 8 semanas anteriores. Onde dá para comparar as consultoras, vale a tabela de cima: o antes × depois pega a época do ano.</p>
+      <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Unidade</th><th>Alunos das listas</th><th>Deram certo</th><th>No ritmo de antes seriam</th><th>O que o sistema conclui</th></tr></thead><tbody>
+      ${us.map((u) => `<tr><td class="nome">${esc(ctx.nomeUnidade(u.unidade))}</td><td>${numLista(u.n, { av: u.chave })}</td><td>${u.deram}</td><td>${u.n ? u.seriam : '—'}</td><td>${conclui(u.veredito)}</td></tr>`).join('')}
+      </tbody></table></div>` : ''}`;
 }
