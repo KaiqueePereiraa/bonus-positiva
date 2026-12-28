@@ -1,6 +1,6 @@
 // Renovação de contratos — "a vencer" (procurar e marcar) e "venceu e não renovou" (registrar o motivo).
 // As listas chegam sozinhas da EVO toda segunda e são divididas entre as consultoras.
-import { criarTela } from './_grupo.js?v=20261228000318';
+import { criarTela } from './_grupo.js?v=20261228010059';
 
 export const render = criarTela({
   rota: 'renovacao', titulo: 'Renovação',

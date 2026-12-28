@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261228000318';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261228010059';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -188,13 +188,32 @@ export function linhaPedido(t) {
 const diaMesData = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
 
 // 610: o Feito muda o Hub na hora (unidade a mais entra; unidade a menos para): a pergunta diz isso antes do clique
+// 611: pedido para terminar uma troca com a troca automática desligada (pedido_fazer = valer | desfazer | reverter)
 export function textoFeito(t) {
   const pergunta = 'O que foi feito no Asaas? (opcional)';
+  if (t.pedido_fazer === 'desfazer') return `Feito: a troca fica desfeita (o Asaas já voltou). ${pergunta}`;
+  if (t.pedido_fazer === 'reverter') return `Feito: o Hub volta ao plano anterior agora (o Asaas já voltou). ${pergunta}`;
+  if (t.pedido_fazer === 'valer' && t.tipo === 'plano') {
+    return `Feito: o Hub passa agora para ${ROTULO[t.plano_para] || t.plano_para || '?'} (a descrição no Asaas já foi mudada). ${pergunta}`;
+  }
   if (t.tipo === 'unidade_menos') {
     return `Feito: a unidade ${t.unidade_nome || ''} para de rodar agora${t.vale_em ? ` (o pedido vale em ${diaMesData(t.vale_em)})` : ''}. ${pergunta}`;
   }
   if (t.tipo === 'unidade_mais') return `Feito: a unidade ${t.unidade_nome || 'nova'} entra agora no Hub. ${pergunta}`;
   return `Feito: ${pergunta.charAt(0).toLowerCase()}${pergunta.slice(1)}`;
+}
+
+/** 611: a pergunta do Recusar diz o que fica no Hub (e o que voltar no Asaas) quando o pedido termina uma troca. */
+export function textoRecusar(t) {
+  const motivo = 'Motivo (opcional)';
+  if (t.pedido_fazer === 'valer') {
+    return t.direcao === 'descer' && t.valor_de != null
+      ? `Recusar: a troca não vale; volte a mensalidade no Asaas para ${reais(t.valor_de)}. ${motivo}`
+      : `Recusar: a troca não vale. ${motivo}`;
+  }
+  if (t.pedido_fazer === 'desfazer') return `Recusar: o desfazer não é feito e a troca continua como estava. ${motivo}`;
+  if (t.pedido_fazer === 'reverter') return `Recusar: a academia fica no plano novo esperando o pagamento da diferença (o Hub não volta mais sozinho). ${motivo}`;
+  return 'Recusar: motivo (opcional)';
 }
 
 // 593 (27/12/2026): a troca automática no Asaas só liga depois de um teste aprovado no ambiente de teste

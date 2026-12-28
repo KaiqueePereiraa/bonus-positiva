@@ -68,7 +68,15 @@ export function textoPrevia(p) {
 /** O que aconteceu com a troca (a troca aberta de plano_estado, ou a resposta logo depois de pedir). */
 export function textoResultado(t) {
   switch (t?.situacao) {
-    case 'pedido': return 'Seu pedido foi para a WasFit; a troca é feita em até 1 dia útil.';
+    case 'pedido':   // 611: com a troca automática desligada, a WasFit termina no Asaas o que já tinha começado
+      if (t.pedido_fazer === 'valer') {
+        return t.tipo === 'unidade_menos'
+          ? `Chegou o dia de a unidade ${t.unidade_nome ?? ''} sair: a WasFit termina em até 1 dia útil.`
+          : 'Chegou o dia da troca: a WasFit termina em até 1 dia útil.';
+      }
+      if (t.pedido_fazer === 'desfazer') return 'Seu pedido para desfazer foi para a WasFit; ela desfaz em até 1 dia útil.';
+      if (t.pedido_fazer === 'reverter') return 'A diferença não foi paga: a WasFit volta o plano anterior em até 1 dia útil.';
+      return 'Seu pedido foi para a WasFit; a troca é feita em até 1 dia útil.';
     case 'feita':
       return Number(t.diferenca) > 0 && t.vence_em
         ? `Pronto: o plano novo já vale. Pague a diferença de ${reais(t.diferenca)} até ${diaMes(t.vence_em)} pelo botão Pagar.`

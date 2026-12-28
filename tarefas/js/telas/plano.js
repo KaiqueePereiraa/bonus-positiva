@@ -3,12 +3,12 @@
 // 592/593: trocar de plano (subir vale na hora com a diferença do mês; descer e trocar de lado valem no próximo vencimento),
 // adicionar, desativar e reativar unidade, cancelar a assinatura e desfazer. Toda troca passa pela prévia do banco e pelo
 // aceite dos Termos (item 9.4; cancelamento 9.5). Com a troca automática desligada, vira pedido à WasFit.
-import * as dados from '../dados.js?v=20261228000318';
-import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261228000318';
+import * as dados from '../dados.js?v=20261228010059';
+import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261228010059';
 import {
   linhaPlano, linhasFaturas, diaMesAno, PLANOS_HUB, ROTULO_PLANO, reais, valorPlano,
   TERMOS_VERSAO, MOTIVOS_CANCELAR, textoPrevia, textoResultado, textoUnidade,
-} from '../plano-regras.js?v=20261228000318';
+} from '../plano-regras.js?v=20261228010059';
 
 const PAGAR_SITUACOES = ['aguardando_pagamento', 'feita'];
 const DESFAZER_SITUACOES = ['pedido', 'agendada', 'aguardando_pagamento'];
@@ -35,7 +35,7 @@ export async function render(el, ctx) {
       <div id="pl-troca">${t ? `<div class="faixa" style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <span style="flex:1;min-width:220px">${esc(textoResultado(t))}</span>
           ${t.link && PAGAR_SITUACOES.includes(t.situacao) ? `<a class="btn peq" href="${esc(t.link)}" target="_blank" rel="noopener">Pagar</a>` : ''}
-          ${e.pode_trocar && DESFAZER_SITUACOES.includes(t.situacao) ? '<button class="btn sec peq" id="pl-desfazer">Desfazer</button>' : ''}
+          ${e.pode_trocar && DESFAZER_SITUACOES.includes(t.situacao) && !t.pedido_fazer ? '<button class="btn sec peq" id="pl-desfazer">Desfazer</button>' : ''}
         </div>` : ''}</div>
     </div>
     ${pode && !t ? `<div class="cartao" style="margin-top:14px">
