@@ -3,12 +3,12 @@
 // 592/593: trocar de plano (subir vale na hora com a diferença do mês; descer e trocar de lado valem no próximo vencimento),
 // adicionar, desativar e reativar unidade, cancelar a assinatura e desfazer. Toda troca passa pela prévia do banco e pelo
 // aceite dos Termos (item 9.4; cancelamento 9.5). Com a troca automática desligada, vira pedido à WasFit.
-import * as dados from '../dados.js?v=20261228011025';
-import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261228011025';
+import * as dados from '../dados.js?v=20261228013208';
+import { esc, erro, carregando, vazio, modal, toast } from '../ui.js?v=20261228013208';
 import {
   linhaPlano, linhasFaturas, diaMesAno, PLANOS_HUB, ROTULO_PLANO, reais, valorPlano,
-  TERMOS_VERSAO, MOTIVOS_CANCELAR, textoPrevia, textoResultado, textoUnidade,
-} from '../plano-regras.js?v=20261228011025';
+  TERMOS_VERSAO, MOTIVOS_CANCELAR, textoPrevia, textoResultado, textoUnidade, podeCancelar, pagarDiferenca,
+} from '../plano-regras.js?v=20261228013208';
 
 const PAGAR_SITUACOES = ['aguardando_pagamento', 'feita'];
 const DESFAZER_SITUACOES = ['pedido', 'agendada', 'aguardando_pagamento'];
@@ -22,6 +22,7 @@ export async function render(el, ctx) {
   const faturas = linhasFaturas(e.faturas);
   const hub = PLANOS_HUB.includes(e.plano);
   const aMais = hub && e.unidades_cobradas && e.unidades > e.unidades_cobradas;
+  const pd = pagarDiferenca(e);   // 613: diferença em aberto de outra troca
   const pode = e.pode_trocar === true && e.modo !== 'nao';
   const t = e.troca_aberta;
   const unidades = e.unidades_lista || [];
@@ -36,7 +37,10 @@ export async function render(el, ctx) {
           <span style="flex:1;min-width:220px">${esc(textoResultado(t))}</span>
           ${t.link && PAGAR_SITUACOES.includes(t.situacao) ? `<a class="btn peq" href="${esc(t.link)}" target="_blank" rel="noopener">Pagar</a>` : ''}
           ${e.pode_trocar && DESFAZER_SITUACOES.includes(t.situacao) && !t.pedido_fazer ? '<button class="btn sec peq" id="pl-desfazer">Desfazer</button>' : ''}
-        </div>` : ''}</div>
+        </div>` : ''}
+      ${pd ? `<div class="faixa" style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <span style="flex:1;min-width:220px">${esc(pd.texto)}</span>
+          <a class="btn peq" href="${esc(pd.link)}" target="_blank" rel="noopener">Pagar</a></div>` : ''}</div>
     </div>
     ${pode && !t ? `<div class="cartao" style="margin-top:14px">
       <h2>Trocar plano</h2>
@@ -70,7 +74,7 @@ export async function render(el, ctx) {
       ${faturas.length ? `<ul style="list-style:none;padding:0;margin:0">${faturas.map((f) => `<li style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
           <span>${esc(f.texto)}</span>${f.link ? `<a class="btn sec peq" href="${esc(f.link)}" target="_blank" rel="noopener">2ª via</a>` : ''}</li>`).join('')}</ul>`
         : vazio('Nenhuma fatura ainda.')}
-      ${pode && !t && hub ? '<p style="margin-top:14px"><button class="btn sec peq" id="pl-cancelar">Cancelar assinatura</button></p>' : ''}
+      ${pode && e.plano !== 'sem' && podeCancelar(t) ? '<p style="margin-top:14px"><button class="btn sec peq" id="pl-cancelar">Cancelar assinatura</button></p>' : ''}
     </div>`;
 
   const recarregar = () => render(el, ctx);

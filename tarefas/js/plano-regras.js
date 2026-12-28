@@ -68,6 +68,16 @@ export function textoPrevia(p) {
 // 612: o Asaas falhou e o Hub tenta de novo nas janelas da manhã (05h30, 06h30, 08h30); na 3ª falha a WasFit é avisada
 const TENTA_DE_NOVO = 'O Asaas não respondeu. O Hub tenta de novo sozinho até a manhã seguinte; se não der, a WasFit resolve em até 1 dia útil.';
 
+/** 613: o Cancelar não some quando a única coisa aberta é a diferença a pagar (o banco aceita cancelar assim). */
+export const podeCancelar = (t) => !t || t.situacao === 'feita';
+
+/** 613: diferença em aberto de outra troca (ex.: cancelamento marcado depois) continua com o Pagar à vista. */
+export function pagarDiferenca(e) {
+  const d = e?.diferenca_aberta;
+  if (!d?.link || (e.troca_aberta && e.troca_aberta.id === d.id)) return null;
+  return { texto: `Falta pagar a diferença de ${reais(d.valor)}${d.vence_em ? ` até ${diaMes(d.vence_em)}` : ''}.`, link: d.link };
+}
+
 /** O que aconteceu com a troca (a troca aberta de plano_estado, ou a resposta logo depois de pedir). */
 export function textoResultado(t) {
   switch (t?.situacao) {
