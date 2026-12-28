@@ -2,9 +2,9 @@
 // recesso, não vai ter gente para poder fazer". O gestor (ou o coordenador, só com a equipe das unidades dele) marca quem sai e de
 // quando a quando. Quem está fora não tem mínimo do dia nem lista nova, o ponto não conta falta e os avisos sobre a pessoa ficam
 // pausados; as listas vão para quem está trabalhando. Volta tudo sozinho no dia seguinte ao último. Regras: recesso-regras.js.
-import * as dados from '../dados.js?v=20261227230455';
-import { esc, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227230455';
-import { OPCOES_LISTAS, textoPeriodo, resumoPessoas, lerFormRecesso } from '../recesso-regras.js?v=20261227230455';
+import * as dados from '../dados.js?v=20261227231456';
+import { esc, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227231456';
+import { OPCOES_LISTAS, textoPeriodo, resumoPessoas, lerFormRecesso, gruposPessoas } from '../recesso-regras.js?v=20261227231456';
 
 const GRUPOS = [['consultora', 'Consultoras'], ['professor', 'Professores'], ['admin', 'Gestão']];
 const SITUACAO = { agora: 'acontecendo agora', futuro: 'ainda vai começar', terminou: 'terminou' };
@@ -22,7 +22,8 @@ export async function montarRecesso(el) {
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
           <div><b>🏖️ ${esc(r.nome)}</b> <span class="dica">· ${esc(SITUACAO[r.situacao] || '')}</span>
             <div>${esc(textoPeriodo(r))}</div>
-            <div class="dica">Fora: ${esc(resumoPessoas(r.pessoas))}</div>
+            <details><summary class="dica" style="cursor:pointer">Fora: ${esc(resumoPessoas(r.pessoas))} · <u>ver quem</u></summary>
+              ${gruposPessoas(r.pessoas).map((g) => `<p class="dica" style="margin:4px 0 0 14px"><b>${esc(g.titulo)}:</b> ${esc(g.nomes.join(', '))}</p>`).join('')}</details>
             <div class="dica">Listas abertas: ${esc((OPCOES_LISTAS.find((o) => o.id === r.listas) || OPCOES_LISTAS[0]).rotulo.replace(' (recomendado)', ''))}</div></div>
           ${r.pode_editar && r.situacao !== 'terminou' ? `<div class="acoes"><button class="btn sec peq" data-acao="editar">Editar</button>
             <button class="btn perigo peq" data-acao="apagar">Apagar</button></div>` : ''}
@@ -33,7 +34,7 @@ export async function montarRecesso(el) {
     if (!b) return;
     const r = recessos.find((x) => x.id === b.closest('[data-id]')?.dataset.id);
     if (b.dataset.acao === 'apagar' && r) {
-      const ok = await confirmar('Apagar o recesso?', `"${r.nome}" deixa de valer de hoje em diante: quem estava fora volta a ter mínimo do dia e listas. Os dias que já passaram ficam como estão.`, 'Apagar');
+      const ok = await confirmar('Apagar o recesso?', `"${r.nome}" deixa de valer de hoje em diante: quem estava fora volta a ter mínimo do dia e a receber listas novas. Os dias que já passaram, os contatos que já foram para outras pessoas e os prazos que andaram ficam como estão.`, 'Apagar');
       if (!ok) return;
       try { await dados.apagarRecesso(r.id); toast('Recesso apagado.'); montarRecesso(el); } catch (err) { erro(err); }
       return;
@@ -53,7 +54,7 @@ async function abrirForm(el, r, pessoas, hoje) {
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <label class="campo">Primeiro dia fora<input type="date" id="r-inicio" value="${esc(r?.inicio || hoje || '')}" ${comecou ? 'disabled' : ''}></label>
       <label class="campo">Último dia fora<input type="date" id="r-fim" value="${esc(r?.fim || '')}"></label></div>
-    ${comecou ? '<p class="dica">O recesso já começou: o primeiro dia não muda. Para encerrar antes, ponha ontem como último dia.</p>' : '<p class="dica">A equipe volta no dia seguinte ao último dia.</p>'}
+    ${comecou ? '<p class="dica">O recesso já começou: o primeiro dia não muda. Para encerrar antes, ponha ontem como último dia (os contatos que já passaram para outras pessoas ficam com elas).</p>' : '<p class="dica">A equipe volta no dia seguinte ao último dia.</p>'}
     <label class="campo">Contatos abertos de quem sai<select id="r-listas">${OPCOES_LISTAS.map((o) => `<option value="${o.id}" ${(r?.listas || 'urgentes') === o.id ? 'selected' : ''}>${esc(o.rotulo)}</option>`).join('')}</select></label>
     <p class="dica" id="r-listas-explica">${esc((OPCOES_LISTAS.find((o) => o.id === (r?.listas || 'urgentes')) || OPCOES_LISTAS[0]).explica)}</p>
     <p style="margin:12px 0 4px"><b>Quem vai estar fora</b></p>

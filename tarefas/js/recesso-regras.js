@@ -39,6 +39,17 @@ export function resumoPessoas(pessoas, { consultoras, professores, outros } = {}
   return partes.join(' · ') || 'ninguém';
 }
 
+// a lista que o número de pessoas abre (padrão da plataforma: número de pessoas clicável mostra quem é), por grupo
+export function gruposPessoas(pessoas) {
+  const lista = pessoas || [];
+  const grupos = [
+    [(n) => conta(n, 'consultora', 'consultoras'), lista.filter((p) => p.papel === 'consultora')],
+    [(n) => conta(n, 'professor', 'professores'), lista.filter((p) => p.papel === 'professor')],
+    [(n) => `${n} da gestão`, lista.filter((p) => p.papel !== 'consultora' && p.papel !== 'professor')],
+  ];
+  return grupos.filter(([, xs]) => xs.length).map(([titulo, xs]) => ({ titulo: titulo(xs.length), nomes: xs.map((p) => String(p.nome || '').trim()) }));
+}
+
 // aviso do Painel (recessos_agora: os de agora e os que começam nos próximos 7 dias)
 export function faixaPainel(recessos) {
   return (recessos || []).map((r) => {
