@@ -1,22 +1,22 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261227154718';
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261227154718';
-import { somarDias, semanaDe } from '../regras.js?v=20261227154718';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261227222811';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261227222811';
+import { somarDias, semanaDe } from '../regras.js?v=20261227222811';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261227154718';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261227154718';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261227222811';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261227222811';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261227154718';
-import { cliqueProfessor } from './_atencao.js?v=20261227154718';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261227154718';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261227222811';
+import { cliqueProfessor } from './_atencao.js?v=20261227222811';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261227222811';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
   CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
-  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261227154718';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261227154718';
-import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261227154718';
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261227222811';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261227222811';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261227222811';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -95,12 +95,14 @@ export async function render(el, ctx) {
       ${todas.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Hoje</th><th>Pendentes</th><th>Atrasados</th><th>Último contato</th><th>Semana</th><th>Carteira do mês</th><th>Kanban</th><th></th></tr></thead><tbody>
         ${todas.map((c, i) => {
           const cor = !c.minimo ? 'cinza' : c.feitos_hoje >= c.minimo ? 'verde' : c.feitos_hoje * 2 >= c.minimo ? 'laranja' : 'vermelho';
-          const pend = pendentes[c.id] || 0;
+          // 27/12/2026: Pendentes vem do banco com a mesma base dos Atrasados (todas as listas dela); o cálculo da tela fica de reserva
+          const doBanco = c.pendentes != null;
+          const pend = doBanco ? Number(c.pendentes) || 0 : pendentes[c.id] || 0;
           const ult = hojeContatos[c.id]?.ultimo;
           const sem = semanaDe_[c.id];
           return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${esc(c.unidade)}</span></td>
             <td><span class="selo ${cor}">${(() => { const h = numLista(c.feitos_hoje, { pp: 'feitos_hoje', cons: c.id }); return c.minimo ? `${h} de ${c.minimo}` : `${h} · sem mínimo`; })()}</span></td>
-            <td>${pend ? numLista(pend, { pp: 'pend_cons', cons: c.id }) : '<span class="selo azul" title="Não tem nada pendente: tem tempo para uma lista extra">livre</span>'}</td>
+            <td>${pend ? numLista(pend, doBanco ? { pp: 'pend_cons', cons: c.id, banco: '1' } : { pp: 'pend_cons', cons: c.id }) : '<span class="selo azul" title="Não tem nada pendente: tem tempo para uma lista extra">livre</span>'}</td>
             <td>${c.atrasados ? `<b style="color:var(--danger)">${numLista(c.atrasados, { pp: 'atrasados', cons: c.id })}</b>` : '—'}</td>
             <td>${ult ? dataHora(ult).slice(-5) : '<span class="dica">nenhum hoje</span>'}</td>
             <td>${sem?.pct != null ? `${sem.pct}% <span class="sub">mínimo em ${sem.dias_bateu} de ${sem.dias === 1 ? '1 dia' : `${sem.dias} dias`}</span>` : '<span class="dica">—</span>'}</td>
@@ -108,7 +110,7 @@ export async function render(el, ctx) {
             ${(() => { const k = kanbanDe(kb, c.nome); return `<td>${k ? `${k.critico ? `<span class="selo vermelho">${numLista(k.critico, { kb: 'critico', dona: c.nome })} crít.</span> ` : ''}${k.atrasado ? `<span class="selo laranja">${numLista(k.atrasado, { kb: 'urgente', dona: c.nome })} atras.</span> ` : ''}<span class="sub">${numLista(k.contatos, { kb: 'todos', dona: c.nome })} no kanban</span>` : '<span class="dica">—</span>'}</td>`; })()}
             <td class="acoes"><button class="btn sec peq" data-ver-como="${c.id}" title="Ver a Central como ${esc(c.nome)} vê (só para olhar)">👁 Ver tela</button></td></tr>`;
         }).join('')}</tbody></table></div>
-        <details class="como-ler"><summary>Como ler esta tabela</summary><p class="dica">Pendentes = contatos em aberto em todas as listas dela. "Livre" = zerou as listas: dá para passar uma Lista a fazer. Semana = mínimo cumprido nos dias já fechados desta semana. Carteira do mês = o que ela cadastrou + o que assumiu da IA, quantos viraram cliente (comparado com a equipe). Kanban = contatos dela na WasFit, críticos e atrasados.</p></details>
+        <details class="como-ler"><summary>Como ler esta tabela</summary><p class="dica">Pendentes = contatos em aberto em todas as listas dela (qualquer unidade). Atrasados = a parte dos pendentes cujo prazo já passou. "Livre" = zerou as listas: dá para passar uma Lista a fazer. Semana = mínimo cumprido nos dias já fechados desta semana. Carteira do mês = o que ela cadastrou + o que assumiu da IA, quantos viraram cliente (comparado com a equipe). Kanban = contatos dela na WasFit, críticos e atrasados.</p></details>
           <p class="dica" style="margin-top:8px">Mais detalhes: <a href="#/desempenho">Contatos da equipe</a> · <a href="#/comercial">Conversão da equipe</a> · <a href="#/kanban">Kanban</a></p>` : vazio('Nenhuma consultora cadastrada nas unidades escolhidas.')}
     </div>
 
@@ -189,7 +191,7 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
-    import('./professores.js?v=20261227154718').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    import('./professores.js?v=20261227222811').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
     return;
   }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)

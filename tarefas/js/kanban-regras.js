@@ -25,3 +25,12 @@ export function texto(r) {
   const atr = normalAte + 1 === atrasadoAte ? `Atrasado com ${d(atrasadoAte)}` : `Atrasado de ${normalAte + 1} a ${d(atrasadoAte)}`;
   return `Normal até ${d(normalAte)} · ${atr} · Crítico a partir de ${d(atrasadoAte + 1)} sem ação`;
 }
+
+// Fila "Em espera": tempo típico (mediana) contando só o horário de quem assumiu (min_horario de cada atendimento, 414) — 27/12/2026,
+// para o cabeçalho mostrar a mesma conta do Painel ao lado do relógio corrido. Atendimento sem ponto ou sem horário fica de fora.
+export function medianaNoHorario(atendidos) {
+  const v = (atendidos || []).map((x) => x.min_horario).filter((x) => x != null).map(Number).sort((a, b) => a - b);
+  if (!v.length) return { mediana: null, n: 0 };
+  const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+  return { mediana: m, n: v.length };
+}

@@ -189,3 +189,14 @@ export function avaliarCanais(lista) {
   }
   return { canais: [...cs.filter((c) => !c.ia), ...cs.filter((c) => c.ia)], frase };
 }
+
+// Nota da tabela "Como conheceu" sobre a IA (27/12/2026, documento do Felipe: 26 na linha da IA × 41 no Funil da IA). A linha da IA
+// junta só os cadastros da IA sem "Como conheceu"; os que vieram com ele estão no canal informado. iaTotal = cadastros da IA no mês
+// (Funil da IA, mesmas unidades) ou null — sem ele, ou se a conta não fechar, a nota sai sem números.
+export function notaIaCanais(canais, iaTotal) {
+  const sem = (canais || []).filter((c) => c.ia).reduce((s, c) => s + (Number(c.oportunidades) || 0), 0);
+  if (!(iaTotal > 0) || sem > iaTotal) return 'A linha da IA junta só os cadastros da IA que vieram sem "Como conheceu"; os que vieram com ele estão no canal informado.';
+  const outros = iaTotal - sem;
+  const base = `Dos ${iaTotal} ${iaTotal === 1 ? 'cadastro da IA' : 'cadastros da IA'} no mês, ${sem} ${sem === 1 ? 'veio' : 'vieram'} sem "Como conheceu" (a linha da IA, fora do ranking)`;
+  return outros ? `${base}; ${outros === 1 ? 'o outro está' : `os outros ${outros} estão`} no canal informado.` : `${base}.`;
+}

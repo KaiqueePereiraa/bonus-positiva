@@ -7,14 +7,14 @@
 // 06/12/2026 (Kaique: "não deixar ele escondido… pode colocar separado construa"): os treinos (cartão Treinos e o 1º treino do aluno
 // novo) saíram do fim desta tela e viraram a tela Treinos dos alunos (telas/treinos.js, item próprio no menu). Aqui ficam a retenção e
 // a aula experimental; onde a academia tem treinos, o topo aponta para lá.
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261227154718';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, vazio, nomeMesCap, dataCurta } from '../ui.js?v=20261227222811';
 import { avaliarUnidade, MIN_ALUNOS, FOLGA, textoModo, semCarteiraNoMes, linhasAlunos, chaveUM, unidadesDuas, nomeProfessor, avisoAgenda,
   funilExperimental, LISTAS_RETENCAO, filtrarRetencao, resumoRetencao, linhasComProfessor, LISTAS_EXPERIMENTAL, resumoExperimental,
-  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores } from '../professores-regras.js?v=20261227154718';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261227154718';
+  linhasExperimental, CAB_EXPERIMENTAL, textoVipProfessores, textoAgendaTurmas } from '../professores-regras.js?v=20261227222811';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261227222811';
 // 07/12/2026 (noite): o cartão do bônus dos professores saiu daqui para a tela Bônus professores (telas/bonus-professores.js)
-import * as contatoProf from './_contato-professores.js?v=20261227154718';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
+import * as contatoProf from './_contato-professores.js?v=20261227222811';   // 07/12/2026 (314): lista de 15 dias do professor (só com a opção ligada)
 
 let escolhido = null;
 const SIT = { perde_mais: ['vermelho', 'Perde mais'], perde_menos: ['verde', 'Segura bem'], na_media: ['azul', 'Na média'], poucos: ['cinza', 'Poucos alunos'],
@@ -64,7 +64,7 @@ export async function render(el, ctx, [mesPedido] = []) {
   const unidades = visiveis.map((u) => ({ ...avaliarUnidade(u, antes.get(chaveUM(u))), modo: u.modo, carteira_desde: u.carteira_desde,
     semDados: semCarteiraNoMes(u, r.mes), duas: duas.has(u.unidade) }));
   const blocos = unidades.map((u) => cartaoUnidade(u, ctx, rotuloAnt, r.agenda?.[u.unidade], r.funil?.[u.unidade]));
-  const txtGrade = `${r.turmas_lidas_desde ? `Agenda das turmas lida desde ${dataCurta(r.turmas_lidas_desde)} (${r.turmas_dias} dias)` : 'A agenda das turmas está sendo lida agora'} — enquanto o histórico desde agosto não termina de carregar, os meses anteriores podem vir incompletos.`;
+  const txtGrade = textoAgendaTurmas(r.turmas_lidas_desde, r.turmas_dias, hoje);   // 27/12/2026: dias distintos; aviso de carga só se faltar dia
   // 340: o VIP segue a escolha da academia (a mesma dos treinos); o banco diz por unidade (só carteira)
   const txtVip = textoVipProfessores(visiveis.find((u) => u.modo !== 'grade' && u.vip_conta != null)?.vip_conta);
   const txtCarteira = `A EVO guarda só o professor responsável de hoje: a carteira começa no mês antes da 1ª leitura da EVO, e os meses anteriores ficam sem dados. A aula experimental conta para o professor da aula na grade.${txtVip ? ` ${txtVip}` : ''}`;

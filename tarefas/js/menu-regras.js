@@ -123,3 +123,10 @@ export function rotaAntiga(rota, aba) {
 export function escondeNoMenu(rota, { ehAdmin, temTarefa, aberta }) {
   return !ehAdmin && !!ROTAS[rota]?.lista && !temTarefa && !aberta;
 }
+
+// O número ao lado de um item do menu pode juntar mais de uma lista (ex.: Vendas = assinatura do contrato + ex-alunos). 27/12/2026
+// (documento do Felipe): ao passar o mouse, a divisão. porLista = { controle: contatos em aberto }; só quando junta 2+ listas com algo.
+export function tituloContador(porLista, nomes = {}) {
+  const partes = Object.entries(porLista || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  return partes.length < 2 ? '' : partes.map(([c, n]) => `${n} em ${nomes[c] || c}`).join(' + ');
+}

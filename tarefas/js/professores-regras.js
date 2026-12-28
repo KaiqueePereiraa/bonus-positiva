@@ -525,3 +525,16 @@ export function linhasTreinoAlunos(alunos) {
   const vip = (a) => (a.vip ? ` · VIP${a.contrato ? ` (${a.contrato})` : ''}` : '');   // 299
   return (alunos || []).map((a) => [String(a.id_member), a.nome || '', sit(a) + vip(a), prazo(a)]);
 }
+
+// Agenda das turmas (natação): desde quando e quantos dias já foram lidos (turmas_dias = dias distintos, 597). 27/12/2026: o aviso de que
+// o histórico ainda carrega só aparece quando faltam mais de 10% dos dias desde a 1ª leitura até ontem (antes ficava para sempre).
+export function textoAgendaTurmas(desde, dias, hoje) {
+  if (!desde) return 'A agenda das turmas está sendo lida agora.';
+  const [, m, d] = String(desde).split('-');
+  const n = Number(dias) || 0;
+  const esperado = Math.round((Date.parse(`${hoje}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 864e5);
+  const base = `Agenda das turmas lida desde ${d}/${m} (${n} ${n === 1 ? 'dia' : 'dias'})`;
+  return esperado > 0 && n < esperado * 0.9
+    ? `${base} — o histórico ainda está carregando: os meses mais antigos podem vir incompletos.`
+    : `${base}.`;
+}

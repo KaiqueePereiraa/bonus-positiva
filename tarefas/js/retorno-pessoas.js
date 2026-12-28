@@ -2,7 +2,7 @@
 // número de pessoas abre a lista de quem está nele — N linhas para o número N. Aqui só o que é regra pura: o pedido ao banco a partir
 // do botão, o título e a frase de cada número e as linhas da tabela. Número que não é de pessoas (R$, %, listas) não abre.
 // Testado em tests/retorno-pessoas.test.js.
-import { instanteSP, nomeResultado } from './regras.js?v=20261227154718';
+import { instanteSP, nomeResultado } from './regras.js?v=20261227222811';
 
 // os números de pessoas da tela: por unidade (e Todas, que é a soma) e por consultora (a linha da tabela da unidade)
 export const NUMEROS_UNIDADE = ['voltou', 'pagou', 'matriculou', 'renovou', 'sozinhos', 'contatos'];
@@ -54,4 +54,12 @@ export function linhasRetorno(itens, { lista = (c) => c, unidade = (u) => u } = 
     const valor = i.valor != null && i.valor !== '' ? reais(i.valor) : '—';
     return [i.evo_id || '—', i.nome || '—', i.lista ? lista(i.lista) : '—', i.unidade ? unidade(i.unidade) : '—', i.consultora || '—', feito, res, valor];
   });
+}
+
+// 596 (27/12/2026): a tabela da unidade conta só as listas dela e traz quem mais trabalhou nelas (consultora de outra unidade,
+// coordenação) com 'de' = de onde a pessoa é. A consultora da unidade vem sem 'de'.
+export const marcaLinhaRetorno = (c) => (c && c.de ? String(c.de) : '');
+export function dicaForaRetorno(unidades) {
+  const tem = (unidades || []).some((u) => (u.consultoras || []).some((c) => c && c.de));
+  return tem ? 'Cada tabela conta só o que foi feito nas listas desta unidade. Nome com (unidade) ou (coordenação) = alguém de fora que trabalhou nas listas daqui; assim a soma da tabela fecha com o total da unidade.' : '';
 }

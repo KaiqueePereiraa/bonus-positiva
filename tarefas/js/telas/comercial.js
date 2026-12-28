@@ -2,13 +2,13 @@
 // contatos da IA que ela assumiu; não importa quem fechou), comparada entre as consultoras e com o mês anterior; o funil da
 // IA à parte (a IA só cadastra e manda o pagamento — não é comparada com as meninas); números do time e as semanas do mês.
 // Regra do antigo Dashboard Positiva: venda = cadastrou e converteu no mesmo mês. Dados lidos da EVO todo dia (evo-desempenho).
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261227154718';
-import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS } from '../comercial-regras.js?v=20261227154718';
-import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261227154718';
-import { resumoContatos } from '../painel-regras.js?v=20261227154718';
-import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261227154718';
-import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261227154718';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, vazio, nomeMesCap, dataCurta, dataHora } from '../ui.js?v=20261227222811';
+import { pct, resumoTime, avaliarTime, mudanca, taxaConsultoras, funilIa, alertaCarteiras, avaliarUnidades, avaliarCanais, fraseMesPassado, MIN_CANAL, MIN_CADASTROS, notaIaCanais } from '../comercial-regras.js?v=20261227222811';
+import { numLista, abrirLista, nomeArquivo, mostrarLista } from './_pessoas.js?v=20261227222811';
+import { resumoContatos } from '../painel-regras.js?v=20261227222811';
+import { pedidoConversao, janelaConversao, textosConversao, linhasConversao } from '../conversao-pessoas.js?v=20261227222811';
+import { contarPorPessoa, ligarTabela, linhasRemRen, resumoRemRen, ateODia, tipoDaLinha, CAB_REM_REN } from '../bonus-rem-ren.js?v=20261227222811';
 
 let escolhido = null;
 
@@ -103,7 +103,8 @@ function time(t, r, ctx, rotuloAnt, prof, rr, rrAnt) {
   const unFunil = daUnidade?.funil_ia ? [daUnidade.id] : t.unidades;
   const unCanal = daUnidade?.canais ? [daUnidade.id] : t.unidades;
   const nv = (n, cv, un, extra = {}) => (r.admin && n > 0 ? numLista(n, { cv, per: 'atual', un: un.join(','), time: t.unidades.join(','), ...extra }) : n ?? 0);
-  const canaisHtml = r.admin && (daUnidade?.canais ?? t.canais)?.length ? quadroCanais(daUnidade?.canais ?? t.canais, rotuloAnt, nv, unCanal) : '';
+  const canaisHtml = r.admin && (daUnidade?.canais ?? t.canais)?.length ? quadroCanais(daUnidade?.canais ?? t.canais, rotuloAnt, nv, unCanal,
+    unFunil.join() === unCanal.join() ? fi.atual.cadastros : null) : '';
   const funilHtml = quadroFunilIa(fi, rotuloAnt, nv, unFunil);
   return `<div class="cartao">
     <h2>${esc(daUnidade ? curto(daUnidade.nome) : t.nome)}</h2>
@@ -148,8 +149,11 @@ function quadroFunilIa(fi, rotuloAnt, nv, unFunil) {
 }
 
 // De onde vêm e o que converte mais ("Como conheceu" da EVO), só o gestor. No mês e nos últimos 3 meses (amostra maior).
-function quadroCanais(lista, rotuloAnt, nv, unCanal) {
+// iaTotal = cadastros da IA no mês (Funil da IA, mesmas unidades) ou null — 27/12/2026 (Felipe): a linha da IA aqui é só a parte sem
+// "Como conheceu"; os cadastros da IA com "Como conheceu" estão no canal informado (por isso 26 aqui × 41 no Funil da IA)
+function quadroCanais(lista, rotuloAnt, nv, unCanal, iaTotal = null) {
   const { canais, frase } = avaliarCanais(lista);
+  const notaIa = notaIaCanais(canais, iaTotal);
   const selo = (c) => (c.selo === 'melhor' ? '<span class="selo verde">▲ Converte mais</span>' : c.selo === 'pior' ? '<span class="selo laranja">▼ Converte menos</span>' : '');
   return `<h3 style="margin:18px 0 8px">De onde vêm e o que converte mais ("Como conheceu")</h3>
     ${frase ? `<p style="margin:0 0 8px">💡 ${esc(frase)}</p>` : ''}
@@ -163,7 +167,7 @@ function quadroCanais(lista, rotuloAnt, nv, unCanal) {
     </tbody></table></div>
     <p class="dica">Grafias parecidas são juntadas (AMIGO, Amigo e AMIGO/FAMILIAR viram "Amigo / família"). Gympass, TotalPass e convênios não entram.
       O ranking usa os últimos 3 meses (cadastrou nos 3 meses e virou cliente até hoje), só com canais de ${MIN_CANAL}+ oportunidades.
-      Os cadastros da IA ficam à parte: ela não registra o "Como conheceu". "Antes" = ${esc(rotuloAnt)}.</p>`;
+      ${notaIa} "Antes" = ${esc(rotuloAnt)}.</p>`;
 }
 
 // Unidades separadas (só o gestor): números da empresa de cada unidade, qual melhora, qual piora, qual precisa de atenção.
@@ -319,5 +323,7 @@ function semanas(t, nv) {
       return `<tr><td>${w.n}ª · ${dataCurta(w.ini)} a ${dataCurta(w.fim)}</td><td>${nv(w.oportunidades, 'oportunidades', t.unidades, { sem: w.n })}</td><td>${nv(w.vendas, 'vendas', t.unidades, { sem: w.n })}</td><td><b>${pctTxt(pct(w.vendas, w.oportunidades))}</b></td>
         <td>${x ? `${dataCurta(x.ini)} a ${dataCurta(x.fim)}: ${nv(x.oportunidades, 'oportunidades', t.unidades, { sem: x.n, per: 'anterior' })} oport. · ${nv(x.vendas, 'vendas', t.unidades, { sem: x.n, per: 'anterior' })} vendas · <b>${pctTxt(pct(x.vendas, x.oportunidades))}</b>` : '—'}</td></tr>`;
     }).join('')}
-    </tbody></table></div>`;
+    </tbody></table></div>
+    <p class="dica">As 4 semanas do Bônus: os dias soltos do começo do mês entram na 1ª semana e os do fim, na 4ª. Por isso a 1ª e a 4ª podem ter
+      mais ou menos dias que as outras — compare a conversão (%), não a quantidade.</p>`;
 }

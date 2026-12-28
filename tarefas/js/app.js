@@ -1,18 +1,18 @@
 // Central de Tarefas — inicialização, menu, rotas e sino.
-import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261227154718';
-import * as dados from './dados.js?v=20261227154718';
-import { seloLicenca } from './conta-regras.js?v=20261227154718';
-import { hojeSP } from './regras.js?v=20261227154718';
-import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261227154718';
-import { esc, erro, carregando, modal, toast, ROTA_CONTROLE } from './ui.js?v=20261227154718';
-import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261227154718';
-import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261227154718';
-import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261227154718';
-import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu } from './menu-regras.js?v=20261227154718';
-import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso } from './cobranca-regras.js?v=20261227154718';
-import { consultoraVeComparacao } from './comparacao.js?v=20261227154718';
-import { ligarAppCelular } from './app-celular.js?v=20261227154718';
-import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227154718';
+import { exigirArea, areasDoPerfil, sair } from '../../shared/sessao.js?v=20261227222811';
+import * as dados from './dados.js?v=20261227222811';
+import { seloLicenca } from './conta-regras.js?v=20261227222811';
+import { hojeSP } from './regras.js?v=20261227222811';
+import { avisosConsultora, avisosAdmin } from './avisos.js?v=20261227222811';
+import { esc, erro, carregando, modal, toast, ROTA_CONTROLE, NOMES_CONTROLE } from './ui.js?v=20261227222811';
+import { circulos, disponivelDe, caminhoSequencia, recordeDoDia } from './jogo.js?v=20261227222811';
+import { resumoSemana, equipeDoDia } from './bonus-meta.js?v=20261227222811';
+import { aneisSvg, animar, maisUm, festaCirculo, celebrar, festasDaSequencia, festaRecorde } from './jogo-visual.js?v=20261227222811';
+import { ICONES, ROTAS, podeVer as podeVerPerfil, itensDoMenu, rotaAntiga, escondeNoMenu, tituloContador } from './menu-regras.js?v=20261227222811';
+import { telaSuspensa, janelaAtraso, soEstudio as academiaSoEstudio, janelaCoordenadorSuspenso } from './cobranca-regras.js?v=20261227222811';
+import { consultoraVeComparacao } from './comparacao.js?v=20261227222811';
+import { ligarAppCelular } from './app-celular.js?v=20261227222811';
+import { EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227222811';
 
 // Telas, grupos e ícones do menu: menu-regras.js (03/12/2026, menu por objetivo).
 let trilhaNoMenu = false;   // academia nova ainda não ativada: "Primeiros passos" aparece no menu (só o administrador geral)
@@ -311,7 +311,7 @@ async function navegar() {
   const meu = ++renderAtual;
   ctx.versaoTela = meu;   // 09/12/2026: a tela que completa depois (ex.: conversão do Painel) confere se ainda é ela na frente
   try {
-    const tela = await import(`./telas/${modulo}.js?v=20261227154718`);
+    const tela = await import(`./telas/${modulo}.js?v=20261227222811`);
     if (meu !== renderAtual) return;
     await tela.render(el, ctx, params);
   } catch (e) {
@@ -331,14 +331,16 @@ let filaAguardando = 0;   // fila "Em espera" da unidade da consultora: número 
 // Número de contatos pendentes ao lado de cada lista no menu. A consultora só vê as listas em que tem algo (as outras telas ficam).
 function atualizarMenu() {
   const hoje = hojeSP();
-  const pend = {}, tem = {};
+  const pend = {}, tem = {}, porLista = {};   // porLista[rota][controle]: a divisão do número (27/12/2026, ex.: Vendas)
   for (const t of tarefasDoMenu) {
     if (ehAdmin && ctx.unidade && t.unidade !== ctx.unidade) continue;
     const rota = ROTA_CONTROLE[t.controle_id];
     if (!rota) continue;
     tem[rota] = true;
     if (String(t.status).startsWith('concluida') || (t.controle_id === 'experimental_confirmar' && t.prazo < hoje)) continue;
-    pend[rota] = (pend[rota] || 0) + Math.max(0, (t.total || 0) - (t.feitos || 0));
+    const n = Math.max(0, (t.total || 0) - (t.feitos || 0));
+    pend[rota] = (pend[rota] || 0) + n;
+    (porLista[rota] ||= {})[t.controle_id] = (porLista[rota][t.controle_id] || 0) + n;
   }
   if (!ehAdmin && filaAguardando) pend['meu-dia'] = filaAguardando;
   document.querySelectorAll('#menu li[data-li]').forEach((li) => {
@@ -346,6 +348,8 @@ function atualizarMenu() {
     const cont = li.querySelector('.cont');
     cont.hidden = !pend[rota];
     cont.textContent = pend[rota] > 99 ? '99+' : pend[rota] || '';
+    const divisao = tituloContador(porLista[rota], NOMES_CONTROLE);
+    if (divisao) cont.title = `Contatos em aberto: ${divisao}`; else cont.removeAttribute('title');
     li.hidden = escondeNoMenu(rota, { ehAdmin, temTarefa: !!tem[rota], aberta: location.hash === `#/${rota}` });
   });
   document.querySelectorAll('#menu li.grupo').forEach((g) => {   // título de grupo sem nenhum item visível some
@@ -413,7 +417,7 @@ const pTrilha = ehAdmin && souSuper ? dados.trilhaEstado().catch(() => null) : n
 {   // o código da 1ª tela já começa a baixar (o navegador guarda; o navegar() só reaproveita)
   const r = location.hash.replace(/^#\/?/, '').split('/')[0] || (modoProfessor ? 'meu-painel' : ehAdmin ? 'painel' : 'meu-dia');
   const modulo = ROTAS[r]?.modulo;   // mesmo nome do navegar(): o publicar_comissao.sh põe o ?v= nos dois (o mesmo arquivo, baixado 1 vez)
-  if (modulo) import(`./telas/${modulo}.js?v=20261227154718`).catch(() => {});
+  if (modulo) import(`./telas/${modulo}.js?v=20261227222811`).catch(() => {});
 }
 try {
   await carregarBase();

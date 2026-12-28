@@ -2,13 +2,13 @@
 // (21/12/2026, 498) o coordenador pode desligar a comparação na unidade: aí a consultora vê só "Você contra você mesma".
 // O gestor também vê as justificativas, o diagnóstico (sobrecarga x individual) e o quadro esforço × resultado
 // dos últimos 30 dias (cada consultora comparada com a mediana da equipe).
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261227154718';
-import { somarDias, semanaDe } from '../regras.js?v=20261227154718';
-import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261227154718';
-import { destaques, voceVsVoce } from '../jogo.js?v=20261227154718';
-import { animar } from '../jogo-visual.js?v=20261227154718';
-import { consultoraVeComparacao } from '../comparacao.js?v=20261227154718';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, dataCurta, vazio, NOMES_CONTROLE } from '../ui.js?v=20261227222811';
+import { somarDias, semanaDe } from '../regras.js?v=20261227222811';
+import { diagnostico, quadrante, mediana, resumoAtividade } from '../painel-regras.js?v=20261227222811';
+import { destaques, voceVsVoce } from '../jogo.js?v=20261227222811';
+import { animar } from '../jogo-visual.js?v=20261227222811';
+import { consultoraVeComparacao } from '../comparacao.js?v=20261227222811';
 
 let periodo = 'semana_passada';
 
@@ -89,9 +89,11 @@ function quadroEsforco(p, unidade) {
   const medC = mediana(comDados.map((c) => c.contatos_30d));
   const medT = mediana(comDados.map((c) => c.positivos_30d / c.decididos_30d));
   return `<div class="cartao"><h2>Esforço × resultado <span class="selo cinza">últimos 30 dias</span></h2>
-    <p class="dica" style="margin-bottom:12px">Comparado com a própria equipe (mediana: ${medC} contatos e ${Math.round(medT * 100)}% de resultado).</p>
+    <p class="dica" style="margin-bottom:12px">Comparado com a própria equipe (mediana: ${medC} contatos e ${Math.round(medT * 100)}% de resultado das listas da Central —
+      não é a conversão de vendas do Comercial). "Na média" = até 15% da mediana dos contatos e até 5 pontos da mediana do resultado.
+      Quem tem menos de 5 contatos com resultado fica de fora (poucos dados).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Como está</th><th>O que fazer</th></tr></thead><tbody>
-    ${comDados.map((c) => { const q = quadrante(c, medC, medT); return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${c.contatos_30d} contatos · ${Math.round(100 * c.positivos_30d / c.decididos_30d)}% de resultado</span></td>
+    ${comDados.map((c) => { const q = quadrante(c, medC, medT); return `<tr><td class="nome">${esc(c.nome)}<span class="sub">${c.contatos_30d} contatos · ${Math.round(100 * c.positivos_30d / c.decididos_30d)}% de resultado das listas</span></td>
       <td>${q.icone} <b>${esc(q.nome)}</b></td><td class="dica">${esc(q.acao)}</td></tr>`; }).join('')}
     </tbody></table></div></div>`;
 }

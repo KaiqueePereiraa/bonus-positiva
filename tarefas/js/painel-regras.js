@@ -1,7 +1,7 @@
 // Regras do Painel do gestor (puras; testadas em tests/painel.test.js). Recebem os números prontos do banco
 // (painel_gestor) e devolvem frases simples com cor e "o que fazer".
-import { semanaDe, instanteSP, nomeResultado } from './regras.js?v=20261227154718';
-import { rotaDoBonus } from './bonus-moldura.js?v=20261227154718';
+import { semanaDe, instanteSP, nomeResultado } from './regras.js?v=20261227222811';
+import { rotaDoBonus } from './bonus-moldura.js?v=20261227222811';
 
 export const reais = (v) => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -99,6 +99,8 @@ export function pedidoPainel(d, tela = {}) {
   if (tipo === 'pend' && k) return { numero: 'pendentes', unidades, controles: GRUPOS_PAINEL[k] || [k] };
   if ((tipo === 'semana' || tipo === 'mes') && k) return { numero: 'resultado', unidades, controles: [k], periodo: tipo };
   if (tipo === 'feitos_hoje' || tipo === 'atrasados') return { numero: tipo, consultora: d.cons };
+  // 27/12/2026: Pendentes da Equipe hoje vem do banco (painel_gestor), com a mesma base dos Atrasados — a lista também (pend_cons)
+  if (tipo === 'pend_cons' && d.banco) return { numero: 'pend_cons', consultora: d.cons };
   const { tarefas = [], hoje } = tela;
   if (tipo === 'pend_cons') {
     const ids = tarefas.filter((t) => t.responsavel_id === d.cons && !concluida(t) && !aulaPassou(t, hoje) && t.total > t.feitos).map((t) => t.id);
@@ -208,14 +210,23 @@ export function atencao(p, unidades, hora = 12, desligadas = [], geral = true) {
   return lista;
 }
 
-// Quadrante esforço × retorno (% dos contatos que deram resultado — não é a conversão da carteira do Comercial)
+// Quadrante esforço × retorno (% dos contatos que deram resultado nas listas da Central — não é a conversão de vendas do Comercial)
+// 27/12/2026 (documento do Felipe): faixa "Na média" — até 15% da mediana dos contatos e até 5 pontos da mediana do resultado — e
+// nunca rótulo negativo para quem está na mediana ou acima (antes, 1 ponto abaixo já virava "Faz pouco e pouco retorno").
+export const FAIXA_CONTATOS = 0.15;
+export const FAIXA_RESULTADO = 0.05;
 export function quadrante(c, medContatos, medTaxa) {
-  const muito = c.contatos_30d >= medContatos;
-  const bom = c.decididos_30d ? c.positivos_30d / c.decididos_30d >= medTaxa : false;
-  if (muito && bom) return { icone: '⭐', nome: 'Referência', acao: 'Peça para ela mostrar às colegas como aborda os alunos.' };
-  if (muito && !bom) return { icone: '🎯', nome: 'Faz bastante, pouco retorno', acao: 'Treinar a abordagem: revisar a mensagem e o que ela oferece.' };
-  if (!muito && bom) return { icone: '⏰', nome: 'Bom retorno, faz pouco', acao: 'Falta tempo ou organização: veja o que ocupa o dia dela.' };
-  return { icone: '🚨', nome: 'Faz pouco e pouco retorno', acao: 'Conversa individual: entender o motivo e combinar metas diárias.' };
+  const nivel = (v, med, faixa) => (v > med + faixa ? 'alto' : v < med - faixa ? 'baixo' : 'medio');
+  const e = nivel(c.contatos_30d, medContatos, medContatos * FAIXA_CONTATOS);
+  const r = c.decididos_30d ? nivel(c.positivos_30d / c.decididos_30d, medTaxa, FAIXA_RESULTADO) : 'medio';   // sem resultado ainda: não vira negativo
+  const treinar = 'Treinar a abordagem: revisar a mensagem e o que ela oferece.';
+  const tempo = 'Falta tempo ou organização: veja o que ocupa o dia dela.';
+  if (e === 'alto' && r === 'alto') return { icone: '⭐', nome: 'Referência', acao: 'Peça para ela mostrar às colegas como aborda os alunos.' };
+  if (e === 'baixo' && r === 'baixo') return { icone: '🚨', nome: 'Faz pouco e pouco retorno', acao: 'Conversa individual: entender o motivo e combinar metas diárias.' };
+  if (r === 'baixo') return e === 'alto' ? { icone: '🎯', nome: 'Faz bastante, pouco retorno', acao: treinar } : { icone: '🎯', nome: 'Retorno abaixo da equipe', acao: treinar };
+  if (e === 'baixo') return r === 'alto' ? { icone: '⏰', nome: 'Bom retorno, faz pouco', acao: tempo } : { icone: '⏰', nome: 'Faz menos contatos que a equipe', acao: tempo };
+  if (e === 'alto' || r === 'alto') return { icone: '👍', nome: 'Acima da média', acao: 'Está indo bem: mantenha o ritmo.' };
+  return { icone: '✅', nome: 'Na média', acao: 'No ritmo da equipe: nada a corrigir agora.' };
 }
 
 // Retorno do mês: valor estimado e "cada R$ 1"

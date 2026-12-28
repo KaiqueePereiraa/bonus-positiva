@@ -2,12 +2,12 @@
 // Conta só o que aconteceu DEPOIS do contato da equipe (quem resolveu sozinho fica à parte, como comparação).
 // (25/12/2026, 553) Todo número de pessoas abre a lista de quem está nele (retorno_pessoas): N linhas para o número N. R$, % e
 // "listas montadas" não abrem (não são pessoas).
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, toast, erro, nomeMesCap, NOMES_CONTROLE } from '../ui.js?v=20261227154718';
-import { retornoTotais, parteRetorno, reais, resumoContatos } from '../painel-regras.js?v=20261227154718';
-import { botaoRetorno, pedidoRetorno, textosRetorno, linhasRetorno, CAB_RETORNO } from '../retorno-pessoas.js?v=20261227154718';
-import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261227154718';
-import { abasRelatorios } from './_comum.js?v=20261227154718';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, toast, erro, nomeMesCap, NOMES_CONTROLE } from '../ui.js?v=20261227222811';
+import { retornoTotais, parteRetorno, reais, resumoContatos } from '../painel-regras.js?v=20261227222811';
+import { botaoRetorno, pedidoRetorno, textosRetorno, linhasRetorno, CAB_RETORNO, marcaLinhaRetorno, dicaForaRetorno } from '../retorno-pessoas.js?v=20261227222811';
+import { numLista, abrirLista, nomeArquivo } from './_pessoas.js?v=20261227222811';
+import { abasRelatorios } from './_comum.js?v=20261227222811';
 
 let escolhido = null;
 
@@ -56,9 +56,10 @@ export async function render(el, ctx) {
         return `<h3 style="margin:22px 0 8px">${esc(u.nome)}</h3>
           <p style="margin:0 0 8px">🏊 ${nb(x.voltou, 'voltou', u.id)} ${(x.voltou || 0) === 1 ? 'voltou' : 'voltaram'} · 💳 ${nb(x.pagou, 'pagou', u.id)} ${(x.pagou || 0) === 1 ? 'pagou' : 'pagaram'} (${reais(x.valor)}) · ✍️ ${nb(x.matriculou, 'matriculou', u.id)} ${(x.matriculou || 0) === 1 ? 'matrícula' : 'matrículas'} · ${nb(u.contatos, 'contatos', u.id)} ${u.contatos === 1 ? 'contato feito' : 'contatos feitos'}</p>
           ${u.consultoras.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Consultora</th><th>Contatos</th><th>Voltaram</th><th>Pagaram</th><th>R$ recebido</th><th>Matrículas</th></tr></thead><tbody>
-            ${u.consultoras.map((c) => `<tr><td class="nome">${esc(c.nome)}</td><td>${nc(c.contatos, 'contatos', u, c)}</td><td>${nc(c.voltou, 'voltou', u, c)}</td><td>${nc(c.pagou, 'pagou', u, c)}</td><td>${reais(c.valor)}</td><td>${nc(c.matriculou, 'matriculou', u, c)}</td></tr>`).join('')}
+            ${u.consultoras.map((c) => `<tr><td class="nome">${esc(c.nome)}${marcaLinhaRetorno(c) ? ` <small class="dica">(${esc(marcaLinhaRetorno(c))})</small>` : ''}</td><td>${nc(c.contatos, 'contatos', u, c)}</td><td>${nc(c.voltou, 'voltou', u, c)}</td><td>${nc(c.pagou, 'pagou', u, c)}</td><td>${reais(c.valor)}</td><td>${nc(c.matriculou, 'matriculou', u, c)}</td></tr>`).join('')}
           </tbody></table></div>` : '<p class="dica">Sem consultoras cadastradas.</p>'}`;
       }).join('')}
+      ${dicaForaRetorno(unidades) ? `<p class="dica" style="margin-top:10px">${esc(dicaForaRetorno(unidades))}</p>` : ''}
     </div>
 
     ${ctx.ehSuper ? `<div class="cartao nao-imprimir"><h2>Valores para o cálculo</h2>

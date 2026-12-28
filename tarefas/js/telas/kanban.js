@@ -3,11 +3,11 @@
 // Crítico pelo tempo sem nenhuma ação (mudança de etiqueta), com os dias que o gestor define em Configurações → Kanban.
 // Gestor: todas as consultoras, a lista do que está crítico/atrasado, as regras e quem é quem na WasFit.
 // Consultora: só os contatos dela, crítico e atrasado primeiro.
-import * as dados from '../dados.js?v=20261227154718';
-import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261227154718';
-import { texto as regraTexto } from '../kanban-regras.js?v=20261227154718';
-import { semFormula } from '../planilha-segura.js?v=20261227154718';
-import { comoLigado, REGRA_SEM_PESSOA } from '../ia-sem-dona-regras.js?v=20261227154718';
+import * as dados from '../dados.js?v=20261227222811';
+import { esc, vazio, toast, erro, modal, dataHora, unidadeCurta } from '../ui.js?v=20261227222811';
+import { texto as regraTexto, medianaNoHorario } from '../kanban-regras.js?v=20261227222811';
+import { semFormula } from '../planilha-segura.js?v=20261227222811';
+import { comoLigado, REGRA_SEM_PESSOA } from '../ia-sem-dona-regras.js?v=20261227222811';
 
 const NIVEL = { critico: ['vermelho', '🔴 Crítico'], urgente: ['laranja', '🟠 Atrasado'], normal: ['verde', '🟢 Normal'], espera: ['azul', '⏳ Em espera'], fora: ['cinza', 'Não monitorada'] };
 // minutos → "25 min", "2 h 10 min", "3 dias"
@@ -87,7 +87,9 @@ function fila(e) {
     <div class="numeros" style="margin:10px 0">
       <div class="numero ${e.aguardando ? 'vermelho' : 'verde'}"><small>Esperando agora</small><b>${e.aguardando}</b><span>${e.aguardando ? `o mais antigo há ${minTxt(e.mais_antigo_min)}` : 'ninguém na fila'}</span></div>
       <div class="numero azul"><small>Assumidos (30 dias)</small><b>${e.atendidos}</b><span>${e.pela_ia} colocados na fila pela IA</span></div>
-      <div class="numero escuro"><small>Tempo típico até assumir</small><b>${minTxt(e.mediana_min)}</b><span>mediana · média ${minTxt(e.media_min)}</span></div>
+      ${(() => { const h = medianaNoHorario(e.atendidos_lista); return h.n
+        ? `<div class="numero escuro"><small>Tempo típico até assumir (no horário de quem assumiu)</small><b>${minTxt(h.mediana)}</b><span>relógio corrido: ${minTxt(e.mediana_min)} · média ${minTxt(e.media_min)}</span></div>`
+        : `<div class="numero escuro"><small>Tempo típico até assumir (relógio corrido)</small><b>${minTxt(e.mediana_min)}</b><span>mediana · média ${minTxt(e.media_min)} · conta a noite também</span></div>`; })()}
       <div class="numero"><small>Assumidos em até 15 min</small><b>${pctDe(e.ate_15, e.atendidos)}</b><span>em até 1 h: ${pctDe(e.ate_60, e.atendidos)}</span></div>
     </div>
     ${e.atendidos ? `<div class="linha-acoes" style="margin:0 0 12px"><button class="btn sec peq" data-espera-lista data-campo="" data-valor="" data-rotulo="Todos">📋 Ver lista dos ${e.atendidos} atendimentos (de onde vêm as médias)</button></div>` : ''}
@@ -106,7 +108,7 @@ function fila(e) {
       ${e.lista.map((x) => `<tr><td class="nome">${esc(x.contato || '—')}<span class="sub">${esc(x.numero || '')}</span></td><td>${esc(nomeUn(x.unidade))}</td>
         <td><b style="color:${x.minutos > 60 ? 'var(--texto-perigo)' : 'inherit'}">${minTxt(x.minutos)}</b></td><td>${esc(x.colocou)}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
-    <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. Conta o relógio corrido (inclusive à noite).
+    <p class="dica">Tempo até assumir = da hora em que o contato entrou em "${tag}" até a 1ª ação de uma pessoa nele (mudar etiqueta). "Tempo típico" é a mediana: metade dos contatos foi assumida mais rápido que isso. O número grande do topo conta só o horário de quem assumiu (a mesma conta do Painel, que olha a última semana fechada); o "relógio corrido" e as tabelas por unidade contam também a noite.
       <b>No horário dela</b> = o mesmo tempo contando só as horas em que quem assumiu estava trabalhando, pelo horário dela em Configurações → Horários e ponto
       (ex.: chegou às 20h, ela entra às 7h e assumiu às 7h20 = 20 min). Cada dia conta no máximo o turno menos o intervalo; feriados não contam.
       Quem bate ponto: nos dias com batida conta o tempo entre as batidas dela (fora o intervalo batido); contato assumido num dia de trabalho sem batida fica "sem ponto" e sai dessa conta.</p></div>`;
@@ -132,8 +134,7 @@ function listaEspera(e, campo, valor, rotulo) {
   const mins = lista.map((x) => Number(x.minutos)).sort((a, b) => a - b);
   const media = mins.length ? mins.reduce((a, b) => a + b, 0) / mins.length : null;
   const mediana = mins.length ? (mins.length % 2 ? mins[(mins.length - 1) / 2] : (mins[mins.length / 2 - 1] + mins[mins.length / 2]) / 2) : null;
-  const mh = lista.map((x) => x.min_horario).filter((v) => v != null).map(Number).sort((x, y) => x - y);
-  const medianaH = mh.length ? (mh.length % 2 ? mh[(mh.length - 1) / 2] : (mh[mh.length / 2 - 1] + mh[mh.length / 2]) / 2) : null;
+  const medianaH = medianaNoHorario(lista).mediana;
   const corpo = `<p class="dica" style="margin-bottom:8px">${lista.length} atendimento(s) nos últimos 30 dias · tempo típico <b>${minTxt(mediana)}</b> · média <b>${minTxt(media)}</b>${medianaH == null ? '' : ` · no horário de quem assumiu: típico <b>${minTxt(medianaH)}</b>`}.
       Conta do momento em que a IA pôs o contato na fila até a 1ª ação de uma pessoa nele.</p>
     <div class="tabela-wrap" style="max-height:60vh;overflow:auto"><table class="tabela"><thead><tr><th>Contato</th><th>Unidade</th><th>Entrou na fila</th><th>Assumiu</th><th>Quem</th><th>Tempo</th><th>No horário dela</th></tr></thead><tbody>
