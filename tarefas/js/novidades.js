@@ -194,4 +194,5 @@ export const NOVIDADES = [
   { em: '2026-12-27', para: 'gestor', texto: 'Três dias antes do vencimento da mensalidade do WasFit Hub aparece um aviso com o botão Pagar agora (uma vez por dia).' },
   { em: '2026-12-27', para: 'gestor_geral', texto: 'Configurações → Empresa e plano pede o CNPJ da academia e preenche sozinho a razão social e o endereço (tudo editável).' },
   { em: '2026-12-27', para: 'gestor', texto: 'O Estúdio mostra quantas criações ainda dá para fazer no mês.' },
+  { em: '2026-12-27', para: 'gestor', texto: 'Configurações → Férias e recesso: marque quem vai estar fora e de quando a quando. Nesses dias a pessoa não tem mínimo do dia nem lista nova, o ponto não conta falta e os avisos sobre ela ficam pausados; as listas vão para quem está trabalhando e tudo volta sozinho no dia seguinte ao último. O Painel mostra quem está fora.' },
 ];

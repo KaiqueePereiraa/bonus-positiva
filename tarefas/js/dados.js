@@ -1,10 +1,10 @@
 // Acesso a dados da Central. Toda leitura/escrita passa por aqui (as telas não falam com o Supabase).
 // Escritas usam as funções do banco (supabase/migrations/005_funcoes.sql), que conferem permissão.
-import { sb } from '../../shared/sessao.js?v=20261227224922';
-import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261227224922';
-import { nomesUnicos } from './estudio-regras.js?v=20261227224922';
-import { todasAsLinhas } from './paginas.js?v=20261227224922';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
-import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227224922';
+import { sb } from '../../shared/sessao.js?v=20261227230455';
+import { extensaoDoMime } from './ponto-justificativa-regras.js?v=20261227230455';
+import { nomesUnicos } from './estudio-regras.js?v=20261227230455';
+import { todasAsLinhas } from './paginas.js?v=20261227230455';   // 25/12: o servidor corta em 1000 linhas; leituras de itens e tarefas vêm em páginas
+import { academiaDaAba, conferirAcademia, EVENTO_OUTRA_ACADEMIA } from './academia-da-aba.js?v=20261227230455';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 // "Ver como consultora" (coordenador): as leituras usam os dados dela e NADA é salvo (rpc e escritas recusam).
@@ -25,6 +25,7 @@ const SO_LEITURA = new Set(['minhas_unidades_coord', 'vitorias_equipe', 'listar_
   'meu_painel_professor', 'minha_conta', 'minha_lista_professor',   // 312/314: painel e lista de 15 dias do professor (ver como professor)
   'professor_o_que_fazer',   // 470: o "O que fazer agora" do professor (a mesma lista do aviso das 7h)
   'feedbacks_dos_itens', 'feedback_lista', 'feedback_pessoas', 'feedback_historico',   // 353: retornos dos alunos (leitura; a tela atualiza a situação dos envios)
+  'recessos_da_conta', 'recessos_agora',   // 602: férias e recesso (a aba de Configurações e o aviso do Painel)
   'tem_bonus']);   // 07/12: o Bônus está ligado nesta academia? (item Bônus do menu, também no "ver como")
 const travar = () => { if (comoProf) throw new Error(MSG_SO_OLHAR_PROF); if (comoId) throw new Error(MSG_SO_OLHAR); };
 // (25/12/2026, auditoria ver mais #14, "Master com duas abas") a academia ativa da equipe WasFit é uma só, no servidor: entrar em outra
@@ -421,6 +422,11 @@ export async function minhaMetaSemana() {
 export const desempenho = (de, ate) => rpc('desempenho', { p_de: de, p_ate: ate });
 // folgas/atestados/faltas (coordenador marca; RLS: a consultora lê só as dela)
 export const ausencias = async (de, ate) => ok(await sb.from('ausencias').select('consultora_id,data,motivo,obs,protege_sequencia').gte('data', de).lte('data', ate).order('data'));
+// 602: Férias e recesso (Configurações → Férias e recesso; aviso no Painel)
+export const recessosDaConta = () => rpc('recessos_da_conta');
+export const recessosAgora = () => rpc('recessos_agora');
+export const salvarRecesso = (r) => rpc('recesso_salvar', { p_id: r.id || null, p_nome: r.nome, p_inicio: r.inicio, p_fim: r.fim, p_listas: r.listas, p_pessoas: r.pessoas });
+export const apagarRecesso = (id) => rpc('recesso_apagar', { p_id: id });
 export const marcarAusencia = (pessoa, de, ate, motivo, obs, protege = true) => rpc('marcar_ausencia', { p_pessoa: pessoa, p_de: de, p_ate: ate || de, p_motivo: motivo, p_obs: obs || null, p_protege_sequencia: !!protege });
 export const desmarcarAusencia = (pessoa, data) => rpc('desmarcar_ausencia', { p_pessoa: pessoa, p_data: data });
 export const retornoMes = (ano, mes) => rpc('retorno_mes', { p_ano: ano, p_mes: mes });

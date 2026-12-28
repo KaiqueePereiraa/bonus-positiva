@@ -1,22 +1,23 @@
 // Painel do gestor — a página única que o gestor abre todo dia (26/11/2026): o que pede ação (listas, comercial e kanban
 // juntos, cada item com "o que fazer"), como está o mês por unidade e a equipe numa tabela só (contatos de hoje, carteira
 // do mês e kanban). O detalhe de cada assunto fica na tela própria (Conversão da equipe, Kanban, Contatos da equipe, O que cada lista trouxe).
-import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261227224922';
-import * as dados from '../dados.js?v=20261227224922';
-import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261227224922';
-import { somarDias, semanaDe } from '../regras.js?v=20261227224922';
+import { abrirResumo, linkResumo, ligarLinkResumo } from './_resumo-semana.js?v=20261227230455';
+import * as dados from '../dados.js?v=20261227230455';
+import { esc, vazio, barra, pct, dataHora, erro, carregando, NOMES_CONTROLE, ROTA_CONTROLE } from '../ui.js?v=20261227230455';
+import { somarDias, semanaDe } from '../regras.js?v=20261227230455';
 
-import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261227224922';
-import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261227224922';
+import { sinais, reais, pendentesPorConsultora, andamentoListas, pedidoPainel, textosPainel, resumoContatos, linhasContatos, CAB_CONTATOS } from '../painel-regras.js?v=20261227230455';
+import { ordenarAtencao, dividirAtencao, MAX_ATENCAO } from '../painel-ordem.js?v=20261227230455';
 // (07/12/2026, resumo da Central novo) o "Precisa da sua atenção" vem pronto do banco (atencao_lista: a mesma lista do WhatsApp das 22h)
-import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261227224922';
-import { cliqueProfessor } from './_atencao.js?v=20261227224922';
-import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261227224922';
+import { htmlItem, agoraSP, textoResolvidos, NUMERO_ATENCAO, htmlContinuam } from '../atencao-item.js?v=20261227230455';
+import { cliqueProfessor } from './_atencao.js?v=20261227230455';
+import { listaVitorias, ligarPalmas, faltaAplaudir } from './_vitorias.js?v=20261227230455';
 import { linhasMes, carteiraDe, kanbanDe, linhasSaldo, alertasDe, linhasKanban, CAB_KANBAN, CAB_COMERCIAL, linhasComercial, textosComercial,
   CAB_SALDO, linhasSaldoPessoas, textosSaldo, contatosKanbanDe, CAB_KANBAN_TODOS, linhasKanbanTodos, alertasTodos, CAB_ESPERA, linhasEspera,
-  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261227224922';
-import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261227224922';
-import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261227224922';
+  CAB_META_SEMANA, linhasMetaSemana, textosMetaSemana } from '../painel-comercial.js?v=20261227230455';
+import { numLista, abrirLista, mostrarLista, nomeArquivo } from './_pessoas.js?v=20261227230455';
+import { textosAviso, cabAviso, linhasAviso } from '../atencao-avisos.js?v=20261227230455';
+import { faixaPainel } from '../recesso-regras.js?v=20261227230455';
 
 export async function render(el, ctx) {
   const hojeIso = ctx.hoje();
@@ -26,6 +27,7 @@ export async function render(el, ctx) {
   // 09/12/2026 (velocidade): a conversão da EVO (~6 s na Acqua) não segura mais o Painel. Ela começa junto com o resto, a tela
   // aparece sem ela e "Como está o mês", "Carteira do mês" e os avisos da conversão entram quando ela chega (completarComercial).
   const pCom = dados.desempenhoComercial(`${hojeIso.slice(0, 8)}01`).catch(() => null);
+  const pRecesso = dados.recessosAgora().catch(() => []);   // 602: férias e recesso de agora e dos próximos 7 dias (não segura a tela)
   // (07/12/2026) o "Precisa da sua atenção" vem do banco (a mesma lista do WhatsApp das 22h). 1ª leitura sem a conversão
   // ({pular}: o banco não lê a conversão nem grava o histórico do dia); a 2ª, com a conversão que a tela leu (347: o banco não lê de novo)
   const [p, tarefas, hojeContatos, semana, todasVitorias, kb, saldoBruto, at] = await Promise.all([dados.painelGestor(),
@@ -80,6 +82,7 @@ export async function render(el, ctx) {
 
   el.innerHTML = `
     <h2 style="font-size:18px;font-weight:800">${saudacao}, ${esc((ctx.perfil.nome || '').split(' ')[0])}! <span class="dica" style="font-weight:600">${esc(ctx.unidade ? ctx.nomeUnidade(ctx.unidade) : 'Todas as unidades')}</span></h2>
+    <div id="painel-recesso"></div>
 
     <div class="sinais">${cards.map((s) => `<div class="sinal ${s.cor}" data-rota="${s.rota}">
       <small>${esc(s.area)}</small><b>${s.titulo}</b><p>${s.texto}</p>${s.acao ? `<span class="acao">O que fazer: ${esc(s.acao)}</span>` : ''}<a class="ir" href="${s.rota}">Ver o andamento da equipe →</a></div>`).join('')}</div>
@@ -126,6 +129,11 @@ export async function render(el, ctx) {
     ${linkResumo()}`;
   ligarLinkResumo(el, ctx);
   abrirResumo(ctx);   // 1º acesso da semana: resumo do gestor por cima do Painel
+  pRecesso.then((rs) => {
+    const caixa = el.querySelector('#painel-recesso');
+    if (caixa) caixa.innerHTML = faixaPainel(rs).map((f) => `<div class="faixa" style="margin:8px 0 12px"><div><b>${esc(f.titulo)}</b>${esc(f.texto)}
+      <a href="#/configuracoes/recesso">Ver ou mudar →</a></div></div>`).join('');
+  });
   const caixaVit = el.querySelector('#vitorias');
   if (caixaVit) ligarPalmas(caixaVit, vitorias, ctx.perfil.id);
   const trocarAtencao = ligarAtencao(el.querySelector('#atencao'), at, ctx, () => comLista, (b) => abrirNumero(b, { tarefas, hoje: hojeIso, kb, nomeU, ctx }));
@@ -191,7 +199,7 @@ function abrirNumero(b, { tarefas, hoje, kb, nomeU, ctx }) {
     return;
   }
   if (d.exp) {   // (532) professor que fecha menos experimentais: as atendidas dele no mês (a mesma lista da tela Professores)
-    import('./professores.js?v=20261227224922').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
+    import('./professores.js?v=20261227230455').then((m) => m.verExperimental(`${hoje.slice(0, 8)}01`, d, ctx));
     return;
   }
   if (d.com || d.sd) {   // da EVO (238): códigos do banco + nomes da EVO na hora (função pessoas-evo)
