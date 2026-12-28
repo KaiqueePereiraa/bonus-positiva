@@ -1,7 +1,7 @@
 // Regras do Painel master da WasFit (puras; testadas em tests/master-regras.test.js).
 // Recebem a lista de academias de master_painel() e devolvem resumo, saúde de cada academia e filtros.
 // Saúde = o que um dono de SaaS olha primeiro: está pagando (licença), está usando (contatos e acessos) e está ativa.
-import { hojeSP } from '../tarefas/js/regras.js?v=20261227232622';
+import { hojeSP } from '../tarefas/js/regras.js?v=20261227235759';
 
 export const DIAS_ALERTA_LICENCA = 15;   // igual ao selo do topo da Central (laranja até 15 dias)
 export const DIAS_SEM_ACESSO_ALERTA = 7;
@@ -181,7 +181,20 @@ export function linhaPedido(t) {
     mudanca = `${de}, ${t.unidades_de} → ${t.unidades_para} unidades${nova}`;
   } else mudanca = `${de} → ${ROTULO[t.plano_para] || t.plano_para || '?'}`;
   const porque = t.erro ? ` — erro: ${t.erro}` : t.motivo_pedido ? ` — motivo: ${t.motivo_pedido}` : '';
-  return `${t.academia}: ${mudanca} (pedido em ${diaMesSP(t.criada_em)})${porque}`;
+  const vale = (t.direcao === 'descer' || t.direcao === 'cancelar') && t.vale_em ? ` · vale em ${diaMesData(t.vale_em)}` : '';
+  return `${t.academia}: ${mudanca} (pedido em ${diaMesSP(t.criada_em)})${porque}${vale}`;
+}
+
+const diaMesData = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
+
+// 610: o Feito muda o Hub na hora (unidade a mais entra; unidade a menos para): a pergunta diz isso antes do clique
+export function textoFeito(t) {
+  const pergunta = 'O que foi feito no Asaas? (opcional)';
+  if (t.tipo === 'unidade_menos') {
+    return `Feito: a unidade ${t.unidade_nome || ''} para de rodar agora${t.vale_em ? ` (o pedido vale em ${diaMesData(t.vale_em)})` : ''}. ${pergunta}`;
+  }
+  if (t.tipo === 'unidade_mais') return `Feito: a unidade ${t.unidade_nome || 'nova'} entra agora no Hub. ${pergunta}`;
+  return `Feito: ${pergunta.charAt(0).toLowerCase()}${pergunta.slice(1)}`;
 }
 
 // 593 (27/12/2026): a troca automática no Asaas só liga depois de um teste aprovado no ambiente de teste

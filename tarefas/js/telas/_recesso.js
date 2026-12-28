@@ -2,9 +2,9 @@
 // recesso, não vai ter gente para poder fazer". O gestor (ou o coordenador, só com a equipe das unidades dele) marca quem sai e de
 // quando a quando. Quem está fora não tem mínimo do dia nem lista nova, o ponto não conta falta e os avisos sobre a pessoa ficam
 // pausados; as listas vão para quem está trabalhando. Volta tudo sozinho no dia seguinte ao último. Regras: recesso-regras.js.
-import * as dados from '../dados.js?v=20261227232622';
-import { esc, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227232622';
-import { OPCOES_LISTAS, textoPeriodo, resumoPessoas, lerFormRecesso, gruposPessoas } from '../recesso-regras.js?v=20261227232622';
+import * as dados from '../dados.js?v=20261227235759';
+import { esc, toast, erro, vazio, modal, confirmar, carregando } from '../ui.js?v=20261227235759';
+import { OPCOES_LISTAS, textoPeriodo, resumoPessoas, lerFormRecesso, gruposPessoas } from '../recesso-regras.js?v=20261227235759';
 
 const GRUPOS = [['consultora', 'Consultoras'], ['professor', 'Professores'], ['admin', 'Gestão']];
 const SITUACAO = { agora: 'acontecendo agora', futuro: 'ainda vai começar', terminou: 'terminou' };

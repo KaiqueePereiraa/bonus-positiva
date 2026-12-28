@@ -195,4 +195,5 @@ export const NOVIDADES = [
   { em: '2026-12-27', para: 'gestor_geral', texto: 'Configurações → Empresa e plano pede o CNPJ da academia e preenche sozinho a razão social e o endereço (tudo editável).' },
   { em: '2026-12-27', para: 'gestor', texto: 'O Estúdio mostra quantas criações ainda dá para fazer no mês.' },
   { em: '2026-12-27', para: 'gestor', texto: 'Configurações → Férias e recesso: marque quem vai estar fora e de quando a quando. Nesses dias a pessoa não tem mínimo do dia nem lista nova, o ponto não conta falta e os avisos sobre ela ficam pausados; as listas vão para quem está trabalhando e tudo volta sozinho no dia seguinte ao último. Experimental marcada com professor de férias: o aviso vai para o coordenador da unidade. O Painel mostra quem está fora.' },
+  { em: '2026-12-27', para: 'gestor', texto: 'Plano e pagamento: com a mensalidade paga adiantada, descer de plano ou cancelar vale só depois do período já pago, e a diferença de uma subida é cobrada até lá.' },
 ];

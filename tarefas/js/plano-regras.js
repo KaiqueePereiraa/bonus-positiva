@@ -48,8 +48,9 @@ export function textoPrevia(p) {
   const titulo = tituloDa(p);
   if (p.recusa) return { titulo, linhas: [p.recusa], botao: null };
   const mensal = `Mensalidade nova: ${reais(p.valor_para)} (era ${reais(p.valor_de)}).`;
-  if (p.modo === 'pedido') {
-    return { titulo, linhas: [p.motivo, 'A troca é feita pela WasFit em até 1 dia útil.', ...(p.tipo === 'cancelar' ? [] : [mensal])].filter(Boolean), botao: 'Pedir à WasFit' };
+  if (p.modo === 'pedido') {   // sem preço na tabela (academia à mão), nada de "R$ 0,00": o valor é combinado
+    const valor = Number(p.valor_para) > 0 ? mensal : 'O valor novo é combinado com a WasFit.';
+    return { titulo, linhas: [p.motivo, 'A troca é feita pela WasFit em até 1 dia útil.', ...(p.tipo === 'cancelar' ? [] : [valor])].filter(Boolean), botao: 'Pedir à WasFit' };
   }
   if (p.tipo === 'cancelar') {
     return { titulo, linhas: [`Vocês usam tudo até ${vespera(p.vale_em)}.`, ...(p.perde || []), `Dá para desfazer o cancelamento até ${vespera(p.vale_em)}.`], botao: 'Cancelar assinatura' };

@@ -3,9 +3,9 @@
 // social, nome fantasia e endereço (tudo editável) e mostra a situação na Receita. E-mail e telefone do financeiro pedidos.
 // A consulta falhou: a pessoa preenche à mão. Quem grava é empresa_salvar (o banco recusa inválido, baixado e repetido).
 // Devolve { salvar } (true quando gravou). Com { botao: true }, desenha o próprio botão Salvar (Configurações).
-import * as dados from '../dados.js?v=20261227232622';
-import { esc, toast, erro, carregando } from '../ui.js?v=20261227232622';
-import { cnpjValido, formatarCnpj, limparCnpj, situacaoCnpj, textoMotivoEmpresa } from '../cnpj-regras.js?v=20261227232622';
+import * as dados from '../dados.js?v=20261227235759';
+import { esc, toast, erro, carregando } from '../ui.js?v=20261227235759';
+import { cnpjValido, formatarCnpj, limparCnpj, situacaoCnpj, textoMotivoEmpresa } from '../cnpj-regras.js?v=20261227235759';
 
 const CAMPOS_END = [['cep', 'CEP'], ['logradouro', 'Endereço'], ['numero', 'Número'], ['complemento', 'Complemento'],
   ['bairro', 'Bairro'], ['cidade', 'Cidade'], ['uf', 'UF']];
@@ -14,7 +14,7 @@ export async function montarEmpresa(el, { botao = false, aoSalvar = null } = {})
   el.innerHTML = carregando('Carregando os dados da empresa…', 'mini');
   let e = {};
   try { e = await dados.empresaEstado(); } catch (err) { erro(err); }
-  const pode = e.pode_editar !== false;
+  const pode = e.pode_editar === true;   // 610: sem a resposta do banco (suporte, erro), só leitura
   const end = e.endereco || {};
   let situacao = e.situacao_receita || null;
   let mei = e.mei ?? null;
