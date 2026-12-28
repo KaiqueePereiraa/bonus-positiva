@@ -7,9 +7,9 @@
 //   • prêmios do regulamento dos professores (484): ligar e "vale a partir de" — administrador geral;
 //   • justificativa de falta pelo WhatsApp (492): ligar/desligar (ligar começa no dia) — administrador geral.
 // Estrutura geral: vale para toda academia; os valores de fábrica ficam até o gestor trocar.
-import * as dados from '../dados.js?v=20261228013208';
-import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261228013208';
-import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261228013208';
+import * as dados from '../dados.js?v=20261228094257';
+import { esc, modal, confirmar, toast, erro, vazio, carregando, dataHora } from '../ui.js?v=20261228094257';
+import { urlPonto, celularDa, horas as horasTxt, ACORDOS_BANCO, textoAcordo } from '../ponto-gestor-regras.js?v=20261228094257';
 
 export async function montar(el, ctx) {
   el.innerHTML = carregando('Carregando o ponto…', 'medio');
