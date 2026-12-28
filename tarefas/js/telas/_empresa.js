@@ -3,9 +3,9 @@
 // social, nome fantasia e endereço (tudo editável) e mostra a situação na Receita. E-mail e telefone do financeiro pedidos.
 // A consulta falhou: a pessoa preenche à mão. Quem grava é empresa_salvar (o banco recusa inválido, baixado e repetido).
 // Devolve { salvar } (true quando gravou). Com { botao: true }, desenha o próprio botão Salvar (Configurações).
-import * as dados from '../dados.js?v=20261228010059';
-import { esc, toast, erro, carregando } from '../ui.js?v=20261228010059';
-import { cnpjValido, formatarCnpj, limparCnpj, situacaoCnpj, textoMotivoEmpresa } from '../cnpj-regras.js?v=20261228010059';
+import * as dados from '../dados.js?v=20261228010957';
+import { esc, toast, erro, carregando } from '../ui.js?v=20261228010957';
+import { cnpjValido, formatarCnpj, limparCnpj, situacaoCnpj, textoMotivoEmpresa } from '../cnpj-regras.js?v=20261228010957';
 
 const CAMPOS_END = [['cep', 'CEP'], ['logradouro', 'Endereço'], ['numero', 'Número'], ['complemento', 'Complemento'],
   ['bairro', 'Bairro'], ['cidade', 'Cidade'], ['uf', 'UF']];

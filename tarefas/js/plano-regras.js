@@ -65,6 +65,9 @@ export function textoPrevia(p) {
   return { titulo, linhas: [`Vale a partir de ${diaMes(p.vale_em)}. Até lá vocês usam tudo.`, mensal, ...(p.perde || [])], botao: 'Agendar' };
 }
 
+// 612: o Asaas falhou e o Hub tenta de novo nas janelas da manhã (05h30, 06h30, 08h30); na 3ª falha a WasFit é avisada
+const TENTA_DE_NOVO = 'O Asaas não respondeu. O Hub tenta de novo sozinho até a manhã seguinte; se não der, a WasFit resolve em até 1 dia útil.';
+
 /** O que aconteceu com a troca (a troca aberta de plano_estado, ou a resposta logo depois de pedir). */
 export function textoResultado(t) {
   switch (t?.situacao) {
@@ -86,10 +89,9 @@ export function textoResultado(t) {
         ? `Cancelamento marcado: vocês usam tudo até ${vespera(t.vale_em)}. Dá para desfazer até lá.`
         : `Troca marcada para ${diaMes(t.vale_em)}. Dá para desfazer até ${vespera(t.vale_em)}.`;
     case 'aguardando_pagamento':
-      return t.vence_em
-        ? `Pague a diferença de ${reais(t.diferenca)} até ${diaMes(t.vence_em)} pelo botão Pagar: a troca vale assim que o pagamento cair.`
-        : 'Gerando a cobrança da diferença. Atualize a tela em alguns minutos.';
-    case 'aguardando_asaas': return 'A troca está sendo feita. Atualize a tela em alguns minutos.';
+      if (t.vence_em) return `Pague a diferença de ${reais(t.diferenca)} até ${diaMes(t.vence_em)} pelo botão Pagar: a troca vale assim que o pagamento cair.`;
+      return Number(t.tentativas) > 0 ? TENTA_DE_NOVO : 'Gerando a cobrança da diferença. Atualize a tela em alguns minutos.';
+    case 'aguardando_asaas': return Number(t.tentativas) > 0 ? TENTA_DE_NOVO : 'A troca está sendo feita. Atualize a tela em alguns minutos.';
     case 'desfazendo': return 'Desfazendo a troca. Atualize a tela em alguns minutos.';
     case 'desfeita': return 'Troca desfeita.';
     case 'erro': return 'A troca não terminou. A WasFit já foi avisada e resolve em até 1 dia útil.';
