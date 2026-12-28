@@ -1,8 +1,8 @@
 // Ligar o Bônus (plano B, 02/12/2026), usado na trilha (passo 5) e em Configurações → Bônus. Quem liga é o gestor (administrador
 // geral) da academia, depois de salvar as regras; o banco confere as duas coisas (conta_ligar_bonus). Desligar não apaga nada:
 // regras e meses publicados ficam guardados.
-import * as dados from '../dados.js?v=20261228124520';
-import { toast, erro, confirmar } from '../ui.js?v=20261228124520';
+import * as dados from '../dados.js?v=20261228154639';
+import { toast, erro, confirmar } from '../ui.js?v=20261228154639';
 
 export function blocoLigarBonus(el, { ligado, temRegras, aoMudar = async () => {} }) {
   if (ligado) {
