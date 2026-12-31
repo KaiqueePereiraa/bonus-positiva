@@ -1,12 +1,13 @@
 // Feedback dos alunos (09/12/2026) nas linhas de TODAS as listas da consultora: o "Enviado" continua sendo o que conta o contato;
-// o botão "Feedback" é opcional e manda ao coordenador o que o aluno (ou o responsável) contou. Depois a linha mostra o andamento
+// o botão "Avisar o coordenador" (era "Feedback" até 31/12/2026) é opcional e manda ao coordenador o que o aluno (ou o responsável) contou.
+// Anotação que é só para registrar vai na coluna "Observação" da própria lista (não vai a ninguém). Depois a linha mostra o andamento
 // ("Retorno com o coordenador" → "Pedida explicação" → "Resposta enviada em dd/mm" ou "Coordenador leu").
 // Uma chamada por lista, logo depois de montar a tabela: ligarFeedback(el, ctx, itens, { podeEscrever }).
 // As linhas que a lista troca depois (marcar, salvar, desmarcar) são refeitas sozinhas (observador no tbody).
 // Desenho: docs/specs/2026-12-09-feedback-alunos-design.md.
-import * as dados from '../dados.js?v=20261230220427';
-import { esc, modal, toast, erro } from '../ui.js?v=20261230220427';
-import { seloFeedback, podeEditarFeedback } from '../feedback-regras.js?v=20261230220427';
+import * as dados from '../dados.js?v=20261231171449';
+import { esc, modal, toast, erro } from '../ui.js?v=20261231171449';
+import { seloFeedback, podeEditarFeedback } from '../feedback-regras.js?v=20261231171449';
 
 function decorar(el, tr) {
   const est = el.__feedback;
@@ -22,7 +23,7 @@ function decorar(el, tr) {
   span.style.cssText = 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:4px';
   span.innerHTML = selo
     ? `<span class="selo ${selo.cor}">${esc(selo.texto)}</span><button type="button" class="btn sec peq" data-fb>${est.podeEscrever && podeEditarFeedback(fb) ? 'Corrigir retorno' : 'Ver retorno'}</button>`
-    : '<button type="button" class="btn sec peq" data-fb title="Mandar ao coordenador o que o aluno contou">Feedback</button>';
+    : '<button type="button" class="btn sec peq" data-fb title="Mandar ao coordenador o que o aluno contou">Avisar o coordenador</button>';
   td.append(span);
 }
 
@@ -44,7 +45,8 @@ async function abrir(el, itemId) {
       A resposta volta ao aluno pelo WhatsApp da unidade.</p>
      <textarea class="ctrl" id="fb-texto" rows="5" maxlength="1000" style="width:100%;margin-top:10px"
        placeholder="Ex.: a mãe disse que a aula de terça ficou sem professor.">${esc(fb?.texto || '')}</textarea>
-     <p class="dica" style="margin-top:6px">O contato continua contando pelo "Enviado"; o retorno é só um recado a mais.</p>`,
+     <p class="dica" style="margin-top:6px">É só uma anotação? Escreva na coluna "Observação" da lista: ela fica só ali e não vai para o coordenador.</p>
+     <p class="dica" style="margin-top:4px">O contato continua contando pelo "Enviado"; o retorno é só um recado a mais.</p>`,
   { ler: true, acoes: [{ rotulo: 'Cancelar', classe: 'sec', valor: false }, { rotulo: 'Mandar ao coordenador', valor: true }] });
   if (!r?.valor) return;
   const texto = String(r.campos['fb-texto'] || '').trim();

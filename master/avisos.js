@@ -6,7 +6,7 @@
 import {
   PAPEIS_AVISO, ESTADOS_AVISO, ROTULO_PAPEL_AVISO, ACEITA_ARQUIVO, corpoDoAviso, midiaHtml, ligarEstilo, isoParaLocal, quando, textoQuando,
   textoParaQuem, tamanhoLegivel, problemaDoArquivo, tipoDoArquivo, problemasDoForm, pedidoDoForm, textoViram, acoesDoAviso,
-} from '../tarefas/js/avisos-wasfit-regras.js?v=20261230220427';
+} from '../tarefas/js/avisos-wasfit-regras.js?v=20261231171449';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CARREGANDO = (t = 'Carregando…') => `<span class="carregador mini" role="status"><span class="carregador-anel" aria-hidden="true"><img src="../assets/wasfit/logo-mark.png" alt=""></span><span>${esc(t)}</span></span>`;

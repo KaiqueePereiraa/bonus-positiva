@@ -1,13 +1,13 @@
 // Peças reaproveitadas pelas telas dos controles.
-import * as dados from '../dados.js?v=20261230220427';
-import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261230220427';
-import { carregarExcel } from '../bibliotecas.js?v=20261230220427';   // 09/12/2026: baixada só na hora de ler a planilha
-import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261230220427';
-import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261230220427';
-import { maisUm, celebrar } from '../jogo-visual.js?v=20261230220427';
-import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261230220427';
-import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261230220427';
-import { ligarFeedback } from './_feedback.js?v=20261230220427';   // 09/12/2026: retorno do aluno para o coordenador
+import * as dados from '../dados.js?v=20261231171449';
+import { lerXlsx, lerCsv, matrizParaRegistros } from '../importar.js?v=20261231171449';
+import { carregarExcel } from '../bibliotecas.js?v=20261231171449';   // 09/12/2026: baixada só na hora de ler a planilha
+import { normalizarTelefone, montarMensagem, linkWhatsApp, statusTarefa, CLASSES_RISCO } from '../regras.js?v=20261231171449';
+import { esc, dataCurta, dataLonga, dataHora, diaSemana, seloStatus, barra, toast, erro, confirmar, vazio, ehCelular, STATUS } from '../ui.js?v=20261231171449';
+import { maisUm, celebrar } from '../jogo-visual.js?v=20261231171449';
+import { deOutraUnidade, seloWhats, avisoOutraUnidade } from '../outra-unidade.js?v=20261231171449';
+import { mensagemDoContato, rotuloContato } from '../cadencia.js?v=20261231171449';
+import { ligarFeedback } from './_feedback.js?v=20261231171449';   // 09/12/2026: retorno do aluno para o coordenador
 
 // ── Leitura de planilha escolhida pelo usuário ──
 export async function lerPlanilha(arquivo, controle) {
@@ -126,6 +126,8 @@ export function organizarLista(el, { comoMarcar = '' } = {}) {
 }
 
 // ── Lista de contatos (inadimplência, risco e listas automáticas sem motivo) ──
+// Toda lista tem a coluna Observação (31/12/2026): anotação que fica só na lista e no relatório. O que precisa do coordenador
+// vai pelo botão "Avisar o coordenador" (_feedback.js). O risco tem a sua própria (junto com o tipo do aluno).
 // Marcar/desmarcar/mover atualizam só a linha e o cabeçalho — a página não pula para o topo.
 export async function listaContatos(el, ctx, tarefa) {
   const itens = await dados.itensDaTarefa(tarefa.id);
@@ -134,7 +136,7 @@ export async function listaContatos(el, ctx, tarefa) {
   const podeMexer = ctx.ehAdmin || tarefa.responsavel_id === ctx.perfil.id;
   const modelo = ctx.controles[tarefa.controle_id]?.config?.mensagem_whatsapp || '';
   const ehRisco = tarefa.controle_id === 'risco';
-  const ehInad = tarefa.controle_id === 'inadimplencia';   // inadimplência: campo de observação (o que o aluno respondeu)
+  const temObs = !ehRisco;   // Observação simples em toda lista (ex.: "paga sexta", "vai voltar em março"); o risco tem a dele
   const outras = ctx.consultorasDoGrupo(tarefa.unidade).filter((c) => c.id !== tarefa.responsavel_id);
   // contato de outra unidade: o botão já diz de qual WhatsApp enviar
   const outraUn = deOutraUnidade(tarefa.unidade, unidadeDoResponsavel(tarefa, ctx));
@@ -150,8 +152,8 @@ export async function listaContatos(el, ctx, tarefa) {
       <input class="ctrl" data-campo="obs" placeholder="Observação (opcional)" value="${esc(i.observacao || '')}" style="width:100%;margin-top:6px"></td>`;
   };
 
-  // Inadimplência: só a observação (ex.: "paga sexta", "vai passar na recepção")
-  const obsInad = (i) => (!podeMexer ? `<td>${esc(i.observacao || '')}</td>`
+  // Observação simples (todas as listas menos o risco)
+  const obsLista = (i) => (!podeMexer ? `<td>${esc(i.observacao || '')}</td>`
     : `<td style="min-width:200px"><input class="ctrl" data-campo="obs" placeholder="Observação (opcional)" value="${esc(i.observacao || '')}" style="width:100%" maxlength="500"></td>`);
 
   // resolvido sozinho (conferido na EVO de madrugada): não precisa mais de contato
@@ -163,7 +165,7 @@ export async function listaContatos(el, ctx, tarefa) {
       <td class="nome">${esc(i.nome)}<span class="sub">ID ${esc(i.evo_id)}</span></td>
       <td class="oculta-cel">${tel ? esc(`(${tel.slice(2, 4)}) ${tel.slice(4, -4)}-${tel.slice(-4)}`) : ''}</td>
       ${ehRisco ? `<td class="oculta-cel">${esc(i.dados?.ultima_presenca ? dataLonga(i.dados.ultima_presenca.slice(0, 10)) : 'sem registro')}</td><td></td>` : ''}
-      ${ehInad ? `<td>${esc(i.observacao || '')}</td>` : ''}
+      ${temObs ? `<td>${esc(i.observacao || '')}</td>` : ''}
       <td><span class="selo azul" title="Conferido automaticamente na EVO antes do contato">${SOZINHO[i.resultado]}</span><span class="sub">antes do contato · EVO</span></td>
       <td class="acoes"></td></tr>`;
     }
@@ -173,17 +175,17 @@ export async function listaContatos(el, ctx, tarefa) {
       <td class="nome">${esc(i.nome)}<span class="sub">ID ${esc(i.evo_id)}${i.dados?.info ? ` · ${esc(i.dados.info)}` : ''}${ehRisco && rotuloContato(i) ? ` · <span class="etiqueta">${esc(rotuloContato(i))}</span>` : ''}${i.repetido_semana_anterior ? ' · <span class="etiqueta">também na semana anterior</span>' : ''}</span></td>
       <td class="oculta-cel">${tel ? esc(`(${tel.slice(2, 4)}) ${tel.slice(4, -4)}-${tel.slice(-4)}`) : '<span class="dica">sem celular</span>'}</td>
       ${ehRisco ? `<td class="oculta-cel">${esc(ultima)}</td>${obsRisco(i)}` : ''}
-      ${ehInad ? obsInad(i) : ''}
+      ${temObs ? obsLista(i) : ''}
       <td>${i.feito_em ? `<span class="selo verde">${classe ? 'Registrado' : 'Enviada'}</span><span class="sub">${dataHora(i.feito_em)}${ctx.ehAdmin && i.feito_por && i.feito_por !== tarefa.responsavel_id ? ` por ${esc(ctx.nomeDe(i.feito_por))}` : ''}</span>` : '<span class="selo cinza">Pendente</span>'}</td>
       <td class="acoes">${!podeMexer ? '' : i.feito_em
-        ? `${ehRisco || ehInad ? '<button class="btn sec peq" data-acao="salvar">Salvar obs.</button> ' : ''}<button class="btn sec peq" data-acao="desmarcar">Desmarcar</button>`
+        ? `<button class="btn sec peq" data-acao="salvar">Salvar obs.</button> <button class="btn sec peq" data-acao="desmarcar">Desmarcar</button>`
         : `${tel ? `<button class="btn wa peq${outraUn ? ' outra-unidade' : ''}" data-acao="wa">${rotuloWa}</button> ` : ''}<button class="btn ${tel ? 'sec' : ''} peq" data-acao="marcar">Marcar enviada</button>`}
         ${ctx.ehAdmin && ehRisco && !i.feito_em && outras.length ? `<select class="ctrl" data-acao="mover" aria-label="Mover para"><option value="">Mover…</option>${outras.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select>` : ''}
       </td></tr>`;
   };
 
   el.innerHTML = `<div class="tabela-wrap"><table class="tabela responsiva">
-    <thead><tr><th>Nome</th><th>Celular</th>${ehRisco ? '<th>Última presença</th><th>Observação</th>' : ''}${ehInad ? '<th>Observação</th>' : ''}<th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Nome</th><th>Celular</th>${ehRisco ? '<th>Última presença</th><th>Observação</th>' : ''}${temObs ? '<th>Observação</th>' : ''}<th>Status</th><th></th></tr></thead>
     <tbody>${itens.map(linha).join('')}</tbody></table></div>`;
   if (podeMexer) organizarLista(el, { comoMarcar: 'Toque em <b>WhatsApp</b>: a mensagem vai pronta e o contato já fica marcado sozinho.' });
   ligarFeedback(el, ctx, itens, { podeEscrever: podeMexer });   // botão Feedback (opcional) em cada linha
@@ -208,7 +210,7 @@ export async function listaContatos(el, ctx, tarefa) {
   // marca o contato e, se a consultora escreveu algo, grava a observação junto
   const marcarComObs = async (id, obs) => {
     await dados.marcar(id);
-    if (ehInad && String(obs || '').trim()) await dados.salvarObservacao(id, obs);
+    if (temObs && String(obs || '').trim()) await dados.salvarObservacao(id, obs);
   };
 
   el.onclick = (e) => {

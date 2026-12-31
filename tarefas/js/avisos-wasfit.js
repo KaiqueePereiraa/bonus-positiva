@@ -1,9 +1,9 @@
 // Avisos do master na Central (640, 28/12/2026): ao entrar, a janela "Aviso da WasFit" para gestor, coordenador, consultora e
 // professor (o banco escolhe por academia e papel; a equipe WasFit e o "ver como" não recebem). "Entendi" grava que a pessoa viu.
 // A imagem ou o vídeo vêm do Cloudflare por um endereço de 1 hora que a função avisos-wasfit assina (só para quem pode ver).
-import { sb } from '../../shared/sessao.js?v=20261230220427';
-import { modal, carregando } from './ui.js?v=20261230220427';
-import { avisosParaMostrar, corpoDoAviso, midiaHtml, ligarEstilo } from './avisos-wasfit-regras.js?v=20261230220427';
+import { sb } from '../../shared/sessao.js?v=20261231171449';
+import { modal, carregando } from './ui.js?v=20261231171449';
+import { avisosParaMostrar, corpoDoAviso, midiaHtml, ligarEstilo } from './avisos-wasfit-regras.js?v=20261231171449';
 
 const NAO_ABRIU = '<p class="dica">Não consegui abrir o arquivo agora. Ele aparece de novo na próxima entrada.</p>';
 

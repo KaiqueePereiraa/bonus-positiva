@@ -2,15 +2,15 @@
 // uso), receita mensal — com "Entrar" e "Editar". Só a equipe WasFit (o banco recusa os outros com "Só a equipe WasFit.").
 // 09/12/2026 (Equipe WasFit): o suporte vê a lista, a busca e o "Entrar" (sem valores, cobrança, Editar, Nova academia e
 // Histórico por mês); dono e master veem tudo e a seção "Equipe WasFit" (equipe.js).
-import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261230220427';
-import { saude, resumo, filtrar, FILTROS, FILTROS_PLANO, contarPlanos, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas, textoLigarAsaas, textoDesligarAsaas, linhaPedido, textoFeito, textoRecusar, estadoEscrita } from './master-regras.js?v=20261230220427';
-import { ROTULO_PLANO, PLANOS_HUB } from '../tarefas/js/plano-regras.js?v=20261230220427';   // 591
-import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261230220427';
-import { podeVer } from './equipe-regras.js?v=20261230220427';
-import { montarEquipe } from './equipe.js?v=20261230220427';
-import { montarEstudio } from './estudio.js?v=20261230220427';
-import { montarAvisos } from './avisos.js?v=20261230220427';   // 640 (28/12/2026): Avisos para as academias, só dono e master
-import { cnpjValido, formatarCnpj, limparCnpj } from '../tarefas/js/cnpj-regras.js?v=20261230220427';   // 590
+import { sb, carregarPerfil, sair } from '../shared/sessao.js?v=20261231171449';
+import { saude, resumo, filtrar, FILTROS, FILTROS_PLANO, contarPlanos, haQuanto, reais, linhasHistorico, mesDaCobranca, situacaoAsaas, textoLigarAsaas, textoDesligarAsaas, linhaPedido, textoFeito, textoRecusar, estadoEscrita } from './master-regras.js?v=20261231171449';
+import { ROTULO_PLANO, PLANOS_HUB } from '../tarefas/js/plano-regras.js?v=20261231171449';   // 591
+import { seloLicenca } from '../tarefas/js/conta-regras.js?v=20261231171449';
+import { podeVer } from './equipe-regras.js?v=20261231171449';
+import { montarEquipe } from './equipe.js?v=20261231171449';
+import { montarEstudio } from './estudio.js?v=20261231171449';
+import { montarAvisos } from './avisos.js?v=20261231171449';   // 640 (28/12/2026): Avisos para as academias, só dono e master
+import { cnpjValido, formatarCnpj, limparCnpj } from '../tarefas/js/cnpj-regras.js?v=20261231171449';   // 590
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
